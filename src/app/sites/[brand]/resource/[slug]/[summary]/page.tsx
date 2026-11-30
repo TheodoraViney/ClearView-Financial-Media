@@ -5,6 +5,7 @@ import { stegaClean } from 'next-sanity'
 import { Suspense } from 'react'
 
 import { RESEARCH_REPORT_PAGE_ID } from '@/brands'
+import { CurrentNavSection } from '@/components/sections/header/nav-section.client'
 import { ExecutiveSummaryPage } from '@/components/sections/research/ExecutiveSummaryPage'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { jsonLdGraph } from '@/lib/json-ld'
@@ -141,6 +142,7 @@ async function CachedSummary({
   return (
     <>
       {url && <JsonLd data={jsonLdGraph([breadcrumbList('clearview', breadcrumb, url)])} />}
+      <CurrentNavSection section="research" />
       <ExecutiveSummaryPage view={view} />
     </>
   )

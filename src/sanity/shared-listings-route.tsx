@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 
 import { AWARDS_PROGRAMME_PAGE_ID } from '@/brands'
 import { PageBlocks } from '@/components/blocks/PageBlocks'
+import { CurrentNavSection, type NavSection } from '@/components/sections/header/nav-section.client'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { jsonLdGraph } from '@/lib/json-ld'
 import {
@@ -34,6 +35,9 @@ import { isCompletePage, sharedListingsPageHrefs, sharedListingsState } from './
 export type SharedListingsRouteProps = { tab: SharedListingsTab; path: string; searchParams: RawSearchParams }
 
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }
+
+/** The header section of each tab (current nav item, first search suggestions group). */
+const TAB_SECTIONS: Record<SharedListingsTab, NavSection> = { awards: 'awards', events: 'events', research: 'research' }
 
 function fetchPage(tab: SharedListingsTab, today: string, options: DynamicFetchOptions) {
   return cachedSanity({
@@ -122,6 +126,7 @@ async function CachedSharedListings({
   return (
     <main>
       <JsonLd data={jsonLd} />
+      <CurrentNavSection section={TAB_SECTIONS[tab]} />
       <PageBlocks
         blocks={data.page.blocks}
         brand="clearview"
