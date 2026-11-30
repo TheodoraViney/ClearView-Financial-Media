@@ -81,12 +81,12 @@ const metaOf = (story: TopStory) =>
   [story.category, story.mediumDate].filter((item): item is string => Boolean(item))
 
 // Lead image. Mobile: full width × 220 high, cropped at the sides → 220 × 16/9 ≈ 391 → 400px. Tablet: full width × 360,
-// wider than 16:9 → 100vw. From 1200: 7 of 12 columns (≈ 540 wide at 1440) × 360, cropped at the sides → 360 × 16/9 = 640px.
-const LEAD_SIZES = '(min-width: 75rem) 640px, (min-width: 48rem) 100vw, 400px'
+// wider than 16:9 → 100vw. From 1200: 7 of 12 columns, about 752 wide at the widest (as ImageHero) → 752px.
+const LEAD_SIZES = '(min-width: 75rem) 752px, (min-width: 48rem) 100vw, 400px'
 
 /**
- * Publication home lead stories (WB v2.0 `lead-stories`): one lead story with the category | date line, an h1 title
- * and image that both link to the post, the standfirst and "Read article"; then the label ("Top Stories") and three
+ * Publication home lead stories (WB v2.0 `lead-stories`): one lead story with the category | date line, an h2 title
+ * (the page's h1 is the home page's own, hidden) and image that both link to the post, the standfirst and "Read article"; then the label ("Top Stories") and three
  * bordered article cards. From 1200 the text takes 5 of 12 columns (at least 360 high, the link at the bottom) and the
  * image 7 (360 high); below 1200 text, then image (360 tablet, 220 mobile). The cards run 3 across from 1200, one column below.
  * The spacing inside is 40 on every breakpoint; a Sponsored content block right after continues the section.
@@ -116,7 +116,7 @@ function PublicationTopStories({
         <div className="flex min-w-0 flex-col justify-between gap-6 header:col-span-5 header:min-h-90 header:self-stretch header:pr-6">
           <div className="flex flex-col gap-3">
             {meta.length > 0 && <Meta items={meta} className="leading-none" />}
-            <h1 className="text-heading-section font-medium text-pretty text-foreground">
+            <h2 className="text-heading-section font-medium text-pretty text-foreground">
               {story.href ? (
                 <Link href={story.href} className="transition-colors duration-180 ease-out hover:text-accent">
                   {story.title}
@@ -124,7 +124,7 @@ function PublicationTopStories({
               ) : (
                 story.title
               )}
-            </h1>
+            </h2>
           </div>
           {(story.excerpt || (story.href && linkLabel)) && (
             <div className="flex flex-col items-start gap-6">

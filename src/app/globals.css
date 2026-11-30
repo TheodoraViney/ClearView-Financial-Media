@@ -762,15 +762,15 @@ body {
 }
 
 /*
- * Article body spacing (Portable Text): 20px between paragraphs, 48px before a heading (h2–h4) and around the blocks the
- * editor inserts (pull quote, fact box, infographic, banner), as the article design. Zero specificity for the
- * default gap so the block rule wins.
+ * Article body spacing (Portable Text): 20px between paragraphs, 48px before a heading (h2–h4, or a stored h2–h4 that
+ * RichText `under` renders lower: `data-flow='heading'`) and around the blocks the editor inserts (pull quote, fact box,
+ * infographic, banner), as the article design. Zero specificity for the default gap so the block rule wins.
  */
 .article-flow > :where(* + *) {
   margin-block-start: 1.25rem;
 }
 
-.article-flow > * + :is([data-flow='block'], h2, h3, h4),
+.article-flow > * + :is([data-flow='block'], [data-flow='heading'], h2, h3, h4),
 .article-flow > [data-flow='block'] + * {
   margin-block-start: 3rem;
 }

@@ -15,9 +15,8 @@ const SWAP_DELAY = 130
 const SWIPE_THRESHOLD = 40
 
 // Hero image sizes. Mobile: full width at 4:3, cropped at the sides: × 4/3 → 134vw. From md full width at 16:9 → 100vw.
-// From lg 7 of 12 columns (under 700 wide) and at least 360 high (`lg:min-h-90`, taller with long text):
-// 360 × 16/9 = 640, plus room for a taller text column → 720px.
-const HERO_SIZES = '(min-width: 64rem) 720px, (min-width: 48rem) 100vw, 134vw'
+// From lg 7 of 12 columns, about 752 wide at the widest (as ImageHero), at least 360 high (`lg:min-h-90`) → 752px.
+const HERO_SIZES = '(min-width: 64rem) 752px, (min-width: 48rem) 100vw, 134vw'
 
 /**
  * Hero slider. Renders the current slide only, so the server HTML carries slide 1 in full.
