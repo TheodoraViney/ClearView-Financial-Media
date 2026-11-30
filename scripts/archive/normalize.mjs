@@ -671,7 +671,7 @@ const BLOCKS = new Set([
 ])
 const KEEP_ATTRS = {
   a: ['href'],
-  img: ['src', 'alt'],
+  img: ['src', 'alt'], // + width, height, loading and decoding, set by `walk()`
   iframe: ['src'],
   td: ['colspan', 'rowspan'],
   th: ['colspan', 'rowspan'],
@@ -718,6 +718,26 @@ const searchPath = (q, kind) => `/search?${new URLSearchParams({ q, kind }).toSt
 
 /** `http://tom.burroughes@wealthbriefing.com` (192007): a mailto typed as http. */
 const HTTP_EMAIL = /^https?:\/\/([^/@:\s]+@[^/@:\s]+\.[a-z]{2,})\/?$/i
+
+/** A legacy pixel length: `300`, `300px`, ` 300 ` -> 300. Percentages, `auto` and other units -> null. */
+function pixels(value) {
+  const match = /^\s*(\d{1,5})(?:\.\d+)?\s*(?:px)?\s*$/i.exec(value ?? '')
+  const n = match ? Number(match[1]) : 0
+  return n > 0 && n <= 10000 ? n : null
+}
+
+/**
+ * An `<img>`'s legacy display size from `width`/`height` attributes (987 of 4,117 body images in the full export) or
+ * an inline `style="width: Npx; height: Npx"` (~2,940, the CMS editor's form); the style wins, as it did in the
+ * browser. Null without a pixel width; the height only together with a width, else it would only stretch the image.
+ */
+function imageSize(el) {
+  const style = el.getAttribute('style') || ''
+  const fromStyle = (prop) => pixels(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]*)`, 'i').exec(style)?.[1])
+  const width = fromStyle('width') ?? pixels(el.getAttribute('width'))
+  const height = fromStyle('height') ?? pixels(el.getAttribute('height'))
+  return width ? { width, height } : null
+}
 
 function bump(map, key, by = 1) {
   map[key] = (map[key] || 0) + by
@@ -1084,6 +1104,8 @@ function walk(doc, parent, ctx, base, issues) {
       continue
     }
 
+    // Read before the allowlist strips them: `style` is never kept.
+    const size = tag === 'img' ? imageSize(el) : null
     const keep = KEEP_ATTRS[tag] || []
     for (const attr of Array.from(el.attributes)) {
       if (!keep.includes(attr.name.toLowerCase())) el.removeAttribute(attr.name)
@@ -1135,6 +1157,15 @@ function walk(doc, parent, ctx, base, issues) {
         continue
       }
       if (!el.hasAttribute('alt')) el.setAttribute('alt', '')
+      // The legacy pixel size reserves the box before the file loads (no layout shift); `.archive-prose` caps it at
+      // the column width with `height: auto`. Body images sit below the headline, so they load lazily and off the
+      // main thread.
+      if (size) {
+        el.setAttribute('width', String(size.width))
+        if (size.height) el.setAttribute('height', String(size.height))
+      }
+      el.setAttribute('loading', 'lazy')
+      el.setAttribute('decoding', 'async')
     }
   }
 }

@@ -25,6 +25,12 @@ import { metaDescriptionWarnings, shareImageField } from '../objects/seo'
 
 // Only the three publications send a newsletter and carry articles; ClearView's brand document has no Newsletter tab
 // and no article banner. Matched on the fixed document id (the draft id carries a `drafts.` prefix).
+// Brand logos are SVG only: they go out unresized (Media `unoptimized`) and must stay sharp at any header size. `accept`
+// filters the upload picker; the rule also catches a raster picked from the media library (asset id ends `-svg`).
+const SVG = 'image/svg+xml'
+const svgOnly = (value: { asset?: { _ref?: string } } | undefined) =>
+  !value?.asset?._ref || value.asset._ref.endsWith('-svg') ? true : 'Upload the logo as an SVG file'
+
 const EDITORIAL_BRAND_IDS: string[] = EDITORIAL_BRAND_KEYS.map(brandDocumentId)
 const isPublication = (id: string | undefined) => EDITORIAL_BRAND_IDS.includes((id ?? '').replace(/^drafts\./, ''))
 
@@ -203,8 +209,8 @@ export const brand = defineType({
       group: 'brand',
       fieldset: 'logos',
       // Screen readers read the image's alt text from Media, or the brand title when it is empty.
-      description: 'SVG.',
-      validation: (Rule) => Rule.required(),
+      options: { accept: SVG },
+      validation: (Rule) => [Rule.required(), Rule.custom(svgOnly)],
     }),
     defineField({
       name: 'footerLogo',
@@ -212,7 +218,9 @@ export const brand = defineType({
       type: 'image',
       group: 'brand',
       fieldset: 'logos',
-      description: 'SVG. Empty: uses the Logo.',
+      description: 'Empty: uses the Logo.',
+      options: { accept: SVG },
+      validation: (Rule) => Rule.custom(svgOnly),
     }),
     // Display only: the input shows BRANDS[key].colors from src/brands.ts and never writes, so this stays empty.
     defineField({
