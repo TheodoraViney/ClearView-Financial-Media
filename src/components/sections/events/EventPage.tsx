@@ -103,7 +103,7 @@ export function EventPage({ view }: { view: EventPageView }) {
               // awards edition logos: contained on `foreground`, 24px inside, at most 360 wide as on the awards page.
               // 7 of 12 columns (~550) from the header breakpoint, the column width below it.
               <div className="flex h-55 min-w-0 items-center justify-center overflow-hidden rounded-sm bg-foreground p-6 md:h-90 header:col-span-7">
-                <Media image={view.logo} sizes="360px" fit="contain-center" className="size-full max-w-90" />
+                <Media image={view.logo} sizes="360px" fit="contain-center" priority className="size-full max-w-90" />
               </div>
             )}
           </div>

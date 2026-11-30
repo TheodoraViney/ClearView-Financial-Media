@@ -9,6 +9,7 @@ import { Footer } from '@/components/blocks/Footer'
 import { Header } from '@/components/blocks/Header'
 import { toSubscribeModal } from '@/components/blocks/subscribe-modal'
 import { SubscribeModalProvider } from '@/components/sections/subscribe/SubscribeModalProvider.client'
+import { AfterLoad } from '@/components/ui/AfterLoad.client'
 import { AnalyticsEvents } from '@/components/ui/AnalyticsEvents.client'
 import { CookieConsent } from '@/components/ui/CookieConsent'
 import { ExitPreview } from '@/components/ui/ExitPreview.client'
@@ -100,7 +101,10 @@ export default async function BrandLayout({
       <CachedBrandShell brand={brand} perspective="published" stega={false}>
         {children}
       </CachedBrandShell>
-      <SanityLive includeDrafts={false} />
+      {/* Cache expiry only, so it waits for the page to load instead of sharing the first paint's bandwidth. */}
+      <AfterLoad>
+        <SanityLive includeDrafts={false} />
+      </AfterLoad>
       {/* Ads on the live site only: in draft mode and Presentation the slots stay placeholders. */}
       {GAM_NETWORK_CODE && <GptLoader publication={brand} />}
       {/* Conversion events to the dataLayer, live site only: editors' clicks and previews are not conversions. */}

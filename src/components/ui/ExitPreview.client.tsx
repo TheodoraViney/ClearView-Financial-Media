@@ -1,28 +1,10 @@
 'use client'
 
-import { useIsPresentationTool } from 'next-sanity/hooks'
-
-import { buttonClasses } from './Button'
+import dynamic from 'next/dynamic'
 
 /*
- * "Exit preview", fixed bottom right, for an editor who sees drafts on the site outside the Studio (the draft-mode
- * cookie outlives the Presentation tab). Hidden inside Presentation, which manages draft mode itself, and until the
- * hook knows (null). A plain anchor, not next/link: prefetching the route would leave draft mode on its own.
- * Editor-only tooling, so the text stays in code rather than in the CMS.
+ * Draft mode only. The button's hook comes from @sanity/visual-editing, whose overlay UI (@sanity/ui, styled-components,
+ * framer-motion) is about 220 KB gzipped. Imported statically, the brand layout put those chunks on every live page too,
+ * because a layout's client components share one chunk group. Loaded on demand, they reach editors only.
  */
-export function ExitPreview() {
-  const isPresentationTool = useIsPresentationTool()
-
-  if (isPresentationTool !== false) {
-    return null
-  }
-
-  return (
-    <a
-      href="/api/draft-mode/disable"
-      className={buttonClasses({ variant: 'primary', size: 'md', className: 'fixed right-4 bottom-4 z-[2147483000] shadow-lg' })}
-    >
-      Exit preview
-    </a>
-  )
-}
+export const ExitPreview = dynamic(() => import('./ExitPreviewButton.client'), { ssr: false })

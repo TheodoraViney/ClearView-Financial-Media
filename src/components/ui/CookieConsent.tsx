@@ -2,15 +2,20 @@ import { BRANDS, brandColorVars, type BrandKey } from '@/brands'
 
 /*
  * Cookie consent: Google Consent Mode v2 defaults, then the brand's CookieYes banner, then the brand's GTM container.
- * All are plain tags in the server HTML, so they run in this order while the page parses, before GPT or any Google tag
- * can load. GTM starts under the denied defaults; there is no <noscript> iframe, because it would bypass consent.
+ * The defaults are a plain inline tag in the server HTML, so they run while the page parses, before GPT or any Google
+ * tag can load. The same tag then adds CookieYes as an async script, so the banner no longer blocks the first paint
+ * and still starts after the defaults. GTM starts under the denied defaults and holds its tags for the consent update
+ * (`wait_for_update`); there is no <noscript> iframe, because it would bypass consent.
  *
  * Everything starts denied. CookieYes (with Google Consent Mode support on in its dashboard) sends the visitor's
  * choice as a consent update; GptLoader waits for the advertising category before loading ads.
  */
-const CONSENT_DEFAULTS = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+const consentDefaults = (brand: BrandKey) => `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:2000});
-gtag('set','ads_data_redaction',true);gtag('set','url_passthrough',true);`
+gtag('set','ads_data_redaction',true);gtag('set','url_passthrough',true);
+(function(d,s){s=d.createElement('script');s.id='cookieyes';s.async=true;s.src=${inlineJson(cookieYesSrc(brand))};d.head.appendChild(s)})(document);`
+
+const cookieYesSrc = (brand: BrandKey) => `https://cdn-cookieyes.com/client_data/${BRANDS[brand].cookieYesId}/script.js`
 
 // CookieYes appends its banner, preferences and revisit button to <body>, outside the brand shell that carries the
 // brand colours, so they get the same variables here. The rest of the restyle is in globals.css.
@@ -36,11 +41,9 @@ const gtmLoader = (brand: BrandKey) =>
 export function CookieConsent({ brand }: { brand: BrandKey }) {
   return (
     <>
-      <script id="consent-defaults" dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULTS }} />
+      {/* Adds CookieYes itself: an async <script src> here would be hoisted into <head> and could run before the defaults. */}
+      <script id="consent-defaults" dangerouslySetInnerHTML={{ __html: consentDefaults(brand) }} />
       <style>{brandColors(brand)}</style>
-      {/* Synchronous on purpose: async, React would hoist it into <head> ahead of the defaults above. */}
-      {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-      <script id="cookieyes" src={`https://cdn-cookieyes.com/client_data/${BRANDS[brand].cookieYesId}/script.js`} />
       {GTM_ENABLED && <script id="gtm" dangerouslySetInnerHTML={{ __html: gtmLoader(brand) }} />}
     </>
   )
