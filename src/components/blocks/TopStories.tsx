@@ -44,7 +44,7 @@ function toStory(post: Post, current: BrandKey): TopStory {
   }
 }
 
-export function TopStories({ block, brand }: BlockProps<'topStories'>) {
+export function TopStories({ block, brand, lead }: BlockProps<'topStories'> & { lead: boolean }) {
   // Picks pointing at unpublished or deleted posts dereference to null and are dropped (shared with the Studio panel).
   const { pickedSlides: slides, fillSlides, pickedArticles: articles, fillArticles } = topStoriesSplit(
     block.slides,
@@ -61,6 +61,7 @@ export function TopStories({ block, brand }: BlockProps<'topStories'>) {
       linkLabel={block.linkLabel ?? ''}
       slides={[...slides, ...fillSlides].map((post) => toStory(post, brand))}
       articles={[...articles, ...fillArticles].map((post) => toStory(post, brand))}
+      priority={lead}
     />
   )
 }

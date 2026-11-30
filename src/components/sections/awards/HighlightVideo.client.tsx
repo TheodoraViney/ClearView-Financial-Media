@@ -53,9 +53,15 @@ export function HighlightVideo({
         )}
       >
         {thumbnail && (
-          // Half the main column beside the text (~460) once it is 872 wide; the full column below that (at most ~960).
+          // The column splits on its own width (`@split`, 872), which the viewport only bounds: half beside the text
+          // (at most 552) from 936 (the column plus 32 sides); from 1200 the side column narrows it, so it stacks again
+          // (at most 867) until 1365, then sits half (at most 458) again. Measured on staging, 2026-11-30.
           <span className="absolute inset-0">
-            <Media image={{ ...thumbnail, alt: '' }} sizes="(min-width: 75rem) 480px, 100vw" className="size-full" />
+            <Media
+              image={{ ...thumbnail, alt: '' }}
+              sizes="(min-width: 85.3125rem) 464px, (min-width: 75rem) 872px, (min-width: 58.5rem) 560px, 100vw"
+              className="size-full"
+            />
           </span>
         )}
         <span aria-hidden="true" className="absolute inset-0 bg-foreground/24" />

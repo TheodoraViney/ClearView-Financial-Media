@@ -6,7 +6,7 @@ import { toImage } from '@/sanity/image'
 import type { BlockProps } from './types'
 
 /** Hero with image. Text keeps stega for click-to-edit; the button goes through resolveHref (scheme allowlist, `#id`). */
-export function ImageHero({ block, brand }: BlockProps<'imageHero'>) {
+export function ImageHero({ block, brand, lead }: BlockProps<'imageHero'> & { lead: boolean }) {
   const href = resolveHref(block.button, brand)
   const label = block.button?.label ?? ''
 
@@ -18,6 +18,7 @@ export function ImageHero({ block, brand }: BlockProps<'imageHero'>) {
       standfirst={block.standfirst ?? ''}
       button={href && label ? { href, label } : null}
       image={toImage(block.image)}
+      priority={lead}
     />
   )
 }

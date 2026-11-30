@@ -12,6 +12,8 @@ export type ImageHeroProps = {
   standfirst: string
   button: { href: string; label: string } | null
   image: MediaImage | null
+  /** Preload the image: only when this hero is the page's first block (BlockRenderer `lead`). */
+  priority?: boolean
 }
 
 /**
@@ -22,7 +24,7 @@ export type ImageHeroProps = {
  * - Below: stacked, gap 32, spacer at least 24, image at 752 / 400. The button is full width on mobile.
  * Sides 16 / 32 / 64 (64 from 1200, as the design's own breakpoint).
  */
-export function ImageHero({ breadcrumb, eyebrow, heading, standfirst, button, image }: ImageHeroProps) {
+export function ImageHero({ breadcrumb, eyebrow, heading, standfirst, button, image, priority = false }: ImageHeroProps) {
   return (
     <Container className="pt-8 md:pt-10 header:px-16">
       <Breadcrumb items={breadcrumb} />
@@ -57,7 +59,7 @@ export function ImageHero({ breadcrumb, eyebrow, heading, standfirst, button, im
           <Media
             image={image}
             sizes="(min-width: 75rem) 752px, 100vw"
-            priority
+            priority={priority}
             className="aspect-hero w-full header:col-span-7 header:self-start header:col-start-6 header:h-100 header:aspect-auto"
           />
         )}

@@ -10,6 +10,8 @@ export type OverlayHeroProps = {
   heading: HeadingValue | null
   standfirst: string
   image: MediaImage | null
+  /** Preload the photo: only when this hero is the page's first block (BlockRenderer `lead`). */
+  priority?: boolean
 }
 
 /**
@@ -19,7 +21,7 @@ export type OverlayHeroProps = {
  * - Below: stacked (gap 24), standfirst at most 440 wide over a dark scrim rising from the bottom.
  * 24 above the card, 16 / 24 below it; sides 16 / 32 / 64 (64 from 1200, as the design's own breakpoint).
  */
-export function OverlayHero({ headingId, breadcrumb, heading, standfirst, image }: OverlayHeroProps) {
+export function OverlayHero({ headingId, breadcrumb, heading, standfirst, image, priority = false }: OverlayHeroProps) {
   return (
     <Container className="pt-6 pb-4 header:px-16 header:pb-6">
       <section
@@ -38,7 +40,7 @@ export function OverlayHero({ headingId, breadcrumb, heading, standfirst, image 
               image={image}
               sizes="(min-width: 75rem) 100vw, (min-width: 48rem) 1200px, 860px"
               placeholder={false}
-              priority
+              priority={priority}
               className="size-full"
             />
           </div>

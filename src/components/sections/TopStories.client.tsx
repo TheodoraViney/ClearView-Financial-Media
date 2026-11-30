@@ -26,7 +26,16 @@ const HERO_SIZES = '(min-width: 64rem) 720px, (min-width: 48rem) 100vw, 134vw'
  * Because a `contents` box cannot carry opacity, below lg the whole hero fades; from lg only the
  * text column fades and the image swaps in place at the midpoint.
  */
-export function TopStoriesHero({ slides, linkLabel }: { slides: TopStory[]; linkLabel: string }) {
+export function TopStoriesHero({
+  slides,
+  linkLabel,
+  priority,
+}: {
+  slides: TopStory[]
+  linkLabel: string
+  /** Preload slide 1's image (the block is the page's first). */
+  priority: boolean
+}) {
   // `selected` follows the dots at once; `shown` swaps mid-fade.
   const [selected, setSelected] = useState(0)
   const [shown, setShown] = useState(0)
@@ -130,7 +139,7 @@ export function TopStoriesHero({ slides, linkLabel }: { slides: TopStory[]; link
       <Media
         image={story.image}
         sizes={HERO_SIZES}
-        priority={shown === 0}
+        priority={priority && shown === 0}
         className="order-1 aspect-4/3 md:order-last md:aspect-video lg:col-span-7 lg:aspect-auto lg:h-full lg:min-h-90"
       >
         {multiple && (

@@ -463,7 +463,8 @@ function SponsorTier({ tier }: { tier: SponsorTierView }) {
             {sponsor.logo ? (
               <Media
                 image={{ ...sponsor.logo, alt: stegaClean(sponsor.name) }}
-                sizes="240px"
+                // 3/5 of a card: 2 across (at most ~195) below 768, 3 (at most ~187) to 1199, 4 (at most ~98) from 1200.
+                sizes="(min-width: 75rem) 100px, (min-width: 48rem) 20vw, 30vw"
                 fit="contain-center"
                 className="h-full w-3/5"
               />

@@ -54,6 +54,8 @@ import type { PageBlock } from './types'
  * `companies` is the Company Engagement route's records and URL state; its blocks render nothing without it, and the
  * page heading block takes that page's form with it.
  * `options` are the route's fetch options (perspective, stega), for the blocks that load their own data (Most read).
+ * `lead` marks the list as the top of the page: its first block is the only one that preloads its image (the LCP).
+ * Hero blocks never preload on their own, so a hero placed lower down or a second hero does not compete with it.
  */
 export function BlockRenderer({
   blocks,
@@ -65,6 +67,7 @@ export function BlockRenderer({
   listing,
   articles,
   companies,
+  lead = false,
 }: {
   blocks: PageBlock[] | null | undefined
   brand: BrandKey
@@ -75,6 +78,7 @@ export function BlockRenderer({
   listing?: RecordListingContext
   articles?: ArticleListingContext
   companies?: CompanyEngagementContext
+  lead?: boolean
 }) {
   if (!blocks?.length) {
     return null
@@ -82,10 +86,11 @@ export function BlockRenderer({
 
   return (
     <>
-      {blocks.map((block) => (
+      {blocks.map((block, index) => (
         <Block
           key={block._key}
           block={block}
+          lead={lead && index === 0}
           brand={brand}
           today={today}
           now={now}
@@ -110,6 +115,7 @@ function Block({
   listing,
   articles,
   companies,
+  lead,
 }: {
   block: PageBlock
   brand: BrandKey
@@ -120,12 +126,13 @@ function Block({
   listing?: RecordListingContext
   articles?: ArticleListingContext
   companies?: CompanyEngagementContext
+  lead: boolean
 }) {
   switch (block._type) {
     case 'cta':
       return <Cta block={block} brand={brand} />
     case 'topStories':
-      return <TopStories block={block} brand={brand} />
+      return <TopStories block={block} brand={brand} lead={lead} />
     case 'sponsoredContent':
       return <SponsoredContent block={block} brand={brand} />
     case 'publications':
@@ -137,9 +144,11 @@ function Block({
         <SplitLayout
           block={block}
           brand={brand}
-          renderBlocks={(blocks) => (
+          lead={lead}
+          renderBlocks={(blocks, columnLead) => (
             <BlockRenderer
               blocks={blocks}
+              lead={columnLead}
               brand={brand}
               today={today}
               now={now}
@@ -187,7 +196,7 @@ function Block({
       return <MostReadSidebar block={block} brand={brand} options={options} />
     // Landing page blocks (Sponsorship).
     case 'imageHero':
-      return <ImageHero block={block} brand={brand} />
+      return <ImageHero block={block} brand={brand} lead={lead} />
     case 'numberedList':
       return <NumberedList block={block} brand={brand} />
     case 'benefitPanel':
@@ -201,7 +210,7 @@ function Block({
       return <ContactForm block={block} brand={brand} />
     // About page blocks (the Contact panel is `cta`, above).
     case 'overlayHero':
-      return <OverlayHero block={block} brand={brand} />
+      return <OverlayHero block={block} brand={brand} lead={lead} />
     case 'coverageList':
       return <CoverageList block={block} brand={brand} />
     case 'recordFeature':
