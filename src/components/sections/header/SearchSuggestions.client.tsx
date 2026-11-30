@@ -6,12 +6,29 @@ import { cx } from '@/components/ui/cx'
 import { ListLink } from '@/components/ui/ListLink'
 import { normalizeSearchTerm, type SearchSections } from '@/lib/search-term'
 
+import { type NavSection, useDeclaredNavSection } from './nav-section.client'
 import type { SearchLabels } from './types'
 
 const SEARCH_API = '/api/search'
 const DEBOUNCE_MS = 300
 
 const SECTIONS = ['posts', 'events', 'awards', 'resources'] as const
+
+type SearchSection = (typeof SECTIONS)[number]
+
+/** The suggestion group of each page section: research reports are the Resources group. */
+const NAV_SECTION_GROUP: Record<NavSection, SearchSection> = { awards: 'awards', events: 'events', research: 'resources' }
+
+/** The groups in their display order: the current page's section first, the rest as SECTIONS lists them. */
+function sectionOrder(current: NavSection | null): readonly SearchSection[] {
+  if (!current) {
+    return SECTIONS
+  }
+
+  const first = NAV_SECTION_GROUP[current]
+
+  return [first, ...SECTIONS.filter((key) => key !== first)]
+}
 
 /**
  * Suggestions for the term typed so far, from /api/search after a 300ms pause. A newer term aborts the request in
@@ -70,10 +87,11 @@ export function SearchSuggestions({
   className?: string
 }) {
   const sections = useSearchSuggestions(term)
+  const order = sectionOrder(useDeclaredNavSection())
   const id = useId()
   const shown = !hidden && sections !== null
   // A tab opened before a deploy may get an answer without one of its sections: that section counts as empty.
-  const filled = sections ? SECTIONS.filter((key) => (sections[key]?.length ?? 0) > 0) : []
+  const filled = sections ? order.filter((key) => (sections[key]?.length ?? 0) > 0) : []
   const count = filled.reduce((total, key) => total + (sections?.[key].length ?? 0), 0)
 
   return (

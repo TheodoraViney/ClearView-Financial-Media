@@ -6,6 +6,7 @@ import { Suspense } from 'react'
 
 import { AWARD_CATEGORY_PAGE_ID, AWARDS_PROGRAMME_PAGE_ID } from '@/brands'
 import { AwardCategoryPage } from '@/components/sections/awards/AwardCategoryPage'
+import { CurrentNavSection } from '@/components/sections/header/nav-section.client'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { jsonLdGraph } from '@/lib/json-ld'
 import { awardCategoryHref } from '@/lib/links'
@@ -130,6 +131,7 @@ async function CachedAwardCategory({
   return (
     <>
       {url && <JsonLd data={jsonLdGraph([breadcrumbList('clearview', view.breadcrumb, url)])} />}
+      <CurrentNavSection section="awards" />
       <AwardCategoryPage view={view} />
     </>
   )

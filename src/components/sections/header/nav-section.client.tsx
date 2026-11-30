@@ -23,7 +23,7 @@ export function sectionOfHref(href: string): NavSection | null {
 /**
  * The section of a public path, where the path alone tells: the listings (briefings and webinar open the Events tab
  * too), research reports under /resource and award categories under /awards. /events/{slug} serves events and awards
- * editions alike, so those pages declare their section with <CurrentNavSection>.
+ * editions alike, so the path cannot tell there; every page of a section also declares it with <CurrentNavSection>.
  */
 export function sectionOfPath(path: string): NavSection | null {
   const listing = LISTING_SECTIONS.find(([prefix]) => within(path, prefix))
@@ -39,9 +39,9 @@ export function sectionOfPath(path: string): NavSection | null {
   return within(path, '/awards') ? 'awards' : null
 }
 
-// The section the current page declared. Module state shared by the page and the header, which sits in the layout
-// outside the page's React tree.
-let declared: NavSection | null = null
+// The section the current page declared, with the marker that declared it. Module state shared by the page and the
+// header, which sits in the layout outside the page's React tree.
+let declared: { section: NavSection; owner: object } | null = null
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -50,8 +50,8 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-function setDeclared(section: NavSection | null) {
-  declared = section
+function setDeclared(value: typeof declared) {
+  declared = value
   listeners.forEach((listener) => listener())
 }
 
@@ -59,17 +59,27 @@ function setDeclared(section: NavSection | null) {
 export function useDeclaredNavSection(): NavSection | null {
   return useSyncExternalStore(
     subscribe,
-    () => declared,
+    () => declared?.section ?? null,
     () => null,
   )
 }
 
-/** Marks the page as part of a section in the header while it is mounted; renders nothing. */
+/**
+ * Marks the page as part of a section in the header (the current nav item, the search suggestions' first group) while
+ * it is mounted; renders nothing. The last marker mounted wins, and unmounting clears only a section it still owns, so
+ * the order in which a client navigation unmounts the old page and mounts the new one does not matter.
+ */
 export function CurrentNavSection({ section }: { section: NavSection }) {
   useEffect(() => {
-    setDeclared(section)
+    const owner = {}
 
-    return () => setDeclared(null)
+    setDeclared({ section, owner })
+
+    return () => {
+      if (declared?.owner === owner) {
+        setDeclared(null)
+      }
+    }
   }, [section])
 
   return null

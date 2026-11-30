@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { RESEARCH_REPORT_PAGE_ID } from '@/brands'
+import { CurrentNavSection } from '@/components/sections/header/nav-section.client'
 import { ResearchReportPage } from '@/components/sections/research/ResearchReportPage'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { jsonLdGraph } from '@/lib/json-ld'
@@ -121,6 +122,7 @@ async function CachedReport({ slug, perspective, variant, stega }: { slug: strin
   return (
     <>
       {url && <JsonLd data={jsonLdGraph([breadcrumbList('clearview', [...view.breadcrumb, { label: report.title }], url)])} />}
+      <CurrentNavSection section="research" />
       <ResearchReportPage view={view} />
     </>
   )
