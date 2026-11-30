@@ -137,7 +137,7 @@ export type AwardsProgrammeView = {
   judges: { heading: HeadingView; intro: RichTextValue | null; panels: JudgesPanelView[] } | null
   /**
    * The intro (text, image or video above the lists) and the finalists by category group, with "All" for the group
-   * buttons; `legacy` is the old rich text, shown only for an edition whose finalists were not split into rows.
+   * buttons.
    */
   finalists: {
     heading: HeadingView
@@ -146,7 +146,6 @@ export type AwardsProgrammeView = {
     consent: EmbedConsentCopy
     allLabel: string
     groups: FinalistsGroupView[]
-    legacy: RichTextValue | null
   } | null
   winners: {
     heading: HeadingView

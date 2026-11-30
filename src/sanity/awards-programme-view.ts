@@ -291,7 +291,6 @@ export function toAwardsProgrammeView({
   const body = richText(edition.body)
   const finalistGroups = toFinalistGroups(edition)
   const finalistsIntro = richText(edition.finalistsIntro)
-  const legacyFinalists = finalistGroups.length > 0 ? null : richText(edition.finalists)
   const panels = toPanels(edition)
   const sponsorTiers = toSponsorTiers(edition)
   const faq = toFaq(edition)
@@ -351,14 +350,13 @@ export function toAwardsProgrammeView({
     judges:
       panels.length > 0 ? { heading: sectionHeading(rawCopy.judgesHeading), intro: richText(edition.judgesIntro), panels } : null,
     finalists:
-      finalistGroups.length > 0 || legacyFinalists || finalistsIntro
+      finalistGroups.length > 0 || finalistsIntro
         ? {
             heading: sectionHeading(rawCopy.finalistsHeading),
             intro: finalistsIntro,
             consent: embedConsent,
             allLabel: copy.winnersAllLabel,
             groups: finalistGroups,
-            legacy: legacyFinalists,
           }
         : null,
     winners:

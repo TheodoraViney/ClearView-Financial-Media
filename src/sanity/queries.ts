@@ -610,7 +610,6 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         && defined(^.programme._ref)
         && programme._ref == ^.programme._ref
       ].winners[].category._ref),
-      finalists[]{ ${ARTICLE_BODY} },
       registrationSteps[]{ _key, text[]{ ${ARTICLE_BODY} } },
       sponsorTypes[]{
         _key,

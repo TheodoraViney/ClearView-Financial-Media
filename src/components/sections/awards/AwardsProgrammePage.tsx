@@ -223,14 +223,7 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                       className={cx(COPY, 'wrap-break-word')}
                     />
                   )}
-                  {finalists.legacy ? (
-                    <RichText
-                      value={finalists.legacy}
-                      spacing="tight"
-                      under={finalists.heading?.as ?? 'h1'}
-                      className={cx(COPY, 'wrap-break-word')}
-                    />
-                  ) : (
+                  {finalists.groups.length > 0 && (
                     <GroupFilter
                       label={FINALISTS_FILTER_LABEL}
                       allLabel={finalists.allLabel}

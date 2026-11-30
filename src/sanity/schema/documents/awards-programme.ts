@@ -494,7 +494,7 @@ export const awardsProgramme = defineType({
       title: 'Finalists (old text)',
       type: 'richText',
       group: 'extra',
-      // Legacy WordPress prose, split by hand into `finalistRows`; the page shows it only for an edition without rows.
+      // Legacy WordPress prose, split by hand into `finalistRows`: hidden and not shown on the site, data kept.
       hidden: true,
     }),
     seoField(),
