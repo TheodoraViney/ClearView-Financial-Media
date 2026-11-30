@@ -13,9 +13,12 @@ import { Meta } from './Meta'
  * A record without an image gets a neutral band of the same height, so the cards of a row line up.
  */
 const BANDS = {
-  wordmark: { height: 'h-20', ground: 'bg-foreground' },
-  cover: { height: 'h-40', ground: 'bg-light' },
+  wordmark: { height: 'h-20', px: 80, ground: 'bg-foreground' },
+  cover: { height: 'h-40', px: 160, ground: 'bg-light' },
 } as const
+
+// Contained in the band, the image is as wide as its ratio allows at the band's height, at most about a card's width.
+const MAX_IMAGE_WIDTH = 320
 
 export type ListingCardImageKind = keyof typeof BANDS
 
@@ -51,7 +54,10 @@ export function ListingCard({
     <>
       {image ? (
         <div className={cx('w-full shrink-0 overflow-hidden rounded-sm', band.height, band.ground)}>
-          <Media image={{ ...image, alt: '' }} sizes="320px" fit="contain-center" placeholder={false} className="size-full" />
+          <Media
+            image={{ ...image, alt: '' }}
+            sizes={`${Math.min(Math.ceil((band.px * image.width) / image.height), MAX_IMAGE_WIDTH)}px`}
+            fit="contain-center" placeholder={false} className="size-full" />
         </div>
       ) : (
         <div aria-hidden className={cx('w-full shrink-0 rounded-sm bg-light', band.height)} />

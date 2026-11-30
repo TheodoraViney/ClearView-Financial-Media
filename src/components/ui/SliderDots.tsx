@@ -1,7 +1,7 @@
 import { cx } from './cx'
 
 // Hero slide switcher: a group of toggle buttons, the current one aria-pressed.
-// Mobile and tablet buttons keep a 44px touch target around the 8px dot.
+// Mobile and tablet buttons keep a 44px touch target around the 8px dot; desktop keeps 24px (WCAG 2.5.8).
 export function SliderDots({
   labels,
   selected,
@@ -20,7 +20,7 @@ export function SliderDots({
       role="group"
       aria-label={label}
       className={cx(
-        'relative flex h-6 items-center rounded-full bg-white/20 px-1 backdrop-blur-xl lg:gap-2 lg:px-3',
+        'relative flex h-6 items-center rounded-full bg-white/20 px-1 backdrop-blur-xl',
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function SliderDots({
             aria-pressed={active}
             aria-label={itemLabel}
             onClick={onSelect ? () => onSelect(index) : undefined}
-            className="-my-2.5 flex h-11 w-7 cursor-pointer items-center justify-center lg:my-0 lg:size-2"
+            className="-my-2.5 flex h-11 w-7 cursor-pointer items-center justify-center lg:my-0 lg:size-6"
           >
             <span
               aria-hidden="true"

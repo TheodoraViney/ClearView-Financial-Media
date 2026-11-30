@@ -15,6 +15,7 @@ import { CookieConsent } from '@/components/ui/CookieConsent'
 import { ExitPreview } from '@/components/ui/ExitPreview.client'
 import { InPageDialogs } from '@/components/ui/Dialog.client'
 import { GptLoader } from '@/components/ui/Gpt.client'
+import { SkipLink, SkipTarget } from '@/components/ui/SkipLink'
 import type { SubscribeModalData } from '@/components/sections/subscribe/types'
 import { GAM_NETWORK_CODE } from '@/lib/gam'
 import { subscribeOptions } from '@/lib/subscribe-options'
@@ -174,7 +175,9 @@ function BrandShell({
 }) {
   const content = (
     <>
+      <SkipLink />
       {header}
+      <SkipTarget />
       {children}
       {footer}
     </>
