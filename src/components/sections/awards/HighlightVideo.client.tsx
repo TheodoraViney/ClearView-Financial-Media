@@ -1,6 +1,6 @@
 'use client'
 
-import { stegaClean } from 'next-sanity'
+import { stegaClean } from '@sanity/client/stega'
 import { useId, useState } from 'react'
 
 import { ConsentEmbed, type EmbedConsentCopy } from '@/components/ui/ConsentEmbed.client'

@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
     qualities: [80],
     // Next's defaults plus 2304 and 2560, so a 2x wide slot gets a step close to its need instead of a near-original.
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2304, 2560, 3840],
+    // Next's defaults plus 512, so a fixed slot of about 300px (a report cover) on a 1.75x phone is not sent at 640.
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 512],
   },
   async rewrites() {
     const archiveOrigin = process.env.ARCHIVE_ORIGIN?.replace(/\/+$/, '')
