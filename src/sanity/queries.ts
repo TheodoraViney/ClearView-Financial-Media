@@ -195,7 +195,18 @@ export const MOST_READ_QUERY = defineQuery(`
   }
 `)
 
-// Most read's auto source for now: the brand's latest posts, the article being read left out by `$slug`. `$limit`
+// Most read's measured source: the brand's posts among `$slugs` (the most viewed in GA4, ranked by the caller), the
+// article being read left out by `$slug`.
+export const MOST_READ_VIEWED_QUERY = defineQuery(`
+  *[
+    _type == "post"
+    && $brand in brands
+    && slug.current in $slugs
+    && slug.current != $slug
+  ]{ ${ARTICLE_CARD} }
+`)
+
+// Most read's fallback source: the brand's latest posts, the article being read left out by `$slug`. `$limit`
 // covers a full list after the adapter drops the editor's picks from it.
 export const MOST_READ_LATEST_QUERY = defineQuery(`
   *[
@@ -206,9 +217,17 @@ export const MOST_READ_LATEST_QUERY = defineQuery(`
   ] | order(publishedAt desc)[0...$limit]{ ${ARTICLE_CARD} }
 `)
 
-// Most read on a ClearView page (the research report sidebar): ClearView runs no posts of its own, so the latest posts
-// of the editorial publications (`$brands`: EDITORIAL_BRAND_KEYS), as the ClearView Top stories fill. mostReadGroupFill
-// in most-read.ts is the swap point for a measured source.
+// Most read on a ClearView page (the research report sidebar): ClearView runs no posts of its own, so the posts of the
+// editorial publications (`$brands`: EDITORIAL_BRAND_KEYS): the most viewed among `$slugs`, then the latest.
+export const MOST_READ_GROUP_VIEWED_QUERY = defineQuery(`
+  *[
+    _type == "post"
+    && slug.current in $slugs
+    && count(brands[@ in $brands]) > 0
+  ]{ ${ARTICLE_CARD} }
+`)
+
+// The group fallback: the editorial publications' latest posts, as the ClearView Top stories fill.
 export const MOST_READ_GROUP_LATEST_QUERY = defineQuery(`
   *[
     _type == "post"
