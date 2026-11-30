@@ -8,6 +8,7 @@ import { Media } from '@/components/ui/Media'
 import { PullQuote } from '@/components/ui/PullQuote'
 import { cx } from '@/components/ui/cx'
 import { adPositionLabel, type AdUnitView } from '@/lib/gam'
+import { HEADING_LEVELS, type HeadingLevel, isHeadingLevel } from '@/lib/headings'
 import { safeHref } from '@/lib/links'
 import { toImage } from '@/sanity/image'
 
@@ -61,11 +62,18 @@ function embedSrc(provider: string | undefined, id: string | undefined, hash: st
 const LINK_CLASS =
   'text-accent underline decoration-accent-subtle underline-offset-3 transition-opacity duration-180 ease-out hover:opacity-60'
 
+// The look of each stored heading style; RichText `under` may render it at another level and keeps this look.
+const HEADING_CLASS: Partial<Record<HeadingLevel, string>> = {
+  h2: 'text-title-lg font-medium',
+  h3: 'text-title-md font-medium text-balance',
+  h4: 'text-base leading-title font-medium',
+}
+
 const blocks = {
   normal: ({ children }) => <p className="text-base leading-copy text-pretty">{children}</p>,
-  h2: ({ children }) => <h2 className="text-title-lg font-medium">{children}</h2>,
-  h3: ({ children }) => <h3 className="text-title-md font-medium text-balance">{children}</h3>,
-  h4: ({ children }) => <h4 className="text-base leading-title font-medium">{children}</h4>,
+  h2: ({ children }) => <h2 className={HEADING_CLASS.h2}>{children}</h2>,
+  h3: ({ children }) => <h3 className={HEADING_CLASS.h3}>{children}</h3>,
+  h4: ({ children }) => <h4 className={HEADING_CLASS.h4}>{children}</h4>,
   blockquote: ({ children }) => (
     <blockquote className="m-0 border-l-2 border-border pl-4 text-base leading-copy text-grey">{children}</blockquote>
   ),
@@ -407,6 +415,58 @@ function legalComponents(anchors: Record<string, string>): PortableTextComponent
   }
 }
 
+const levelOf = (level: HeadingLevel) => HEADING_LEVELS.indexOf(level) + 1
+
+/**
+ * The tag each heading style in `value` renders as when the text sits under a heading of level `under`: the styles
+ * the text uses, in order, take the levels below `under` with no gap (under an h2, stored h2 / h4 render h3 / h4, a
+ * lone stored h4 renders h3), down to h6 at most. Null when every style keeps its own tag.
+ */
+function headingTags(value: PortableTextProps['value'], under: HeadingLevel): Partial<Record<HeadingLevel, HeadingLevel>> | null {
+  const members = (Array.isArray(value) ? value : [value]) as { _type?: string; style?: string }[]
+  const used = HEADING_LEVELS.filter((level) =>
+    members.some((member) => member?._type === 'block' && stegaClean(member.style) === level),
+  )
+  const tags: Partial<Record<HeadingLevel, HeadingLevel>> = {}
+  let changed = false
+
+  used.forEach((level, index) => {
+    const tag = HEADING_LEVELS[Math.min(levelOf(under) + index, HEADING_LEVELS.length - 1)]
+
+    tags[level] = tag
+    changed ||= tag !== level
+  })
+
+  return changed ? tags : null
+}
+
+/**
+ * `components` with each heading style rendered at its tag from `headingTags`, in the look of its stored style. A
+ * stored h2–h4 keeps the 48px before it in `.article-flow` through `data-flow="heading"` whatever its tag.
+ */
+function withHeadingTags(
+  base: PortableTextComponents,
+  tags: Partial<Record<HeadingLevel, HeadingLevel>>,
+): PortableTextComponents {
+  const shifted: PortableTextComponents['block'] = {}
+
+  for (const [style, Tag] of Object.entries(tags)) {
+    if (!isHeadingLevel(style) || !Tag) {
+      continue
+    }
+
+    const className = HEADING_CLASS[style]
+
+    shifted[style] = ({ children }) => (
+      <Tag data-flow={className ? 'heading' : undefined} className={className}>
+        {children}
+      </Tag>
+    )
+  }
+
+  return { ...base, block: { ...(base.block as Record<string, unknown>), ...shifted } as PortableTextComponents['block'] }
+}
+
 /** A Portable Text value for `RichText`. */
 export type RichTextValue = PortableTextProps['value']
 
@@ -422,6 +482,7 @@ export function RichText({
   variant = 'default',
   anchors,
   embedCopy,
+  under,
   className,
 }: {
   value: PortableTextProps['value']
@@ -434,6 +495,11 @@ export function RichText({
   anchors?: Record<string, string>
   /** Renders embedded players, with this text shown until the reader allows them; without it embeds are skipped. */
   embedCopy?: EmbedConsentCopy
+  /**
+   * The level of the heading this text sits under (a record section's h2): the text's headings render below it with
+   * no skipped level, in their stored look. Without it they render as stored. Not for `legal`.
+   */
+  under?: HeadingLevel
   className?: string
 }) {
   if (variant === 'legal') {
@@ -444,12 +510,12 @@ export function RichText({
     )
   }
 
+  const sized = embedCopy ? withEmbeds(SIZE_COMPONENTS[size], embedCopy) : SIZE_COMPONENTS[size]
+  const tags = under ? headingTags(value, under) : null
+
   return (
     <div className={cx('article-flow min-w-0', spacing === 'tight' && 'article-flow-tight', className)}>
-      <PortableText
-        value={value}
-        components={embedCopy ? withEmbeds(SIZE_COMPONENTS[size], embedCopy) : SIZE_COMPONENTS[size]}
-      />
+      <PortableText value={value} components={tags ? withHeadingTags(sized, tags) : sized} />
     </div>
   )
 }

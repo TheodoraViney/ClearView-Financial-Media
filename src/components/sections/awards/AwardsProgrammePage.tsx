@@ -114,7 +114,12 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                       {overview.heading.text}
                     </Heading>
                   )}
-                  <RichText value={overview.body} spacing="tight" className={cx(COPY, 'wrap-break-word')} />
+                  <RichText
+                    value={overview.body}
+                    spacing="tight"
+                    under={overview.heading?.as ?? 'h1'}
+                    className={cx(COPY, 'wrap-break-word')}
+                  />
                 </>
               )}
             </Section>
@@ -169,7 +174,12 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                         <span aria-hidden="true" className="text-base leading-copy font-medium text-foreground tabular-nums">
                           {index + 1}.
                         </span>
-                        <RichText value={step.text} spacing="tight" className={cx(COPY, 'strong-lead wrap-break-word')} />
+                        <RichText
+                          value={step.text}
+                          spacing="tight"
+                          under={registration.heading?.as ?? 'h1'}
+                          className={cx(COPY, 'strong-lead wrap-break-word')}
+                        />
                       </li>
                     ))}
                   </ol>
@@ -208,12 +218,18 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                     <RichText
                       value={finalists.intro}
                       spacing="tight"
+                      under={finalists.heading?.as ?? 'h1'}
                       embedCopy={finalists.consent}
                       className={cx(COPY, 'wrap-break-word')}
                     />
                   )}
                   {finalists.legacy ? (
-                    <RichText value={finalists.legacy} spacing="tight" className={cx(COPY, 'wrap-break-word')} />
+                    <RichText
+                      value={finalists.legacy}
+                      spacing="tight"
+                      under={finalists.heading?.as ?? 'h1'}
+                      className={cx(COPY, 'wrap-break-word')}
+                    />
                   ) : (
                     <GroupFilter
                       label={FINALISTS_FILTER_LABEL}
@@ -288,7 +304,7 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                       <FaqAccordionItem
                         key={item.key}
                         question={item.question}
-                        answer={<RichText value={item.answer} spacing="tight" className="wrap-break-word" />}
+                        answer={<RichText value={item.answer} spacing="tight" under="h3" className="wrap-break-word" />}
                         last={index === faq.items.length - 1}
                       />
                     ))}
@@ -495,7 +511,7 @@ function Judges({ judges }: { judges: JudgesData }) {
           {(heading || judges.intro) && (
             <div className="flex max-w-182 flex-col gap-3">
               {heading}
-              {judges.intro && <RichText value={judges.intro} className={COPY} />}
+              {judges.intro && <RichText value={judges.intro} under={judges.heading?.as ?? 'h1'} className={COPY} />}
             </div>
           )}
           <div className="flex flex-col gap-12">

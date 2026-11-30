@@ -129,7 +129,13 @@ export function EventPage({ view }: { view: EventPageView }) {
                   <div className="flex min-w-0 flex-col gap-6">
                     {heading}
                     {/* 640 wide beside the event format; the full width without it. */}
-                    {overview.body && <RichText value={overview.body} className={overview.format ? COPY : TEXT} />}
+                    {overview.body && (
+                      <RichText
+                        value={overview.body}
+                        under={overview.heading?.as ?? 'h1'}
+                        className={overview.format ? COPY : TEXT}
+                      />
+                    )}
                   </div>
                   {overview.format && (
                     <div className="flex min-w-0 flex-col gap-4 header:pt-12">
@@ -186,7 +192,11 @@ export function EventPage({ view }: { view: EventPageView }) {
                       6; stacked 24 apart below it. Without an intro the points take the left half. */}
                   <div className="grid items-start gap-6 header:grid-cols-12 header:gap-8">
                     {whyAttend.intro && (
-                      <RichText value={whyAttend.intro} className={cx(TEXT, 'min-w-0 header:col-span-6')} />
+                      <RichText
+                        value={whyAttend.intro}
+                        under={whyAttend.heading?.as ?? 'h1'}
+                        className={cx(TEXT, 'min-w-0 header:col-span-6')}
+                      />
                     )}
                     {/* Plain points, a rule between them only. */}
                     <ul className="flex min-w-0 flex-col header:col-span-6">
@@ -215,7 +225,7 @@ export function EventPage({ view }: { view: EventPageView }) {
                       {(track, titleAs) => <AgendaTrack track={track} titleAs={titleAs} />}
                     </Groups>
                   )}
-                  {agenda.text && <RichText value={agenda.text} className={COPY} />}
+                  {agenda.text && <RichText value={agenda.text} under={agenda.heading?.as ?? 'h1'} className={COPY} />}
                 </>
               )}
             </Section>
@@ -370,7 +380,7 @@ function AgendaTrack({ track, titleAs }: { track: EventAgendaTrackView; titleAs:
         time: item.time,
         type: item.sessionType,
         title: item.title,
-        description: item.description && <RichText value={item.description} size="sm" className="text-grey" />,
+        description: item.description && <RichText value={item.description} size="sm" under={titleAs} className="text-grey" />,
         people: item.people,
       }))}
     />
