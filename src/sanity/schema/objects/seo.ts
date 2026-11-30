@@ -172,6 +172,32 @@ export const shareImageField = (options: {
   })
 
 /**
+ * A canonical override takes the page out of search results in favour of another address, so any value warns. A
+ * staging or preview host is never right: it would point the live page at a site search engines don't index.
+ */
+const canonicalWarning = (value: string | undefined) => {
+  if (!value) {
+    return true
+  }
+
+  let url: URL
+
+  try {
+    url = new URL(value)
+  } catch {
+    return true
+  }
+
+  const host = url.hostname.toLowerCase()
+
+  if (host.endsWith('.vercel.app') || host === 'localhost' || host.endsWith('.localhost')) {
+    return `${host} is a staging or preview address; use the live address of the original.`
+  }
+
+  return `Search engines will list ${host}${url.pathname} instead of this page. Only use it for a copy of that page.`
+}
+
+/**
  * A page's search and share metadata. The site adds " | {name in titles}" of the brand to the title. An empty
  * description or image falls back to the record's own content, then to the brand's defaults.
  */
@@ -201,8 +227,8 @@ export const seo = defineType({
       name: 'canonical',
       title: 'Canonical URL',
       type: 'url',
-      description: 'Leave empty to use this page’s own address.',
-      validation: (Rule) => Rule.uri({ scheme: ['https'] }),
+      description: 'Leave empty. Only for a copy of a page published elsewhere: the original’s full address.',
+      validation: (Rule) => [Rule.uri({ scheme: ['https'] }), Rule.custom(canonicalWarning).warning()],
     }),
     defineField({
       name: 'noIndex',
