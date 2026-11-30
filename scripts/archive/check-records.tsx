@@ -74,10 +74,13 @@ for (const id of ids) {
 const manifest = new Set<string>(JSON.parse(readFileSync(join(recordsDir, '_media.json'), 'utf8')) as string[])
 const mediaOnDisk = new Map<string, boolean>()
 
-/** `/archive-media/a%20b.jpg` -> `a b.jpg`, the key in `_media.json`. */
+/**
+ * `/archive-media/a%20b.jpg` -> `a b.jpg`, the key in `_media.json`. Not Unicode-normalised: R2 keys match byte for
+ * byte, so a decomposed name (`c` + U+0301 from FTP) must be referenced decomposed.
+ */
 function mediaKey(path: string): string | null {
   try {
-    return decodeURIComponent(path.slice('/archive-media/'.length).split(/[?#]/, 1)[0] ?? '').normalize('NFC')
+    return decodeURIComponent(path.slice('/archive-media/'.length).split(/[?#]/, 1)[0] ?? '')
   } catch {
     return null
   }
