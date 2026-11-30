@@ -12,7 +12,8 @@ import { MOST_READ_COUNT, MOST_READ_TITLE_DEFAULT } from '@/lib/article-copy'
  * the list there would expire them all.
  *
  * Always shown: the editor's picks come first, in their order, and the places they leave empty are filled with the
- * brand's latest posts (`mostReadAutoFill` in `src/sanity/most-read.ts`). A measured source may replace "latest" later.
+ * brand's most viewed posts of the last 30 days in GA4, then its latest posts (`mostReadAutoFill` in
+ * `src/sanity/most-read.ts`).
  */
 
 const brandKeyOf = (id: string | undefined): string =>
@@ -35,7 +36,7 @@ export const mostRead = defineType({
       name: 'posts',
       title: 'Posts',
       type: 'array',
-      description: 'Empty places fill with the latest articles.',
+      description: 'Empty places fill with the most read articles of the last 30 days, then the latest.',
       of: [
         defineArrayMember({
           type: 'reference',
@@ -60,7 +61,7 @@ export const mostRead = defineType({
 
       return {
         title: `Most read — ${isEditorialBrandKey(key) ? BRANDS[key].title : key}`,
-        subtitle: count > 0 ? `${count} ${count === 1 ? 'post' : 'posts'}, then the latest` : 'Latest posts',
+        subtitle: count > 0 ? `${count} ${count === 1 ? 'post' : 'posts'}, then the most viewed` : 'Most viewed posts',
         media: TrendUpwardIcon,
       }
     },
