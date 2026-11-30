@@ -5,7 +5,7 @@ import { toImage } from '@/sanity/image'
 import type { BlockProps } from './types'
 
 /** Hero over image. Text keeps stega for click-to-edit. */
-export function OverlayHero({ block }: BlockProps<'overlayHero'>) {
+export function OverlayHero({ block, lead }: BlockProps<'overlayHero'> & { lead: boolean }) {
   return (
     <OverlayHeroSection
       headingId={`${block._key}-heading`}
@@ -13,6 +13,7 @@ export function OverlayHero({ block }: BlockProps<'overlayHero'>) {
       heading={toHeading(block.heading)}
       standfirst={block.standfirst ?? ''}
       image={toImage(block.image)}
+      priority={lead}
     />
   )
 }

@@ -19,7 +19,8 @@ import type { PageBlock } from './types'
  * before the blocks. `listing` is the shared listings route's tab, URL and records, for its record listing block;
  * `articles` the Categories route's state and list, for its blocks; `companies` the Company Engagement route's records
  * and URL state, for its blocks; `options` the route's fetch options, for blocks that load their own data (Most read);
- * `sidebar` the Side banner's sidebar (`PageAd`), `rail` also the Two columns layout.
+ * `sidebar` the Side banner's sidebar (`PageAd`), `rail` also the Two columns layout. These are the page's top blocks,
+ * so the first one (or the first of a leading Two columns block's main column) preloads its image.
  */
 export function PageBlocks({
   blocks,
@@ -52,7 +53,7 @@ export function PageBlocks({
     return (
       <>
         {intro}
-        <BlockRenderer blocks={blocks} brand={brand} today={today} now={now} ads={ads} options={options} listing={listing} articles={articles} companies={companies} />
+        <BlockRenderer lead blocks={blocks} brand={brand} today={today} now={now} ads={ads} options={options} listing={listing} articles={articles} companies={companies} />
       </>
     )
   }
@@ -64,10 +65,11 @@ export function PageBlocks({
         block={first}
         brand={brand}
         variant={sidebar === 'rail' ? 'rail' : undefined}
+        lead
         top={<PageAd position="top" ads={ads} brand={brand} sidebar={sidebar} />}
         side={<PageAd position="side" ads={ads} brand={brand} sidebar={sidebar} />}
-        renderBlocks={(columnBlocks) => (
-          <BlockRenderer blocks={columnBlocks} brand={brand} today={today} now={now} ads={ads} options={options} listing={listing} articles={articles} companies={companies} />
+        renderBlocks={(columnBlocks, columnLead) => (
+          <BlockRenderer lead={columnLead} blocks={columnBlocks} brand={brand} today={today} now={now} ads={ads} options={options} listing={listing} articles={articles} companies={companies} />
         )}
       />
       <BlockRenderer blocks={rest} brand={brand} today={today} now={now} ads={ads} options={options} listing={listing} articles={articles} companies={companies} />

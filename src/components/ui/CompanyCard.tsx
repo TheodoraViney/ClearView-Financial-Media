@@ -8,12 +8,18 @@ import { Media, type MediaImage } from './Media'
 // Logo heights inside the 48px logo area, by the logo's shape (as PartnerCard): wide wordmarks small, squarer marks
 // large, so the logos look about the same size across a grid.
 const LOGO_HEIGHTS = { small: 'h-6', medium: 'h-9', large: 'h-12' }
+const LOGO_HEIGHT_PX = { small: 24, medium: 36, large: 48 }
 
-function logoSize({ width, height }: MediaImage): keyof typeof LOGO_HEIGHTS {
-  const ratio = height > 0 ? width / height : 1
+const logoRatio = ({ width, height }: MediaImage) => (height > 0 ? width / height : 1)
+
+function logoSize(logo: MediaImage): keyof typeof LOGO_HEIGHTS {
+  const ratio = logoRatio(logo)
 
   return ratio >= 5 ? 'small' : ratio >= 2 ? 'medium' : 'large'
 }
+
+// The box is the logo's height × its ratio, at most the card's inner width (~350), so that width is all it needs.
+const logoSizes = (logo: MediaImage) => `${Math.ceil(Math.min(360, LOGO_HEIGHT_PX[logoSize(logo)] * logoRatio(logo)))}px`
 
 /**
  * shared-shell company-card (Company Engagement): the whole card is one link, padding 24, radius 4, a 1px `border`
@@ -64,7 +70,7 @@ export function CompanyCard({
                 className={cx('block max-w-full', LOGO_HEIGHTS[logoSize(logo)])}
                 style={{ aspectRatio: `${logo.width} / ${logo.height}` }}
               >
-                <Media image={{ ...logo, alt: '' }} sizes="360px" fit="contain" className="size-full" />
+                <Media image={{ ...logo, alt: '' }} sizes={logoSizes(logo)} fit="contain" className="size-full" />
               </span>
             </span>
           )}

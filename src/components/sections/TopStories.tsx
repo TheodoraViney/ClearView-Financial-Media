@@ -31,6 +31,8 @@ export type TopStoriesProps = {
   look?: ShellVariant
   /** Publication homes: the label above the articles ("Top Stories"). */
   label?: string | null
+  /** Preload the lead image: only when this block is the page's first (BlockRenderer `lead`). */
+  priority?: boolean
 }
 
 /**
@@ -38,13 +40,13 @@ export type TopStoriesProps = {
  * The slider is a client island that server-renders slide 1; the mini articles are server-only.
  * Publication homes render the lead story server-only (one story, no slider), see PublicationTopStories.
  */
-export function TopStories({ linkLabel, slides, articles, look = 'group', label }: TopStoriesProps) {
+export function TopStories({ linkLabel, slides, articles, look = 'group', label, priority = false }: TopStoriesProps) {
   if (slides.length === 0) {
     return null
   }
 
   if (look === 'publication') {
-    return <PublicationTopStories linkLabel={linkLabel} story={slides[0]} articles={articles} label={label} />
+    return <PublicationTopStories linkLabel={linkLabel} story={slides[0]} articles={articles} label={label} priority={priority} />
   }
 
   // A Sponsored content block right after continues this section: see the before-sponsored variant in globals.css.
@@ -54,7 +56,7 @@ export function TopStories({ linkLabel, slides, articles, look = 'group', label 
       data-block="top-stories"
       className="flex flex-col gap-7 px-gutter pb-section before-sponsored:pb-0 md:gap-10"
     >
-      <TopStoriesHero slides={slides} linkLabel={linkLabel} />
+      <TopStoriesHero slides={slides} linkLabel={linkLabel} priority={priority} />
 
       {articles.length > 0 && (
         <ul className="flex flex-col border-t border-border lg:grid lg:grid-cols-cards lg:gap-8 lg:border-t-0">
@@ -94,11 +96,13 @@ function PublicationTopStories({
   story,
   articles,
   label,
+  priority,
 }: {
   linkLabel: string
   story: TopStory
   articles: TopStory[]
   label?: string | null
+  priority: boolean
 }) {
   const meta = metaOf(story)
 
@@ -137,10 +141,10 @@ function PublicationTopStories({
         {story.href ? (
           // Duplicates the title link, so it is out of the tab order and hidden from assistive tech; the title link names the story.
           <Link href={story.href} tabIndex={-1} aria-hidden="true" className="group block min-w-0 rounded-sm header:col-span-7">
-            <Media image={story.image} sizes={LEAD_SIZES} priority zoom="slow" className="h-55 md:h-90" />
+            <Media image={story.image} sizes={LEAD_SIZES} priority={priority} zoom="slow" className="h-55 md:h-90" />
           </Link>
         ) : (
-          <Media image={story.image} sizes={LEAD_SIZES} priority className="h-55 min-w-0 md:h-90 header:col-span-7" />
+          <Media image={story.image} sizes={LEAD_SIZES} priority={priority} className="h-55 min-w-0 md:h-90 header:col-span-7" />
         )}
       </article>
 
