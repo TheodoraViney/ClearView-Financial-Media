@@ -179,7 +179,6 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
         const startDate = stegaClean(event.startDate)
         const endDate = stegaClean(event.endDate)
         const href = sharedRecordHref('conferenceEvent', event.slug, 'clearview')
-        const region = regionOf(stegaClean(event.country))
         // An event turns past the day after it ends (isUpcomingEvent with the UK `today`).
         const upcoming = isUpcomingEvent({ startDate, endDate }, today)
         const status = upcoming ? 'upcoming' : 'past'
@@ -188,7 +187,8 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
           id: event._id,
           title: stegaClean(event.title) ?? '',
           date: startDate,
-          region,
+          // Events carry no region: it would come from the venue country, which many lack.
+          region: null,
           status,
           group: status,
           rankDate: startDate,
@@ -199,7 +199,7 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
               title: event.title ?? '',
               href,
               date: stegaClean(event.hideDateTime) ? null : formatDateRange(startDate, endDate),
-              region: labels.region(region),
+              region: null,
               status: { label: labels.statuses[status], highlight: upcoming },
               image: toImage(event.logo),
             }),

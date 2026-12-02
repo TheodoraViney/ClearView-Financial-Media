@@ -836,7 +836,6 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       startDate,
       endDate,
       hideDateTime,
-      country,
       "logo": logo{ ${IMAGE} }
     },
     "research": *[$tab == "research" && _type == "resource" && category == "research" && defined(slug.current)]{
