@@ -169,8 +169,6 @@ export type EventPageView = {
   agenda: {
     heading: HeadingView
     tracks: EventAgendaTrackView[]
-    /** A legacy agenda kept as text, shown when the event has no agenda items. */
-    text: RichTextValue | null
   } | null
   partners: { heading: HeadingView; groups: EventPartnerGroupView[] } | null
   venueInfo: { heading: HeadingView; items: Definition[] } | null

@@ -209,31 +209,6 @@ export const conferenceEvent = defineType({
       of: [defineArrayMember({ type: 'agenda' })],
     }),
     defineField({
-      name: 'agendaText',
-      title: 'Agenda (legacy text)',
-      type: 'richText',
-      group: 'agenda',
-      // An old agenda kept as text because its lines could not be read as items.
-      description: 'Shown on the page while the agenda above is empty; move it there and clear this.',
-      hidden: ({ document }) => {
-        const structured = (document as { agenda?: unknown[] } | undefined)?.agenda
-
-        return Array.isArray(structured) && structured.length > 0
-      },
-      validation: (Rule) =>
-        Rule.custom((legacy, context) => {
-          const structured = (context.document as { agenda?: unknown[] } | undefined)?.agenda
-          const hasLegacy = Array.isArray(legacy) && legacy.length > 0
-          const hasStructured = Array.isArray(structured) && structured.length > 0
-
-          if (hasLegacy && hasStructured) {
-            return 'Use either the structured agenda or the legacy text, not both'
-          }
-
-          return true
-        }),
-    }),
-    defineField({
       name: 'sponsorTypes',
       title: 'Sponsor tiers',
       type: 'array',

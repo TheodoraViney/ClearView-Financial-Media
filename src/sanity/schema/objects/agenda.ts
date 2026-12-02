@@ -19,8 +19,7 @@ export const AGENDA_SESSION_TYPES = [
  * One agenda track: a day, a room or the whole programme.
  *
  * Started as `agenda_itineraries` (created 2025-03-12, 9 events). The older
- * `cyph_agenda` wysiwyg lives on conferenceEvent as `agendaText` and is
- * converted into these items where its lines can be read.
+ * `cyph_agenda` wysiwyg was converted into these items on 2026-11-16.
  */
 export const agenda = defineType({
   name: 'agenda',

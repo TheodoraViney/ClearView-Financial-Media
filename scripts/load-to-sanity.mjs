@@ -1960,10 +1960,11 @@ function buildEvents(plan, records, ids) {
       consume(seen, F.agendaItineraries, F.itineraryTitle, F.agendaItinerary, F.agendaTime, F.agendaItem, F.agendaTitle, F.agendaText, F.legacyAgenda, F.speakerTypes, F.speakerTypeName, F.speakers, F.chairs, F.techDemos, F.techDemoTitle, F.techDemoCompany, F.techDemoDescription)
 
       const agenda = buildAgenda(plan, record, where, title)
-      const legacyAgenda = prose(record.fields[`acf[${F.legacyAgenda}]`], { where: `${where} agendaText`, fallbackAlt: title }, plan)
+      const legacyAgenda = prose(record.fields[`acf[${F.legacyAgenda}]`], { where: `${where} cyph_agenda`, fallbackAlt: title }, plan)
 
-      if (agenda.length && legacyAgenda) {
-        plan.problems.push(`${where}: both the 2025 agenda repeater and the 2022 cyph_agenda are filled; the schema forbids both at once, the repeater wins`)
+      // The 2022 text agenda has no field: the page shows only the structured agenda.
+      if (legacyAgenda && !agenda.length) {
+        plan.problems.push(`${where}: the 2022 cyph_agenda is filled and the agenda repeater is empty; the text is not carried, enter it as agenda items`)
       }
 
       document = pick({
@@ -1983,7 +1984,6 @@ function buildEvents(plan, records, ids) {
         ),
         chairs: resolveRefs(plan, record.fields[`acf[${F.chairs}]`], personIds, `${where} chairs`),
         agenda: keyed(agenda, 'a'),
-        agendaText: agenda.length ? undefined : legacyAgenda,
         techDemos: keyed(
           repeaterRows(record, F.techDemos)
             .map((row, index) =>
