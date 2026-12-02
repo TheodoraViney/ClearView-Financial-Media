@@ -5,6 +5,7 @@ import { toImage } from '@/sanity/image'
 
 import { archivePlainText, type ArchiveRecord } from './archive'
 import { countryName } from './countries'
+import { EVENT_TYPE_OPTIONS } from './event-types'
 
 /** The one index every environment reads. Records count across all indices on the plan, so there is no copy per environment. */
 export const SEARCH_INDEX = 'wb_content'
@@ -171,11 +172,11 @@ function cmsImage(doc: CmsSearchSource, kind: SearchRecord['kind']): Pick<Search
   return image ? { image, imageFit: 'contain' } : { image: null }
 }
 
-/** "summit" → "Summit": the option titles of the event type field are its values capitalised. */
+/** "summit" → "Summit / Forum": the option title of the event type field. Null for an unknown value. */
 function eventTypeLabel(value: string | null | undefined): string | null {
   const type = text(value)
 
-  return type && type[0].toUpperCase() + type.slice(1)
+  return EVENT_TYPE_OPTIONS.find((option) => option.value === type)?.title ?? null
 }
 
 const CMS_SECTIONS: Record<string, { kind: SearchRecord['kind']; section: SearchSection }> = {
