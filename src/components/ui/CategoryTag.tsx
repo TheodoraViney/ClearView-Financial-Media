@@ -7,6 +7,22 @@ const SIZES = {
   lg: 'min-h-14 p-4 leading-title font-medium',
 }
 
+const BASE =
+  'inline-flex max-w-full items-center rounded-sm bg-white text-base text-foreground inset-ring inset-ring-border wrap-anywhere'
+
+/**
+ * The tag's look on a button (a research contributor who has a biography): the design's hover tint, `surface-subtle`
+ * with a `border-plus` ring, 180ms ease-out.
+ */
+export function categoryTagButtonClasses(size: keyof typeof SIZES = 'md', className?: string) {
+  return cx(
+    BASE,
+    SIZES[size],
+    'cursor-pointer text-left transition duration-180 ease-out hover:bg-surface-subtle hover:inset-ring-border-plus',
+    className,
+  )
+}
+
 /**
  * shared-shell category-tag-large: a bordered label, 16px text, radius 4 (awards programme Categories; `size="lg"`
  * research report contributors). Not a link here, so the design's hover tint (surface-subtle + border-plus ring) is
@@ -23,11 +39,7 @@ export function CategoryTag({
 }) {
   return (
     <span
-      className={cx(
-        'inline-flex max-w-full items-center rounded-sm bg-white text-base text-foreground inset-ring inset-ring-border wrap-anywhere',
-        SIZES[size],
-        className,
-      )}
+      className={cx(BASE, SIZES[size], className)}
     >
       {label}
     </span>

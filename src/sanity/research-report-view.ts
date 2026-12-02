@@ -21,6 +21,7 @@ import { RESEARCH_REPORT_PAGE_COPY_KEYS, type ResearchReportPageCopy, type Resea
 
 import { clipDescription, sectionHeading } from './awards-programme-view'
 import { toImage } from './image'
+import { toPerson } from './person-view'
 import type { MostReadGroupFill } from './most-read'
 import type { RESEARCH_REPORT_PAGE_QUERY_RESULT, RESEARCH_REPORT_QUERY_RESULT } from './types'
 
@@ -171,9 +172,7 @@ export function toResearchReportView({
   const rows = (report.methodology ?? []).flatMap((row) =>
     filled(row.label) && filled(row.value) ? [{ key: row._key, label: row.label, value: row.value }] : [],
   )
-  const contributors = (report.authors ?? []).flatMap((person) =>
-    person && filled(person.title) ? [{ key: person._id, name: person.title }] : [],
-  )
+  const contributors = (report.authors ?? []).flatMap((person) => toPerson(person) ?? [])
   const methodologyIntro = blocksOrNull(report.methodologyIntro)
   const insights = (report.insights ?? []).filter(filled)
   const chartCards = charts(report)

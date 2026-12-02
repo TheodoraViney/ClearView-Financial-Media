@@ -5,6 +5,8 @@ import type { EventPageCopyKey } from '@/lib/event-page-copy'
 import { RELATED_EVENTS_COUNT } from '@/lib/event-page'
 import { AutoFillPicksInput } from '@/sanity/components/auto-fill-picks-input'
 
+import { altField } from '../fields'
+
 /*
  * "Event page texts": the conference event template's labels, one document with the fixed id EVENT_PAGE_ID from
  * `src/brands.ts`, opened from the Events folder in the Studio. The page lives on ClearView Publishing only. The
@@ -46,6 +48,7 @@ export const eventPage = defineType({
     { name: 'speakers', title: 'Speakers', options: { columns: 2 } },
     { name: 'whyAttend', title: 'Why attend', options: { columns: 2 } },
     { name: 'agenda', title: 'Agenda', options: { columns: 2 } },
+    { name: 'techDemos', title: 'Technology demos', options: { columns: 2 } },
     { name: 'sponsors', title: 'Sponsors & partners', options: { columns: 2 } },
     { name: 'venue', title: 'Venue & practical information', options: { columns: 2 } },
     { name: 'relatedCoverage', title: 'Related coverage', options: { columns: 2 } },
@@ -68,6 +71,14 @@ export const eventPage = defineType({
     }),
     label('upcomingLabel', 'Upcoming', 'Upcoming', { group: 'header', fieldset: 'status' }),
     label('pastLabel', 'Past', 'Past event', { group: 'header', fieldset: 'status' }),
+    defineField({
+      name: 'defaultHeroImage',
+      title: 'Default hero photo',
+      type: 'image',
+      group: 'header',
+      options: { hotspot: true },
+      fields: [altField],
+    }),
 
     // Sections, in page order. A menu link is hidden while its section is empty.
     ...section('overview', 'overviewHeading', 'Overview', 'navOverviewLabel', 'Overview'),
@@ -87,7 +98,13 @@ export const eventPage = defineType({
       description: 'Before a session chair: "Chair: Stephen Harris".',
     }),
 
+    ...section('techDemos', 'techDemosHeading', 'Technology Demos', 'navTechDemosLabel', 'Tech Demos'),
+    label('readMoreLabel', 'Read more', 'Read more', { fieldset: 'techDemos' }),
+    label('showLessLabel', 'Show less', 'Show less', { fieldset: 'techDemos' }),
+
     ...section('sponsors', 'sponsorsHeading', 'Sponsors & partners', 'navSponsorsLabel', 'Sponsors & partners'),
+    label('sponsorSiteLabel', 'Card site link', 'Sponsor Site', { fieldset: 'sponsors' }),
+    label('sponsorDialogLinkLabel', 'Pop-up site link', 'Go to Sponsor Site', { fieldset: 'sponsors' }),
 
     ...section('venue', 'venueHeading', 'Venue & practical information', 'navVenueLabel', 'Venue'),
     label('venueLabel', 'Venue', 'Venue', { fieldset: 'venue' }),

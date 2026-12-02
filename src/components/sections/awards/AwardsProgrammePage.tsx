@@ -3,6 +3,7 @@ import { stegaClean } from 'next-sanity'
 import { type ReactNode } from 'react'
 
 import { RichText } from '@/components/sections/article/ArticleBody'
+import { PersonCard } from '@/components/sections/people/PersonCard'
 import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { ArrowLink } from '@/components/ui/ArrowLink'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
@@ -14,7 +15,6 @@ import { LinkRow } from '@/components/ui/LinkRow'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
 import { SectionNav } from '@/components/ui/SectionNav.client'
-import { SpeakerCard } from '@/components/ui/SpeakerCard'
 import { trackAttributes } from '@/lib/analytics'
 import type {
   AwardsProgrammeView,
@@ -36,9 +36,7 @@ const GROUP_FILTER_LABEL = 'Category groups'
 const FINALISTS_FILTER_LABEL = 'Finalist category groups'
 const STATUS_PREFIX = 'Status: '
 const CLOSE_VIDEO_LABEL = 'Close video'
-const CLOSE_BIO_LABEL = 'Close biography'
 const playLabel = (title: string) => `Play video: ${title}`
-const openBioLabel = (name: string) => `Open biography: ${name}`
 
 // Side padding of the main column: 16 / 32, and 64 from the header breakpoint (the design's desktop starts at 1200).
 // The header and the sections are size containers: the design switches its splits on the column's width, not the
@@ -531,27 +529,7 @@ function JudgesPanel({ panel }: { panel: JudgesPanelView }) {
       <ul className={cx(CARDS, 'items-start gap-x-8 gap-y-10')}>
         {panel.people.map((person) => (
           <li key={person.key} className="flex min-w-0 flex-col">
-            {person.bio ? (
-              <SpeakerCard
-                name={person.name}
-                nameAs={panel.name ? 'h4' : 'h3'}
-                role={person.jobTitle}
-                organisation={person.company}
-                photo={person.photo}
-                bio={<RichText value={person.bio} size="loose" spacing="tight" />}
-                bioDisplay="modal"
-                openBioLabel={openBioLabel(person.name)}
-                closeBioLabel={CLOSE_BIO_LABEL}
-              />
-            ) : (
-              <SpeakerCard
-                name={person.name}
-                nameAs={panel.name ? 'h4' : 'h3'}
-                role={person.jobTitle}
-                organisation={person.company}
-                photo={person.photo}
-              />
-            )}
+            <PersonCard person={person} nameAs={panel.name ? 'h4' : 'h3'} />
           </li>
         ))}
       </ul>

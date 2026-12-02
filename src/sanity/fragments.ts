@@ -42,6 +42,19 @@ export const ARTICLE_BODY = /* groq */ `
   _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType }
 `
 
+/**
+ * A person as every people list shows them (awards judges, event speakers and chairs, agenda speakers, research
+ * contributors): name, job title, first company, photo and biography, read by `toPerson` (person-view.ts).
+ */
+export const PERSON = /* groq */ `
+  _id,
+  title,
+  jobTitle,
+  "company": companies[0]->title,
+  "photo": photo{ ${IMAGE} },
+  bio[]{ ${ARTICLE_BODY} }
+`
+
 /** Brand settings → Advertising: one GAM unit code per position and page type (AD_POSITIONS in src/lib/gam.ts). */
 export const ADVERTISING = /* groq */ `
   advertising{

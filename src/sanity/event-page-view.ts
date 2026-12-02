@@ -6,19 +6,24 @@ import { formatDateRange, formatWeekdayDate } from '@/lib/dates'
 import {
   isUpcomingEvent,
   relatedEventItems,
+  type EventAgendaPersonView,
   type EventAgendaTrackView,
   type EventPageSectionId,
   type EventPageView,
   type EventPartnerGroupView,
   type EventSpeakerGroupView,
+  type EventSpeakerView,
+  type EventTechDemoView,
   type RelatedCoverageItemView,
 } from '@/lib/event-page'
 import { EVENT_PAGE_COPY_KEYS, type EventPageCopy, type EventPageCopyKey } from '@/lib/event-page-copy'
 import type { AdUnits } from '@/lib/gam'
+import type { PersonView } from '@/lib/person'
 import { EVENT_LISTING_PATHS, isEventType, resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
 
 import { clipDescription, plainText, sectionHeading } from './awards-programme-view'
 import { toImage } from './image'
+import { toPerson } from './person-view'
 import type { AWARDS_PROGRAMME_QUERY_RESULT, EVENT_PAGE_QUERY_RESULT, RELATED_EVENTS_QUERY_RESULT } from './types'
 
 type RecordData = StegaBranded<AWARDS_PROGRAMME_QUERY_RESULT>
@@ -52,10 +57,6 @@ export function eventDescription(event: ConferenceEventData): string | null {
   return clipDescription(stegaClean(plainText(event.body)))
 }
 
-/** "Name, Job title, Company", the parts a record has. */
-const personLine = (person: { title: string | null; jobTitle: string | null; company: string | null }) =>
-  [person.title, person.jobTitle, person.company].filter(filled).join(', ')
-
 /** "08:15–08:45", "08:15", or null. */
 function timeRange(start: string | null | undefined, end: string | null | undefined): string | null {
   const from = stegaClean(start)?.trim()
@@ -68,38 +69,35 @@ function timeRange(start: string | null | undefined, end: string | null | undefi
   return to ? `${from}–${to}` : from
 }
 
-type SpeakerPerson = NonNullable<NonNullable<NonNullable<ConferenceEventData['speakerTypes']>[number]['people']>[number]>
-
-const toSpeaker = (person: SpeakerPerson, chair: boolean) => ({
-  key: person._id,
-  name: person.title ?? '',
-  jobTitle: filled(person.jobTitle) ? person.jobTitle : null,
-  company: filled(person.company) ? person.company : null,
-  photo: toImage(person.photo),
-  chair,
-})
+const toSpeaker = (person: PersonView, chair: boolean): EventSpeakerView => ({ ...person, chair })
 
 function toSpeakerGroups(event: ConferenceEventData): EventSpeakerGroupView[] {
   // A chair is listed in the event's Chairs field or marked Chair on an agenda item. A person unpublished or deleted
   // after picking dereferences to null.
   const agendaChairs = (event.agenda ?? []).flatMap((track) =>
     (track.items ?? []).flatMap((item) =>
-      (item.speakers ?? []).flatMap((speaker) => (stegaClean(speaker.chair) && speaker.person?.title ? [speaker.person] : [])),
+      (item.speakers ?? []).flatMap((speaker) => (stegaClean(speaker.chair) ? (toPerson(speaker.person) ?? []) : [])),
     ),
   )
-  const chairPeople = [...(event.chairs ?? []).filter((person) => person?.title), ...agendaChairs]
-  const chairs = new Set(chairPeople.map((person) => person._id))
+  const chairPeople = [...(event.chairs ?? []).flatMap((person) => toPerson(person) ?? []), ...agendaChairs]
+  const chairs = new Set(chairPeople.map((person) => person.key))
   const groups = (event.speakerTypes ?? []).map((group) => ({
     key: group._key,
     name: group.name,
-    people: (group.people ?? []).flatMap((person) => (person?.title ? [toSpeaker(person, chairs.has(person._id))] : [])),
+    people: (group.people ?? []).flatMap((data) => {
+      const person = toPerson(data)
+
+      return person ? [toSpeaker(person, chairs.has(person.key))] : []
+    }),
   }))
   const shown = groups.filter((group) => group.people.length > 0)
 
   // A chair who is in no speaker group still gets a card, as in the design: added to the last group, or as the only
   // group when the event lists no speakers.
   const listed = new Set(shown.flatMap((group) => group.people.map((person) => person.key)))
-  const extra = chairPeople.filter((person, index) => !listed.has(person._id) && chairPeople.findIndex((p) => p._id === person._id) === index)
+  const extra = chairPeople.filter(
+    (person, index) => !listed.has(person.key) && chairPeople.findIndex((p) => p.key === person.key) === index,
+  )
   if (extra.length) {
     const last = shown.at(-1)
     const cards = extra.map((person) => toSpeaker(person, true))
@@ -109,6 +107,30 @@ function toSpeakerGroups(event: ConferenceEventData): EventSpeakerGroupView[] {
 
   // One group needs no name above it: the section heading already says what it is.
   return shown.map((group) => ({ ...group, name: shown.length > 1 && filled(group.name) ? group.name : null }))
+}
+
+type AgendaSpeakers = NonNullable<
+  NonNullable<NonNullable<ConferenceEventData['agenda']>[number]['items']>[number]['speakers']
+>
+
+/**
+ * An agenda item's speakers. As in the design: one speaker reads in full ("Name, Job title, Company"), several are
+ * listed by name only; a chair is prefixed ("Chair: …"). Unpublished people dereference to null and do not count.
+ */
+function agendaPeople(speakers: AgendaSpeakers | null | undefined, chairPrefix: string): EventAgendaPersonView[] {
+  const people = (speakers ?? []).flatMap((speaker) => {
+    const person = toPerson(speaker.person)
+
+    return person ? [{ key: speaker._key, chair: Boolean(stegaClean(speaker.chair)), person }] : []
+  })
+  const several = people.length > 1
+
+  return people.map(({ key, chair, person }) => ({
+    key,
+    prefix: chair && filled(chairPrefix) ? chairPrefix : null,
+    person,
+    details: several ? null : [person.jobTitle, person.company].filter(filled).join(', ') || null,
+  }))
 }
 
 function toAgendaTracks(event: ConferenceEventData, chairPrefix: string): EventAgendaTrackView[] {
@@ -130,18 +152,7 @@ function toAgendaTracks(event: ConferenceEventData, chairPrefix: string): EventA
           sessionType: filled(item.sessionType) ? item.sessionType : null,
           title,
           description,
-          people: (item.speakers ?? []).flatMap((speaker, _, speakers) => {
-            // As in the design: one speaker reads in full, several are listed by name only. Unpublished people
-            // dereference to null and do not count.
-            const several = speakers.filter((s) => s.person?.title).length > 1
-            const line = !speaker.person ? '' : several ? (speaker.person.title ?? '') : personLine(speaker.person)
-
-            if (!line) {
-              return []
-            }
-
-            return [stegaClean(speaker.chair) ? `${chairPrefix} ${line}` : line]
-          }),
+          people: agendaPeople(item.speakers, chairPrefix),
         },
       ]
     }),
@@ -169,7 +180,8 @@ function toPartnerGroups(event: ConferenceEventData): EventPartnerGroupView[] {
           name: company.title,
           label: stegaClean(company.title),
           logo: toImage(company.logo),
-          description: filled(company.about) ? company.about.trim() : null,
+          description: filled(company.aboutText) ? company.aboutText.trim() : null,
+          about: richText(company.about),
           // The website only: a site-relative or mailto value is not a partner's site.
           href: website && /^https?:\/\//i.test(website) ? website : null,
         },
@@ -179,6 +191,54 @@ function toPartnerGroups(event: ConferenceEventData): EventPartnerGroupView[] {
   const shown = groups.filter((group) => group.partners.length > 0)
 
   return shown.map((group) => ({ ...group, name: shown.length > 1 && filled(group.name) ? group.name : null }))
+}
+
+/** At most this many characters of a long demo description show until "Read more". */
+const DEMO_EXCERPT_LENGTH = 160
+
+/** A description up to this long shows in full, with no toggle. */
+const DEMO_EXCERPT_MIN = 200
+
+/**
+ * The collapsed demo description (technology-demo-card `excerpt-length`): a text longer than DEMO_EXCERPT_MIN
+ * characters cut at the last word boundary within DEMO_EXCERPT_LENGTH, its trailing punctuation dropped, plus "…".
+ * Null for a shorter text, which shows in full.
+ */
+export function demoExcerpt(text: string | null | undefined): string | null {
+  const clean = stegaClean(text)?.replace(/\s+/g, ' ').trim() ?? ''
+
+  if (clean.length <= DEMO_EXCERPT_MIN) {
+    return null
+  }
+
+  // As the design: the last space inside the first DEMO_EXCERPT_LENGTH characters, so a word ending exactly there drops.
+  const cut = clean.slice(0, DEMO_EXCERPT_LENGTH)
+  const boundary = cut.lastIndexOf(' ')
+  const words = boundary > 0 ? cut.slice(0, boundary) : cut
+
+  return `${words.replace(/[\s.,;:!?\-–—]+$/u, '')}…`
+}
+
+function toTechDemos(event: ConferenceEventData): EventTechDemoView[] {
+  return (event.techDemos ?? []).flatMap((demo) => {
+    if (!filled(demo.title)) {
+      return []
+    }
+
+    const company = demo.company && filled(demo.company.title) ? demo.company.title : null
+
+    return [
+      {
+        key: demo._key,
+        title: demo.title,
+        company,
+        companyLabel: company ? stegaClean(company) : null,
+        logo: toImage(demo.company?.logo),
+        description: richText(demo.description),
+        excerpt: demoExcerpt(demo.descriptionText),
+      },
+    ]
+  })
 }
 
 /**
@@ -245,6 +305,7 @@ export function toEventPageView({
   const speakerGroups = toSpeakerGroups(event)
   const tracks = toAgendaTracks(event, copy.agendaChairLabel)
   const partnerGroups = toPartnerGroups(event)
+  const techDemos = toTechDemos(event)
   const whyAttendPoints = (event.whyAttend?.points ?? []).filter(filled)
   const coverage = toRelatedCoverage(event)
   const venue = filled(event.venue?.title) ? event.venue.title : null
@@ -271,6 +332,8 @@ export function toEventPageView({
     venue,
     country: countryName(stegaClean(event.country)),
     logo: toImage(event.logo),
+    // The event's own photo, else the default one from the event page texts.
+    heroImage: toImage(event.heroImage) ?? toImage(rawCopy.defaultHeroImage),
     overview:
       body || format.length > 0
         ? {
@@ -296,7 +359,24 @@ export function toEventPageView({
           }
         : null,
     agenda: tracks.length > 0 ? { heading: sectionHeading(rawCopy.agendaHeading), tracks } : null,
-    partners: partnerGroups.length > 0 ? { heading: sectionHeading(rawCopy.sponsorsHeading), groups: partnerGroups } : null,
+    techDemos:
+      techDemos.length > 0
+        ? {
+            heading: sectionHeading(rawCopy.techDemosHeading),
+            items: techDemos,
+            readMoreLabel: copy.readMoreLabel,
+            showLessLabel: copy.showLessLabel,
+          }
+        : null,
+    partners:
+      partnerGroups.length > 0
+        ? {
+            heading: sectionHeading(rawCopy.sponsorsHeading),
+            groups: partnerGroups,
+            siteLabel: copy.sponsorSiteLabel,
+            dialogLinkLabel: copy.sponsorDialogLinkLabel,
+          }
+        : null,
     venueInfo: venueItems.length > 0 ? { heading: sectionHeading(rawCopy.venueHeading), items: venueItems } : null,
     relatedCoverage: coverage.length > 0 ? { heading: sectionHeading(rawCopy.relatedCoverageHeading), links: coverage } : null,
     relatedEvents: {
@@ -314,10 +394,15 @@ export function toEventPageView({
     ['speakers', view.speakers, 'navSpeakersLabel'],
     ['why-attend', view.whyAttend, 'navWhyAttendLabel'],
     ['agenda', view.agenda, 'navAgendaLabel'],
+    ['technology-demos', view.techDemos, 'navTechDemosLabel'],
     ['sponsors-and-partners', view.partners, 'navSponsorsLabel'],
     ['venue', view.venueInfo, 'navVenueLabel'],
     ['related-coverage', view.relatedCoverage, 'navRelatedCoverageLabel'],
   ]
 
-  return { ...view, nav: sections.flatMap(([id, section, label]) => (section ? [{ id, label: copy[label] }] : [])) }
+  // A link whose label is not filled in yet is left out; its section still shows.
+  return {
+    ...view,
+    nav: sections.flatMap(([id, section, label]) => (section && filled(copy[label]) ? [{ id, label: copy[label] }] : [])),
+  }
 }

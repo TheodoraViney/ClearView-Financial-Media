@@ -68,7 +68,8 @@ function handleInPageKeys(event: KeyboardEvent<HTMLDialogElement>, onClose: () =
  * `variant="panel"` (shared-shell speaker-card `bio-display="modal"`): the `media` overlay (foreground/72, padding 16 /
  * 40 from md) around a white card up to 720 wide and at most the overlay's height, shadow `modal`; its content scrolls
  * inside the card and the caller pads it. A white round × sits over the card's top right corner (8 / 16 from md). It
- * fades in and rises 8px over 180ms ease-out (`@starting-style`; none with reduced motion).
+ * fades in and rises 8px over 180ms ease-out (`@starting-style`; none with reduced motion). `width="wide"` makes the card
+ * up to 960 wide (shared-shell event-partner-card `action="modal"`: the sponsor pop-up).
  */
 export function Dialog({
   open,
@@ -78,6 +79,7 @@ export function Dialog({
   closeLabel,
   returnFocus,
   variant = 'card',
+  width = 'default',
   title,
   children,
 }: {
@@ -90,6 +92,8 @@ export function Dialog({
   closeLabel: string
   returnFocus?: HTMLElement | null
   variant?: 'card' | 'media' | 'panel'
+  /** `panel` only: `default` up to 720 wide, `wide` up to 960. */
+  width?: 'default' | 'wide'
   /** `media` only: the text beside the × button. */
   title?: ReactNode
   children: ReactNode
@@ -206,7 +210,12 @@ export function Dialog({
           {children}
         </div>
       ) : variant === 'panel' ? (
-        <div className="relative m-auto flex max-h-full w-full max-w-180 flex-col overflow-hidden rounded-sm bg-white shadow-modal transition duration-180 ease-out starting:translate-y-2 starting:opacity-0">
+        <div
+          className={cx(
+            'relative m-auto flex max-h-full w-full flex-col overflow-hidden rounded-sm bg-white shadow-modal transition duration-180 ease-out starting:translate-y-2 starting:opacity-0',
+            width === 'wide' ? 'max-w-240' : 'max-w-180',
+          )}
+        >
           <IconButton
             icon="close"
             label={closeLabel}

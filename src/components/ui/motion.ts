@@ -30,3 +30,7 @@ export const FOOTER_EASE: Record<ShellVariant, string> = {
   group: HEADER_EASE,
   publication: 'duration-180 ease-out',
 }
+
+// Read more / Show less (technology-demo-card, every breakpoint): the text box runs from its old height to the new one
+// while fading in from 60%, 240ms cubic-bezier(.2, 0, 0, 1), in both directions. Web Animations options, so no CSS token.
+export const EXPAND_MOTION = { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' } as const

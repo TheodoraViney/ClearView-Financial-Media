@@ -24,9 +24,14 @@ export const EVENT_PAGE_COPY_KEYS = [
   'navSpeakersLabel',
   'navWhyAttendLabel',
   'navAgendaLabel',
+  'navTechDemosLabel',
   'navSponsorsLabel',
   'navVenueLabel',
   'navRelatedCoverageLabel',
+  'readMoreLabel',
+  'showLessLabel',
+  'sponsorSiteLabel',
+  'sponsorDialogLinkLabel',
 ] as const
 
 export type EventPageCopyKey = (typeof EVENT_PAGE_COPY_KEYS)[number]

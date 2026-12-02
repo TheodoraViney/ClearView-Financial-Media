@@ -31,6 +31,7 @@ export const conferenceEvent = defineType({
     { name: 'speakers', title: 'Speakers' },
     { name: 'whyAttend', title: 'Why attend' },
     { name: 'agenda', title: 'Agenda' },
+    { name: 'techDemos', title: 'Tech demos' },
     { name: 'sponsors', title: 'Sponsors' },
     { name: 'relatedCoverage', title: 'Related coverage' },
     { name: 'seo', title: 'SEO' },
@@ -80,6 +81,14 @@ export const conferenceEvent = defineType({
     defineField({
       name: 'logo',
       title: 'Event logo',
+      type: 'image',
+      group: 'header',
+      options: { hotspot: true },
+      fields: [altField],
+    }),
+    defineField({
+      name: 'heroImage',
+      title: 'Hero photo',
       type: 'image',
       group: 'header',
       options: { hotspot: true },
@@ -227,9 +236,7 @@ export const conferenceEvent = defineType({
       name: 'techDemos',
       title: 'Technology demos',
       type: 'array',
-      group: 'sponsors',
-      // Legacy WordPress field, not in the new design: hidden in the Studio, data kept. Remove before launch if unused.
-      hidden: true,
+      group: 'techDemos',
       of: [
         defineArrayMember({
           name: 'techDemo',
