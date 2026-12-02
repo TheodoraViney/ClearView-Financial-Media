@@ -1,6 +1,8 @@
 import { UsersIcon } from '@sanity/icons/Users'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
+import { PeopleSortInput } from '@/sanity/components/people-sort-input'
+
 /**
  * A named list of People.
  *
@@ -26,6 +28,7 @@ export const personGroup = defineType({
       type: 'array',
       of: [defineArrayMember({ type: 'reference', to: [{ type: 'person' }] })],
       validation: (Rule) => Rule.unique().min(1),
+      components: { input: PeopleSortInput },
     }),
   ],
   preview: {

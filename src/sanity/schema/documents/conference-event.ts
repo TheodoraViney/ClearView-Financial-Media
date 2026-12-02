@@ -2,6 +2,7 @@ import { CalendarIcon } from '@sanity/icons/Calendar'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
 import { EVENT_TYPE_OPTIONS } from '@/lib/event-types'
+import { PeopleSortInput } from '@/sanity/components/people-sort-input'
 
 import { EVENT_COUNTRIES, altField, isUniqueEventSlug, legacyWpIdField, timeField } from '../fields'
 import { paragraphsBlock } from '../objects/rich-text'
@@ -192,6 +193,7 @@ export const conferenceEvent = defineType({
       group: 'speakers',
       of: [defineArrayMember({ type: 'reference', to: [{ type: 'person' }] })],
       validation: (Rule) => Rule.unique(),
+      components: { input: PeopleSortInput },
     }),
     defineField({
       name: 'whyAttend',
