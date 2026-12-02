@@ -28,7 +28,7 @@ const label = (name: keyof ArticlePageCopy, title: string, options: { descriptio
 
 export const articlePage = defineType({
   name: 'articlePage',
-  title: 'Article page',
+  title: 'Article page texts',
   type: 'document',
   icon: DocumentTextIcon,
   // Fields follow the article page from top to bottom.
