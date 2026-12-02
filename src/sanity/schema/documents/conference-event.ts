@@ -1,6 +1,8 @@
 import { CalendarIcon } from '@sanity/icons/Calendar'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
+import { EVENT_TYPE_OPTIONS } from '@/lib/event-types'
+
 import { EVENT_COUNTRIES, altField, isUniqueEventSlug, legacyWpIdField, timeField } from '../fields'
 import { paragraphsBlock } from '../objects/rich-text'
 import { seoField } from '../objects/seo'
@@ -68,11 +70,7 @@ export const conferenceEvent = defineType({
       type: 'string',
       group: 'header',
       options: {
-        list: [
-          { title: 'Summit', value: 'summit' },
-          { title: 'Briefing', value: 'briefing' },
-          { title: 'Webinar', value: 'webinar' },
-        ],
+        list: [...EVENT_TYPE_OPTIONS],
         layout: 'radio',
         direction: 'horizontal',
       },
@@ -368,9 +366,11 @@ export const conferenceEvent = defineType({
       media: 'logo',
     },
     prepare({ title, eventType, startDate, venue, media }) {
+      const type = EVENT_TYPE_OPTIONS.find((option) => option.value === eventType)?.title ?? eventType
+
       return {
         title: title || 'Untitled event',
-        subtitle: [eventType, startDate, venue].filter(Boolean).join(' · ') || 'No date',
+        subtitle: [type, startDate, venue].filter(Boolean).join(' · ') || 'No date',
         media,
       }
     },
