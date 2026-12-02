@@ -244,7 +244,6 @@ export function toEventPageView({
   const format = (event.eventFormat ?? []).filter(filled)
   const speakerGroups = toSpeakerGroups(event)
   const tracks = toAgendaTracks(event, copy.agendaChairLabel)
-  const agendaText = richText(event.agendaText)
   const partnerGroups = toPartnerGroups(event)
   const whyAttendPoints = (event.whyAttend?.points ?? []).filter(filled)
   const coverage = toRelatedCoverage(event)
@@ -296,10 +295,7 @@ export function toEventPageView({
             points: whyAttendPoints,
           }
         : null,
-    agenda:
-      tracks.length > 0 || agendaText
-        ? { heading: sectionHeading(rawCopy.agendaHeading), tracks, text: tracks.length > 0 ? null : agendaText }
-        : null,
+    agenda: tracks.length > 0 ? { heading: sectionHeading(rawCopy.agendaHeading), tracks } : null,
     partners: partnerGroups.length > 0 ? { heading: sectionHeading(rawCopy.sponsorsHeading), groups: partnerGroups } : null,
     venueInfo: venueItems.length > 0 ? { heading: sectionHeading(rawCopy.venueHeading), items: venueItems } : null,
     relatedCoverage: coverage.length > 0 ? { heading: sectionHeading(rawCopy.relatedCoverageHeading), links: coverage } : null,

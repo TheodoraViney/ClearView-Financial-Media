@@ -34,7 +34,7 @@ const SECTION = `${INSET} mt-16 border-t border-border pt-10 first:mt-10 first:b
 // Dark body copy, 16/22.4 (why attend intro, the overview without an event format).
 const TEXT = 'text-base leading-copy text-pretty text-foreground'
 
-// The same at most 640 wide (the overview beside an event format, the agenda kept as text).
+// The same at most 640 wide (the overview beside an event format).
 const COPY = `max-w-160 ${TEXT}`
 
 // Section headings 20/24.
@@ -220,12 +220,9 @@ export function EventPage({ view }: { view: EventPageView }) {
               {(heading) => (
                 <>
                   {heading}
-                  {agenda.tracks.length > 0 && (
-                    <Groups groups={agenda.tracks.map((track) => ({ ...track, name: track.title }))}>
-                      {(track, titleAs) => <AgendaTrack track={track} titleAs={titleAs} />}
-                    </Groups>
-                  )}
-                  {agenda.text && <RichText value={agenda.text} under={agenda.heading?.as ?? 'h1'} className={COPY} />}
+                  <Groups groups={agenda.tracks.map((track) => ({ ...track, name: track.title }))}>
+                    {(track, titleAs) => <AgendaTrack track={track} titleAs={titleAs} />}
+                  </Groups>
                 </>
               )}
             </Section>

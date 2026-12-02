@@ -687,7 +687,6 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
           speakers[]{ _key, chair, "person": person->{ _id, title, jobTitle, "company": companies[0]->title, "photo": photo{ ${IMAGE} } } }
         }
       },
-      agendaText[]{ ${ARTICLE_BODY} },
       sponsorTypes[]{
         _key,
         name,
