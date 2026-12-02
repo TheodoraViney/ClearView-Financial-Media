@@ -7,6 +7,7 @@ import type { MediaImage } from '@/components/ui/Media'
 import type { OtherProgrammeView } from './award-category'
 import type { HeadingView } from './awards-programme'
 import type { AdUnits } from './gam'
+import type { PersonView } from './person'
 
 /** Events in the "Related events" sidebar list: the editor's picks, then the automatic fill. */
 export const RELATED_EVENTS_COUNT = 3
@@ -17,6 +18,7 @@ export const EVENT_PAGE_SECTIONS = [
   'speakers',
   'why-attend',
   'agenda',
+  'technology-demos',
   'sponsors-and-partners',
   'venue',
   'related-coverage',
@@ -83,13 +85,7 @@ export function relatedEventItems<E extends RelatedEventFields>(
 
 type RichTextValue = PortableTextProps['value']
 
-export type EventSpeakerView = {
-  key: string
-  name: string
-  jobTitle: string | null
-  /** The person's first company. */
-  company: string | null
-  photo: MediaImage | null
+export type EventSpeakerView = PersonView & {
   /** The person is in the event's Chairs field or marked Chair on an agenda item. */
   chair: boolean
 }
@@ -108,8 +104,17 @@ export type EventAgendaItemView = {
   sessionType: string | null
   title: string | null
   description: RichTextValue | null
-  /** One line per speaker: "Name, Job title, Company" for a single speaker, the name only when there are several; the chair as "Chair: …". */
-  people: string[]
+  people: EventAgendaPersonView[]
+}
+
+/** An agenda speaker's line: "{prefix} {name}, {details}", the name opening the biography when there is one. */
+export type EventAgendaPersonView = {
+  key: string
+  /** The chair prefix ("Chair:") for a session chair, else null. */
+  prefix: string | null
+  person: PersonView
+  /** "Job title, Company" for a single speaker; null when the item has several (names only) or the person has none. */
+  details: string | null
 }
 
 export type EventAgendaTrackView = {
@@ -125,10 +130,25 @@ export type EventPartnerView = {
   /** The name without Visual Editing markers, for alt text and the link's accessible name. */
   label: string
   logo: MediaImage | null
-  /** The company's "About" as plain text, clamped on the card. */
+  /** The company's "About" as plain text, on the card. */
   description: string | null
-  /** The company website, external; null renders a card that is not a link. */
+  /** The company's "About" as stored, in the pop-up. */
+  about: RichTextValue | null
+  /** The company website (http or https only); null shows no site link. */
   href: string | null
+}
+
+/** A technology demo: title, the demonstrating company's name and logo, and the description. */
+export type EventTechDemoView = {
+  key: string
+  title: string
+  company: string | null
+  /** The company name without Visual Editing markers, the logo's alt text. */
+  companyLabel: string | null
+  logo: MediaImage | null
+  description: RichTextValue | null
+  /** The collapsed description for a long one ("…"); null shows the description in full with no toggle. */
+  excerpt: string | null
 }
 
 export type EventPartnerGroupView = {
@@ -151,8 +171,10 @@ export type EventPageView = {
   date: string | null
   venue: string | null
   country: string | null
-  /** The event logo, shown on a dark box beside the title; without it the text spans the row. */
+  /** The event logo, shown on a dark box beside the title (over the hero photo when there is one). */
   logo: MediaImage | null
+  /** The event's hero photo, else the default one; with neither the logo box stands alone, and without a logo either the text spans the row. */
+  heroImage: MediaImage | null
   nav: { id: EventPageSectionId; label: string }[]
   overview: {
     heading: HeadingView
@@ -170,7 +192,20 @@ export type EventPageView = {
     heading: HeadingView
     tracks: EventAgendaTrackView[]
   } | null
-  partners: { heading: HeadingView; groups: EventPartnerGroupView[] } | null
+  techDemos: {
+    heading: HeadingView
+    items: EventTechDemoView[]
+    readMoreLabel: string
+    showLessLabel: string
+  } | null
+  partners: {
+    heading: HeadingView
+    groups: EventPartnerGroupView[]
+    /** The site link on a card ("Sponsor Site ›"). */
+    siteLabel: string
+    /** The site link in the pop-up ("Go to Sponsor Site ›"). */
+    dialogLinkLabel: string
+  } | null
   venueInfo: { heading: HeadingView; items: Definition[] } | null
   relatedCoverage: { heading: HeadingView; links: RelatedCoverageItemView[] } | null
   relatedEvents: { heading: HeadingView; items: OtherProgrammeView[] }

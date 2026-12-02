@@ -7,6 +7,7 @@ import type { ResearchChart } from '@/components/ui/ResearchChartCard'
 import type { ArticleCardView } from './article'
 import type { HeadingView } from './awards-programme'
 import type { AdUnitView } from './gam'
+import type { PersonView } from './person'
 
 /*
  * The research report page (/resource/{slug}) and its Executive Summary page (/resource/{slug}/{summary slug}) on
@@ -155,7 +156,8 @@ export type ResearchReportView = {
     heading: HeadingView
     intro: RichTextValue | null
     rows: { key: string; label: string; value: string }[]
-    contributors: { key: string; name: string }[]
+    /** A contributor chip opens the person's biography when they have one. */
+    contributors: PersonView[]
   } | null
   /** Charts and selected insights: shown when either list has items; the subheading only with insights. */
   insights: { heading: HeadingView; charts: ResearchChart[]; subheading: HeadingView; items: string[] } | null

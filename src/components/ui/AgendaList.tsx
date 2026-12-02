@@ -12,8 +12,8 @@ export type AgendaListItem = {
   title: string | null
   /** The description, already rendered (rich text). */
   description: ReactNode
-  /** One line per speaker. */
-  people: string[]
+  /** One line per speaker, already rendered (an agenda speaker's name may open their biography). */
+  people: { key: string; line: ReactNode }[]
 }
 
 /**
@@ -47,9 +47,9 @@ export function AgendaList({ items, titleAs: Title = 'h3' }: { items: AgendaList
             {item.description}
             {item.people.length > 0 && (
               <ul className="mt-2 flex flex-col gap-1">
-                {item.people.map((person, index) => (
-                  <li key={index} className="text-base leading-copy text-pretty text-grey">
-                    {person}
+                {item.people.map((person) => (
+                  <li key={person.key} className="text-base leading-copy text-pretty text-grey">
+                    {person.line}
                   </li>
                 ))}
               </ul>

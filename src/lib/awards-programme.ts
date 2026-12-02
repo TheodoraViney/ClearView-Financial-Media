@@ -8,6 +8,7 @@ import type { OtherProgrammeView } from './award-category'
 
 import type { AdUnits } from './gam'
 import type { HeadingLevel } from './headings'
+import type { PersonView } from './person'
 
 /** The in-page sections the sticky navigation links to, by their anchor ids, in page order (design v1.11, plus Finalists). */
 export const AWARDS_PROGRAMME_SECTIONS = [
@@ -31,15 +32,8 @@ type RichTextValue = PortableTextProps['value']
 
 type LinkView = { label: string; href: string }
 
-export type JudgeView = {
-  key: string
-  name: string
-  jobTitle: string | null
-  /** The person's first company. */
-  company: string | null
-  photo: MediaImage | null
-  bio: RichTextValue | null
-}
+/** A judge: the shared person props (person.ts). */
+export type JudgeView = PersonView
 
 export type JudgesPanelView = {
   key: string

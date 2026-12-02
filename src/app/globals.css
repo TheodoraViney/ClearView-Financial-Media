@@ -537,6 +537,11 @@ main [data-section-anchor] {
   grid-template-columns: 12.5rem minmax(0, 1fr);
 }
 
+/* Technology demo card from md: 160px logo tile column (200 from the header breakpoint: grid-cols-terms) */
+@utility grid-cols-demo {
+  grid-template-columns: 10rem minmax(0, 1fr);
+}
+
 /* DefinitionList `record` (cookie list): 104px label column on every breakpoint */
 @utility grid-cols-record {
   grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);
