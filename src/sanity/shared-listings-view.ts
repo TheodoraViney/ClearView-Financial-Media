@@ -5,6 +5,7 @@ import type { EditionStatusCopy } from '@/lib/awards-programme-copy'
 import { EDITION_STATUS_LABELS, editionStatus } from '@/lib/awards-status'
 import { pageWindow } from '@/lib/categories'
 import { formatDateRange, formatLongDate } from '@/lib/dates'
+import { countryName } from '@/lib/countries'
 import { isUpcomingEvent } from '@/lib/event-page'
 import { sharedRecordHref } from '@/lib/links'
 import {
@@ -135,25 +136,21 @@ type RowLabels = { statuses: Record<ListingStatus, string>; copy: RecordListingC
 /** A record's row, built once the labels are known. The ranking, filters and page count need no labels. */
 type RowOf = (labels: RowLabels) => ListingRowView
 
-type Venue = { title: string | null; address: string | null } | null
+/**
+ * The card's location: the venue name, then the country unless the name already carries it ("The Westin Singapore");
+ * the country alone without a venue; null without either. The venue address stays on the record page. Stega kept on
+ * the venue name for click-to-edit.
+ */
+function cardLocation(venue: string | null | undefined, countryCode: string | null | undefined): string | null {
+  // "Hong Kong SAR China" reads as "Hong Kong" on a card, and venue names say "Hong Kong".
+  const country = countryName(stegaClean(countryCode))?.replace(/ SAR China$/, '') ?? null
+  const name = venue && stegaClean(venue).trim() ? venue.trim() : null
 
-/** The venue name, then its address lines, comma-separated; null without either. Stega kept for click-to-edit. */
-function venueLocation(venue: Venue): string | null {
-  const title = venue?.title?.trim() || null
-  const key = (line: string) => stegaClean(line).trim().toLowerCase()
-  // Address lines, without the venue name where an address repeats it (a line of its own or a leading part).
-  const address = (venue?.address ?? '')
-    .split(/\s*\n\s*/)
-    .map((line) => {
-      const trimmed = line.trim().replace(/,$/, '')
-      const name = title ? `${key(title)},` : null
-      // Stega trails the text, so the visible prefix can be cut by length.
-      return name && key(trimmed).startsWith(name) ? trimmed.slice(name.length).trim() : trimmed
-    })
-    .filter((line) => key(line) && (!title || key(line) !== key(title)))
-  const lines = [...(title && key(title) ? [title] : []), ...address]
+  if (!name) {
+    return country
+  }
 
-  return lines.length > 0 ? lines.join(', ') : null
+  return country && !stegaClean(name).toLowerCase().includes(country.toLowerCase()) ? `${name}, ${country}` : name
 }
 
 /**
@@ -252,7 +249,7 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
                 key: edition._id,
                 title: edition.title ?? '',
                 href,
-                location: venueLocation(edition.venue) ?? (labels.copy.locationFallbackLabel || null),
+                location: cardLocation(edition.venue, edition.country) ?? (labels.copy.locationFallbackLabel || null),
                 date: cardDate({ ...edition, startDate, endDate: stegaClean(edition.endDate) }, labels.copy.dateFallbackLabel),
                 status: toStatus(labels, status, detail),
                 image: toImage(edition.logo),
@@ -286,7 +283,7 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
                 key: event._id,
                 title: event.title ?? '',
                 href,
-                location: venueLocation(event.venue) ?? (labels.copy.locationFallbackLabel || null),
+                location: cardLocation(event.venue, event.country) ?? (labels.copy.locationFallbackLabel || null),
                 date: cardDate({ ...event, startDate, endDate }, labels.copy.dateFallbackLabel),
                 status: toStatus(labels, status),
                 image: toImage(event.logo),
