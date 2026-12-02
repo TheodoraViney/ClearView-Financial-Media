@@ -8,7 +8,12 @@ import { formatDateRange, formatLongDate } from '@/lib/dates'
 import { isUpcomingEvent } from '@/lib/event-page'
 import { sharedRecordHref } from '@/lib/links'
 import {
+  fillTemplate,
   RECORD_LISTING_COPY_KEYS,
+  RECORD_LISTING_COUNT_TOKEN,
+  RECORD_LISTING_DATE_TOKEN,
+  RECORD_LISTING_FROM_TOKEN,
+  RECORD_LISTING_TO_TOKEN,
   RECORD_LISTING_TYPE_TOKEN,
   type RecordListingCopy,
   type RecordListingCopyKey,
@@ -17,7 +22,6 @@ import { regionResolver } from '@/lib/regions'
 import {
   editionGroup,
   filterListing,
-  hasListingFilters,
   LISTING_PAGE_SIZE,
   listingHref,
   listingOptions,
@@ -35,6 +39,7 @@ import {
   type ListingRowView,
   type ListingState,
   type ListingStatus,
+  type ListingStatusVariant,
   type RawSearchParams,
   type RecordListingView,
   type SharedListingsTab,
@@ -82,11 +87,29 @@ const TAB_LABELS = {
   research: 'researchTabLabel',
 } as const satisfies Record<SharedListingsTab, RecordListingCopyKey>
 
-const EMPTY_NOUNS = {
-  awards: 'emptyAwardNoun',
-  events: 'emptyEventNoun',
-  research: 'emptyResearchNoun',
+/** Each tab's record noun, singular and plural: the results summary and the empty state text. */
+const NOUNS = {
+  awards: { one: 'emptyAwardNoun', other: 'awardPluralNoun' },
+  events: { one: 'emptyEventNoun', other: 'eventPluralNoun' },
+  research: { one: 'emptyResearchNoun', other: 'researchPluralNoun' },
+} as const satisfies Record<SharedListingsTab, { one: RecordListingCopyKey; other: RecordListingCopyKey }>
+
+const EMPTY_HEADINGS = {
+  awards: 'emptyAwardsHeading',
+  events: 'emptyEventsHeading',
+  research: 'emptyResearchHeading',
 } as const satisfies Record<SharedListingsTab, RecordListingCopyKey>
+
+/** The status tag's look of every status (listing-card v1.2). */
+const STATUS_VARIANTS: Record<ListingStatus, ListingStatusVariant> = {
+  submissionsOpen: 'open',
+  launchingSoon: 'upcoming',
+  ceremonyDue: 'neutral',
+  winnersAnnounced: 'closed',
+  upcoming: 'open',
+  past: 'closed',
+  published: 'neutral',
+}
 
 /** The row and filter label of every status: awards from the awards programme page, the rest from the block. */
 function statusLabels(copy: RecordListingCopy, statuses: EditionStatusCopy): Record<ListingStatus, string> {
@@ -106,11 +129,66 @@ const IMAGE_KINDS: Record<SharedListingsTab, ListingImageKind> = { awards: 'word
 // The status each URL value selects, for the option labels: STATUS_PARAMS of every tab in one table.
 const STATUS_OF_PARAM = Object.assign({}, ...Object.values(STATUS_PARAMS)) as Record<StatusParam, ListingStatus>
 
-/** How a record's row reads its labels: the status labels and the region names (the event region titles). */
-type RowLabels = { statuses: Record<ListingStatus, string>; region: (region: string | null) => string | null }
+/** How a record's row reads its labels and the block's copy. */
+type RowLabels = { statuses: Record<ListingStatus, string>; copy: RecordListingCopy }
 
 /** A record's row, built once the labels are known. The ranking, filters and page count need no labels. */
 type RowOf = (labels: RowLabels) => ListingRowView
+
+type Venue = { title: string | null; address: string | null } | null
+
+/** The venue name, then its address lines, comma-separated; null without either. Stega kept for click-to-edit. */
+function venueLocation(venue: Venue): string | null {
+  const title = venue?.title?.trim() || null
+  const key = (line: string) => stegaClean(line).trim().toLowerCase()
+  // Address lines, without the venue name where an address repeats it (a line of its own or a leading part).
+  const address = (venue?.address ?? '')
+    .split(/\s*\n\s*/)
+    .map((line) => {
+      const trimmed = line.trim().replace(/,$/, '')
+      const name = title ? `${key(title)},` : null
+      // Stega trails the text, so the visible prefix can be cut by length.
+      return name && key(trimmed).startsWith(name) ? trimmed.slice(name.length).trim() : trimmed
+    })
+    .filter((line) => key(line) && (!title || key(line) !== key(title)))
+  const lines = [...(title && key(title) ? [title] : []), ...address]
+
+  return lines.length > 0 ? lines.join(', ') : null
+}
+
+/**
+ * The card's date line: the date text when set, else the date range unless the record hides its dates, else the
+ * fallback label (null when that is empty).
+ */
+function cardDate(
+  record: { dateText?: string | null; hideDateTime?: boolean | null; startDate: string | null; endDate?: string | null },
+  fallback: string,
+): string | null {
+  if (record.dateText && stegaClean(record.dateText).trim()) {
+    return record.dateText
+  }
+
+  return (!stegaClean(record.hideDateTime) && formatDateRange(record.startDate, record.endDate ?? null)) || fallback || null
+}
+
+/** The card's status tag, its look from the status. */
+const toStatus = (labels: RowLabels, status: ListingStatus | null, detail: string | null = null): ListingRowView['status'] =>
+  status ? { label: labels.statuses[status], variant: STATUS_VARIANTS[status], detail } : null
+
+/** The card link's accessible name: the visible lines in order, stega removed, comma-separated. */
+const ariaLabel = (parts: (string | null | undefined)[]): string =>
+  parts
+    .map((part) => (part ? stegaClean(part).trim() : ''))
+    .filter(Boolean)
+    .join(', ')
+
+/** A row from its visible parts, with the accessible name built from them. */
+function toRow(row: Omit<ListingRowView, 'ariaLabel'>): ListingRowView {
+  return {
+    ...row,
+    ariaLabel: ariaLabel([row.title, row.location, row.date, row.status?.label, row.status?.detail]),
+  }
+}
 
 /** A record's link and how to build its row. */
 type RecordItem = { href: string | null; row: RowOf }
@@ -162,15 +240,24 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
                 : startDate,
           item: {
             href,
-            row: (labels) => ({
-              key: edition._id,
-              title: edition.title ?? '',
-              href,
-              date: stegaClean(edition.hideDateTime) ? null : formatDateRange(startDate, stegaClean(edition.endDate)),
-              region: labels.region(region),
-              status: status ? { label: labels.statuses[status], highlight: status === 'submissionsOpen' } : null,
-              image: toImage(edition.logo),
-            }),
+            row: (labels) => {
+              const opening = stegaClean(edition.nominationsOpeningDate)
+              const opens = labels.copy.opensLabel
+              const detail =
+                status === 'launchingSoon' && opening && opens
+                  ? fillTemplate(opens, { [RECORD_LISTING_DATE_TOKEN]: formatLongDate(opening) ?? '' })
+                  : null
+
+              return toRow({
+                key: edition._id,
+                title: edition.title ?? '',
+                href,
+                location: venueLocation(edition.venue) ?? (labels.copy.locationFallbackLabel || null),
+                date: cardDate({ ...edition, startDate, endDate: stegaClean(edition.endDate) }, labels.copy.dateFallbackLabel),
+                status: toStatus(labels, status, detail),
+                image: toImage(edition.logo),
+              })
+            },
           },
         }
       })
@@ -194,15 +281,16 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
           rankDate: startDate,
           item: {
             href,
-            row: (labels) => ({
-              key: event._id,
-              title: event.title ?? '',
-              href,
-              date: stegaClean(event.hideDateTime) ? null : formatDateRange(startDate, endDate),
-              region: null,
-              status: { label: labels.statuses[status], highlight: upcoming },
-              image: toImage(event.logo),
-            }),
+            row: (labels) =>
+              toRow({
+                key: event._id,
+                title: event.title ?? '',
+                href,
+                location: venueLocation(event.venue) ?? (labels.copy.locationFallbackLabel || null),
+                date: cardDate({ ...event, startDate, endDate }, labels.copy.dateFallbackLabel),
+                status: toStatus(labels, status),
+                image: toImage(event.logo),
+              }),
           },
         }
       })
@@ -221,15 +309,16 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
           rankDate: publishedAt,
           item: {
             href,
-            row: (labels) => ({
-              key: report._id,
-              title: report.title ?? '',
-              href,
-              date: formatLongDate(publishedAt),
-              region: null,
-              status: { label: labels.statuses.published, highlight: false },
-              image: toImage(report.cover),
-            }),
+            row: (labels) =>
+              toRow({
+                key: report._id,
+                title: report.title ?? '',
+                href,
+                location: null,
+                date: formatLongDate(publishedAt),
+                status: toStatus(labels, 'published'),
+                image: toImage(report.cover),
+              }),
           },
         }
       })
@@ -248,18 +337,21 @@ function toFilterFields(
     {
       name: 'region',
       label: copy.regionFilterLabel,
+      allLabel: copy.allRegionsLabel || copy.regionFilterLabel,
       options: options.regions.map((region) => ({ value: region, label: regions.get(region) ?? region })),
       selected: filters.region,
     },
     {
       name: 'year',
       label: copy.yearFilterLabel,
+      allLabel: copy.allYearsLabel || copy.yearFilterLabel,
       options: options.years.map((year) => ({ value: year, label: year })),
       selected: filters.year,
     },
     {
       name: 'status',
       label: copy.statusFilterLabel,
+      allLabel: copy.allStatusesLabel || copy.statusFilterLabel,
       options: options.statuses.map((status) => ({ value: status, label: labels[STATUS_OF_PARAM[status]] })),
       selected: filters.status,
     },
@@ -312,9 +404,11 @@ export function toRecordListingView(block: RecordListingBlock, context: RecordLi
   const copy = toCopy(block)
   const statuses = statusLabels(copy, toStatuses(data.statuses))
   const regions = regionTitles(data)
-  const labels: RowLabels = { statuses, region: (region) => (region ? (regions.get(region) ?? null) : null) }
+  const labels: RowLabels = { statuses, copy }
   const start = (state.page - 1) * LISTING_PAGE_SIZE
   const rows = records.slice(start, start + LISTING_PAGE_SIZE).map((record) => record.item.row(labels))
+  const total = records.length
+  const nouns = NOUNS[tab]
   const href = (page: number) => listingHref(path, { ...state, page })
 
   return {
@@ -326,18 +420,25 @@ export function toRecordListingView(block: RecordListingBlock, context: RecordLi
     })),
     filters: {
       action: path,
-      allLabel: copy.allOptionLabel,
       fields: toFilterFields(copy, regions, statuses, options, state),
-      clear: hasListingFilters(state) ? { label: copy.clearFiltersLabel, href: path } : null,
     },
     rows,
     imageKind: IMAGE_KINDS[tab],
-    total: records.length,
+    summary:
+      total === 0
+        ? ''
+        : fillTemplate(pages > 1 ? copy.resultsRangeText : copy.resultsCountText, {
+            [RECORD_LISTING_FROM_TOKEN]: start + 1,
+            [RECORD_LISTING_TO_TOKEN]: start + rows.length,
+            [RECORD_LISTING_COUNT_TOKEN]: total,
+            [RECORD_LISTING_TYPE_TOKEN]: copy[total === 1 ? nouns.one : nouns.other],
+          }),
+    total,
     empty:
       rows.length === 0
         ? {
-            heading: copy.emptyHeading,
-            text: copy.emptyText.replace(RECORD_LISTING_TYPE_TOKEN, copy[EMPTY_NOUNS[tab]]),
+            heading: copy[EMPTY_HEADINGS[tab]],
+            text: fillTemplate(copy.emptyText, { [RECORD_LISTING_TYPE_TOKEN]: copy[nouns.one] }),
             button: { label: copy.emptyButtonLabel, href: path },
           }
         : null,

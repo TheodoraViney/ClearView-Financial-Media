@@ -821,10 +821,12 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       startDate,
       endDate,
       hideDateTime,
+      dateText,
       nominationsOpeningDate,
       nominationsClosingDate,
       country,
       "programmeRegion": programme->region->slug.current,
+      "venue": venue->{ title, address },
       // The card's picture: the edition logo, else its programme's.
       "logo": select(defined(logo.asset) => logo{ ${IMAGE} }, programme->logo{ ${IMAGE} }),
       "hasWinners": count(winners[defined(category->title) && defined(company->title)]) > 0
@@ -836,6 +838,8 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       startDate,
       endDate,
       hideDateTime,
+      dateText,
+      "venue": venue->{ title, address },
       "logo": logo{ ${IMAGE} }
     },
     "research": *[$tab == "research" && _type == "resource" && category == "research" && defined(slug.current)]{
