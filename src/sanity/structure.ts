@@ -68,18 +68,39 @@ export const structure: StructureResolver = (S) =>
                       .params({ brand: key })
                       .initialValueTemplates([S.initialValueTemplateItem('page-by-brand', { brand: key })]),
                   ),
-                // ClearView carries no articles and sends no newsletter, so its folder has neither list.
+                // ClearView carries no articles and sends no newsletter, so its folder has neither.
                 ...(isEditorialBrandKey(key)
                   ? [
                       S.listItem()
-                        .title('Posts')
-                        .icon(DocumentTextIcon)
+                        .title('Articles')
+                        .icon(FolderIcon)
                         .child(
-                          S.documentTypeList('post')
-                            .title('Posts')
-                            .filter('_type == "post" && $brand in brands')
-                            .params({ brand: key })
-                            .initialValueTemplates([S.initialValueTemplateItem('post-by-brand', { brand: key })]),
+                          S.list()
+                            .title('Articles')
+                            .items([
+                              S.listItem()
+                                .title('Posts')
+                                .icon(DocumentTextIcon)
+                                .child(
+                                  S.documentTypeList('post')
+                                    .title('Posts')
+                                    .filter('_type == "post" && $brand in brands')
+                                    .params({ brand: key })
+                                    .initialValueTemplates([
+                                      S.initialValueTemplateItem('post-by-brand', { brand: key }),
+                                    ]),
+                                ),
+                              S.listItem()
+                                .title('Most read')
+                                .icon(TrendUpwardIcon)
+                                .child(S.document().schemaType('mostRead').documentId(mostReadDocumentId(key))),
+                              S.listItem()
+                                .title('Article page texts')
+                                .icon(DocumentTextIcon)
+                                .child(
+                                  S.document().schemaType('articlePage').documentId(articlePageDocumentId(key)),
+                                ),
+                            ]),
                         ),
                       S.listItem()
                         .title('Newsletter issues')
@@ -107,19 +128,6 @@ export const structure: StructureResolver = (S) =>
                   .title('Subscribe pop-up')
                   .icon(EnvelopeIcon)
                   .child(S.document().schemaType('subscribeModal').documentId(subscribeModalDocumentId(key))),
-                // ClearView carries no articles, so it has no Most read list and no Article page labels.
-                ...(isEditorialBrandKey(key)
-                  ? [
-                      S.listItem()
-                        .title('Most read')
-                        .icon(TrendUpwardIcon)
-                        .child(S.document().schemaType('mostRead').documentId(mostReadDocumentId(key))),
-                      S.listItem()
-                        .title('Article page')
-                        .icon(DocumentTextIcon)
-                        .child(S.document().schemaType('articlePage').documentId(articlePageDocumentId(key))),
-                    ]
-                  : []),
                 S.listItem()
                   .title('Search page')
                   .icon(SearchIcon)
@@ -132,9 +140,8 @@ export const structure: StructureResolver = (S) =>
           ),
       ),
       S.divider(),
-      S.documentTypeListItem('post').title('All Posts').icon(DocumentTextIcon),
-      // How posts are classified and who wrote them, and what the infographic, brief and research report generators are
-      // told, shared by every brand.
+      // Posts of every brand, how they are classified and who wrote them, and what the infographic, brief and research
+      // report generators are told.
       S.listItem()
         .title('Articles')
         .icon(FolderIcon)
@@ -142,6 +149,8 @@ export const structure: StructureResolver = (S) =>
           S.list()
             .title('Articles')
             .items([
+              S.documentTypeListItem('post').title('All posts').icon(DocumentTextIcon),
+              S.divider(),
               S.documentTypeListItem('category').title('Categories').icon(FolderIcon),
               S.documentTypeListItem('topic').title('Topics').icon(TagIcon),
               S.documentTypeListItem('region').title('Regions').icon(EarthGlobeIcon),
