@@ -2,8 +2,10 @@ import { Fragment, type ReactNode } from 'react'
 
 import { RichText } from '@/components/sections/article/ArticleBody'
 import { OtherProgrammes } from '@/components/sections/awards/OtherProgrammes'
+import { PersonBioTrigger, PersonCard } from '@/components/sections/people/PersonCard'
 import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { AgendaList } from '@/components/ui/AgendaList'
+import { BIO_NAME_BUTTON } from '@/components/ui/bio-name'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { cx } from '@/components/ui/cx'
 import { DefinitionList } from '@/components/ui/DefinitionList'
@@ -13,7 +15,7 @@ import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
 import { PartnerCard } from '@/components/ui/PartnerCard'
 import { SectionNav } from '@/components/ui/SectionNav.client'
-import { SpeakerCard } from '@/components/ui/SpeakerCard'
+import { TechDemoCard } from '@/components/ui/TechDemoCard'
 import type { HeadingView } from '@/lib/awards-programme'
 import type { EventAgendaTrackView, EventPageView } from '@/lib/event-page'
 import { adPositionLabel } from '@/lib/gam'
@@ -50,15 +52,18 @@ const GRID = 'grid gap-8 md:grid-cols-2 header:grid-cols-3'
  * The conference event page (one summit, briefing or webinar at /events/{slug}), ClearView only, as Claude Design
  * wb-g-event v1.2. The shell is the awards programme page's: from the header breakpoint the main column beside a 364px
  * right rail, below it the rail under the column. Main column: Top banner, breadcrumb, then the title row (type
- * label, title and status | date | venue | country beside the event logo on a dark box, stacked below the header
- * breakpoint; without a logo the text takes the row), the sticky section navigation, then Overview with the event
- * format, Speakers, Why attend, Agenda, Sponsors & partners, and Venue beside Related coverage (side by side from md).
+ * label, title and status | date | venue | country beside the hero photo with the event logo over it, or the logo
+ * alone on a dark box, stacked below the header breakpoint; with neither the text takes the row), the sticky section
+ * navigation, then Overview with the event format, Speakers, Why attend, Agenda, Technology demos (v1.3), Sponsors &
+ * partners, and Venue beside Related coverage (side by side from md). A person's name opens their biography when
+ * they have one, and a sponsor card opens the sponsor pop-up (v1.3).
  * Rail: Side banner, then Related events, which sticks 32px under the header on desktop. Each part without content is
  * left out, its heading and navigation link included.
  */
 export function EventPage({ view }: { view: EventPageView }) {
   const meta = [view.date, view.venue, view.country].filter((item): item is string => Boolean(item))
-  const { overview, speakers, whyAttend, agenda, partners, venueInfo, relatedCoverage } = view
+  const { overview, speakers, whyAttend, agenda, techDemos, partners, venueInfo, relatedCoverage } = view
+  const media = view.heroImage ?? view.logo
 
   return (
     <main className="mx-auto w-full max-w-page header:grid header:grid-cols-article">
@@ -82,7 +87,7 @@ export function EventPage({ view }: { view: EventPageView }) {
             <div
               className={cx(
                 'flex min-w-0 flex-col justify-between gap-6',
-                view.logo ? 'header:col-span-5 header:pr-6' : 'header:col-span-12',
+                media ? 'header:col-span-5 header:pr-6' : 'header:col-span-12',
               )}
             >
               <div className="flex max-w-182 flex-col gap-3">
@@ -98,13 +103,36 @@ export function EventPage({ view }: { view: EventPageView }) {
                 />
               </div>
             </div>
-            {view.logo && (
+            {view.heroImage ? (
+              // The design's media box (360 high, 220 on mobile, 7 of 12 columns from the header breakpoint): the
+              // photo covers it; the event logo sits centred over a dark scrim, contained as on the logo-only box.
+              <div className="relative h-55 min-w-0 overflow-hidden rounded-sm bg-surface-thumb md:h-90 header:col-span-7">
+                {/* Box height × 16/9 where the box crops the sides: 640 at 360 high; the column width below md. */}
+                <Media
+                  image={view.heroImage}
+                  sizes="(min-width: 48rem) 640px, 100vw"
+                  priority={!view.logo}
+                  placeholder={false}
+                  className="absolute inset-0 size-full"
+                />
+                {view.logo && (
+                  <>
+                    <div aria-hidden="true" className="absolute inset-0 bg-foreground/48" />
+                    <div className="absolute inset-0 flex items-center justify-center p-6">
+                      <Media image={view.logo} sizes="360px" fit="contain-center" priority className="size-full max-w-90" />
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              view.logo && (
               // The design's media box (360 high, 220 on mobile). Event logos are drawn for a dark ground, as the
               // awards edition logos: contained on `foreground`, 24px inside, at most 360 wide as on the awards page.
               // 7 of 12 columns (~550) from the header breakpoint, the column width below it.
               <div className="flex h-55 min-w-0 items-center justify-center overflow-hidden rounded-sm bg-foreground p-6 md:h-90 header:col-span-7">
                 <Media image={view.logo} sizes="360px" fit="contain-center" priority className="size-full max-w-90" />
               </div>
+              )
             )}
           </div>
         </header>
@@ -165,14 +193,7 @@ export function EventPage({ view }: { view: EventPageView }) {
                       <ul className={cx(GRID, 'items-start')}>
                         {group.people.map((person) => (
                           <li key={person.key} className="flex min-w-0 flex-col">
-                            <SpeakerCard
-                              name={person.name}
-                              nameAs={nameAs}
-                              role={person.jobTitle}
-                              organisation={person.company}
-                              tag={person.chair ? speakers.chairLabel : null}
-                              photo={person.photo}
-                            />
+                            <PersonCard person={person} nameAs={nameAs} tag={person.chair ? speakers.chairLabel : null} />
                           </li>
                         ))}
                       </ul>
@@ -228,6 +249,33 @@ export function EventPage({ view }: { view: EventPageView }) {
             </Section>
           )}
 
+          {techDemos && (
+            <Section id="technology-demos" heading={techDemos.heading} className={cx(SECTION, 'flex flex-col gap-6')}>
+              {(heading) => (
+                <>
+                  {heading}
+                  {/* A list, 24 above and below each demo, a rule between them. */}
+                  <ul className="flex min-w-0 flex-col">
+                    {techDemos.items.map((demo) => (
+                      <li key={demo.key} className="border-t border-border py-6 first:border-t-0 first:pt-0 last:pb-0">
+                        <TechDemoCard
+                          title={demo.title}
+                          company={demo.company}
+                          companyLabel={demo.companyLabel}
+                          logo={demo.logo}
+                          description={demo.description && <RichText value={demo.description} under="h3" />}
+                          excerpt={demo.excerpt}
+                          readMoreLabel={techDemos.readMoreLabel}
+                          showLessLabel={techDemos.showLessLabel}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Section>
+          )}
+
           {partners && (
             <Section id="sponsors-and-partners" heading={partners.heading} className={cx(SECTION, 'flex flex-col gap-6')}>
               {(heading) => (
@@ -245,6 +293,10 @@ export function EventPage({ view }: { view: EventPageView }) {
                               description={partner.description}
                               href={partner.href}
                               hoverFrom="header"
+                              action="modal"
+                              about={partner.about && <RichText value={partner.about} size="loose" spacing="tight" under="h2" />}
+                              siteLabel={partners.siteLabel}
+                              dialogLinkLabel={partners.dialogLinkLabel}
                             />
                           </li>
                         ))}
@@ -378,7 +430,18 @@ function AgendaTrack({ track, titleAs }: { track: EventAgendaTrackView; titleAs:
         type: item.sessionType,
         title: item.title,
         description: item.description && <RichText value={item.description} size="sm" under={titleAs} className="text-grey" />,
-        people: item.people,
+        people: item.people.map(({ key, prefix, person, details }) => ({
+          key,
+          line: (
+            <>
+              {prefix && `${prefix} `}
+              <PersonBioTrigger person={person} className={BIO_NAME_BUTTON} fallback={person.name}>
+                {person.name}
+              </PersonBioTrigger>
+              {details && `, ${details}`}
+            </>
+          ),
+        })),
       }))}
     />
   )

@@ -14,6 +14,7 @@ import {
   OTHER_AWARDS_EDITION,
   OTHER_AWARDS_FILL,
   PAGE_SEO_FALLBACK,
+  PERSON,
   RELATED_EVENT,
   RELATED_EVENTS_FILL,
   RELATED_RESEARCH,
@@ -598,14 +599,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       judgesPanels[]{
         _key,
         name,
-        "people": people[]->{
-          _id,
-          title,
-          jobTitle,
-          "company": companies[0]->title,
-          "photo": photo{ ${IMAGE} },
-          bio[]{ ${ARTICLE_BODY} }
-        }
+        "people": people[]->{ ${PERSON} }
       },
       winners[]{
         _key,
@@ -652,6 +646,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       eventType,
       body[]{ ${ARTICLE_BODY} },
       "logo": logo{ ${IMAGE} },
+      "heroImage": heroImage{ ${IMAGE} },
       startDate,
       endDate,
       startTime,
@@ -665,15 +660,9 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       speakerTypes[]{
         _key,
         name,
-        "people": people[]->{
-          _id,
-          title,
-          jobTitle,
-          "company": companies[0]->title,
-          "photo": photo{ ${IMAGE} }
-        }
+        "people": people[]->{ ${PERSON} }
       },
-      "chairs": chairs[]->{ _id, title, jobTitle, "company": companies[0]->title, "photo": photo{ ${IMAGE} } },
+      "chairs": chairs[]->{ ${PERSON} },
       agenda[]{
         _key,
         title,
@@ -684,13 +673,27 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
           sessionType,
           title,
           text[]{ ${ARTICLE_BODY} },
-          speakers[]{ _key, chair, "person": person->{ _id, title, jobTitle, "company": companies[0]->title, "photo": photo{ ${IMAGE} } } }
+          speakers[]{ _key, chair, "person": person->{ ${PERSON} } }
         }
       },
       sponsorTypes[]{
         _key,
         name,
-        "companies": companies[]->{ _id, title, "logo": logo{ ${IMAGE} }, websiteUrl, "about": pt::text(about) }
+        "companies": companies[]->{
+          _id,
+          title,
+          "logo": logo{ ${IMAGE} },
+          websiteUrl,
+          about[]{ ${ARTICLE_BODY} },
+          "aboutText": pt::text(about)
+        }
+      },
+      techDemos[]{
+        _key,
+        title,
+        "company": company->{ title, "logo": logo{ ${IMAGE} } },
+        description[]{ ${ARTICLE_BODY} },
+        "descriptionText": pt::text(description)
       },
       "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands }
     }
@@ -771,6 +774,7 @@ export const EVENT_PAGE_QUERY = defineQuery(`
     navSpeakersLabel,
     navWhyAttendLabel,
     navAgendaLabel,
+    navTechDemosLabel,
     navSponsorsLabel,
     navVenueLabel,
     navRelatedCoverageLabel,
@@ -778,10 +782,16 @@ export const EVENT_PAGE_QUERY = defineQuery(`
     speakersHeading,
     whyAttendHeading,
     agendaHeading,
+    techDemosHeading,
+    readMoreLabel,
+    showLessLabel,
     sponsorsHeading,
+    sponsorSiteLabel,
+    sponsorDialogLinkLabel,
     venueHeading,
     relatedCoverageHeading,
     relatedEventsHeading,
+    "defaultHeroImage": defaultHeroImage{ ${IMAGE} },
     "relatedEvents": relatedEvents[]{ _key, title, "event": event->{ ${RELATED_EVENT} } }
   }
 `)
@@ -879,7 +889,7 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
     methodology[]{ _key, label, value },
     charts[]{ _key, title, note, gauges[]{ _key, label, value, percent, current } },
     insights,
-    "authors": authors[]->{ _id, title },
+    "authors": authors[]->{ ${PERSON} },
     researchPartner{
       description,
       "company": company->{ _id, title, "logo": logo{ ${IMAGE} }, websiteUrl }

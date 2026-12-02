@@ -4,11 +4,12 @@ import { type ReactNode } from 'react'
 
 import { RichText } from '@/components/sections/article/ArticleBody'
 import { MostRead } from '@/components/sections/MostRead'
+import { PersonBioTrigger } from '@/components/sections/people/PersonCard'
 import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { ArrowLink } from '@/components/ui/ArrowLink'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
-import { CategoryTag } from '@/components/ui/CategoryTag'
+import { CategoryTag, categoryTagButtonClasses } from '@/components/ui/CategoryTag'
 import { cx } from '@/components/ui/cx'
 import { DefinitionList } from '@/components/ui/DefinitionList'
 import { Heading } from '@/components/ui/Heading'
@@ -221,7 +222,13 @@ export function ResearchReportPage({ view }: { view: ResearchReportView }) {
                       >
                         {methodology.contributors.map((person) => (
                           <li key={person.key} className="flex min-w-0">
-                            <CategoryTag label={person.name} size="lg" className="w-full" />
+                            <PersonBioTrigger
+                              person={person}
+                              className={categoryTagButtonClasses('lg', 'w-full')}
+                              fallback={<CategoryTag label={person.name} size="lg" className="w-full" />}
+                            >
+                              {person.name}
+                            </PersonBioTrigger>
                           </li>
                         ))}
                       </ul>

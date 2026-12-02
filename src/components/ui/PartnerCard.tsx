@@ -1,6 +1,15 @@
+import { stegaClean } from '@sanity/client/stega'
+import { type ReactNode } from 'react'
+
 import { cx } from './cx'
 import { Icon } from './Icon'
 import { Media, type MediaImage } from './Media'
+import { PartnerDialogCard } from './PartnerDialogCard.client'
+
+// Screen-reader-only names of the pop-up card's controls (`action="modal"`).
+const CLOSE_PROFILE_LABEL = 'Close company profile'
+const openProfileLabel = (name: string) => `Open company profile: ${name}`
+const siteLinkLabel = (label: string, name: string) => `${label}: ${name} (opens in a new tab)`
 
 // Logo heights (shared-shell event-partner-card `logo-size`): wide wordmarks small, squarer marks large, so the
 // logos look about the same size on a row of cards.
@@ -72,6 +81,9 @@ function Logo({ name, alt, logo, decorative }: { name: string; alt: string; logo
  * device below the header breakpoint with `hoverFrom="header"` (event page v1.2: the swap is desktop only). Without `href`
  * the card is not a link: it shows the logo only, the name as its text alternative. Without a logo the name stands in
  * its place.
+ *
+ * `action="modal"` (event page v1.3): the card opens the sponsor pop-up instead (PartnerDialogCard), with or without
+ * `href`; the site link sits on the card's hover state and in the pop-up. `about` is the pop-up's full text.
  */
 export function PartnerCard({
   name,
@@ -80,6 +92,10 @@ export function PartnerCard({
   description,
   href,
   hoverFrom = 'any',
+  action = 'link',
+  about,
+  siteLabel = '',
+  dialogLinkLabel = '',
 }: {
   name: string
   /** The name as plain text, without Visual Editing markers: the logo's alt text and the link's accessible name. */
@@ -88,7 +104,34 @@ export function PartnerCard({
   description?: string | null
   href?: string | null
   hoverFrom?: keyof typeof HOVER
+  action?: 'link' | 'modal'
+  /** `modal` only: the full About, already rendered. */
+  about?: ReactNode
+  /** `modal` only: the card's site link label ("Sponsor Site"); empty shows no link. */
+  siteLabel?: string
+  /** `modal` only: the pop-up's site link label ("Go to Sponsor Site"); empty shows no link. */
+  dialogLinkLabel?: string
 }) {
+  if (action === 'modal') {
+    const plainSiteLabel = stegaClean(siteLabel)
+
+    return (
+      <PartnerDialogCard
+        name={name}
+        logo={<Logo name={name} alt={label} logo={logo} decorative />}
+        dialogLogo={<Logo name={name} alt={label} logo={logo} decorative={false} />}
+        description={description ?? null}
+        about={about}
+        href={href ?? null}
+        siteLabel={siteLabel}
+        dialogLinkLabel={dialogLinkLabel}
+        openLabel={openProfileLabel(label)}
+        closeLabel={CLOSE_PROFILE_LABEL}
+        siteAriaLabel={siteLinkLabel(plainSiteLabel, label)}
+      />
+    )
+  }
+
   if (!href) {
     return (
       <div className={cx(CARD, 'items-center justify-center p-6')}>

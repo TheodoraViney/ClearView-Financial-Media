@@ -27,6 +27,7 @@ import { acclaimHref, AWARDS_LISTING_PATH, awardCategoryHref, sharedRecordHref }
 
 import { toStatuses } from './award-category-view'
 import { toImage } from './image'
+import { toPerson } from './person-view'
 import type { AWARDS_PROGRAMME_PAGE_QUERY_RESULT, AWARDS_PROGRAMME_QUERY_RESULT, OPEN_AWARDS_QUERY_RESULT } from './types'
 import { clipDescription } from './seo'
 
@@ -94,20 +95,7 @@ function toPanels(edition: EditionData): JudgesPanelView[] {
       key: panel._key,
       name: filled(panel.name) ? panel.name : null,
       // A person unpublished or deleted after picking dereferences to null.
-      people: (panel.people ?? []).flatMap((person) =>
-        person?.title
-          ? [
-              {
-                key: person._id,
-                name: person.title,
-                jobTitle: filled(person.jobTitle) ? person.jobTitle : null,
-                company: filled(person.company) ? person.company : null,
-                photo: toImage(person.photo),
-                bio: richText(person.bio),
-              },
-            ]
-          : [],
-      ),
+      people: (panel.people ?? []).flatMap((person) => toPerson(person) ?? []),
     }))
     .filter((panel) => panel.people.length > 0)
 }
