@@ -9,7 +9,7 @@ import { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from 
  * paged by the URL. Pure: the ranking, filter options and URL state live here; src/sanity/shared-listings-view.ts maps
  * the query result onto them.
  *
- * URL state: `region` (an event region slug; Awards and Events tabs), `year` (four digits, a year present in the tab's records),
+ * URL state: `region` (an event region slug; Awards tab only), `year` (four digits, a year present in the tab's records),
  * `status` (one of the tab's STATUS_PARAMS) and `page` (2 and up, no leading zeros; absent: 1). Unknown or malformed
  * values are dropped silently, as on the Search and Categories pages; a page past the end is a 404. A filtered or
  * paged unfiltered view is indexable and its own canonical; a filtered view is noindex (listingCanonical).
@@ -68,8 +68,8 @@ export const STATUS_PARAMS = {
 
 export type StatusParam = { [T in SharedListingsTab]: keyof (typeof STATUS_PARAMS)[T] }[SharedListingsTab]
 
-/** The tabs with a Region filter. */
-const REGION_TABS: readonly SharedListingsTab[] = ['awards', 'events']
+/** The tabs with a Region filter. Events have none: their region comes from the venue country, which many lack. */
+const REGION_TABS: readonly SharedListingsTab[] = ['awards']
 
 /** One record as the ranking and the filters see it; `item` is the caller's row. */
 export type ListingRecord<T> = {
@@ -102,7 +102,7 @@ export type ListingFilters = {
 export type ListingState = ListingFilters & { page: number }
 
 export type ListingOptions = {
-  /** Slugs of the regions present in the tab's records, in the order given. Empty on the Research tab. */
+  /** Slugs of the regions present in the tab's records, in the order given. Empty on the Events and Research tabs. */
   regions: string[]
   /** Years present in the tab's records, newest first. */
   years: string[]
@@ -316,7 +316,7 @@ export type ListingRowView = {
   href: string | null
   /** The date range of an edition or event unless it hides its dates, a report's publish date. */
   date: string | null
-  /** The region label; null for a country outside the table, a record without one, and every report. */
+  /** The region label of an awards edition; null without one, and on every event and report. */
   region: string | null
   status: { label: string; highlight: boolean } | null
   /**
