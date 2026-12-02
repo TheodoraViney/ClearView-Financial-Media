@@ -13,6 +13,7 @@ import {
   publishedId,
 } from '@/lib/research-report'
 import { AutoFillPicksInput } from '@/sanity/components/auto-fill-picks-input'
+import { PeopleSortInput } from '@/sanity/components/people-sort-input'
 import { ResearchGenerateInput } from '@/sanity/components/research-generate-input'
 
 import { altField, keyFindingMember, legacyWpIdField } from '../fields'
@@ -209,6 +210,7 @@ export const resource = defineType({
       group: 'page',
       of: [defineArrayMember({ type: 'reference', to: [{ type: 'person' }] })],
       validation: (Rule) => Rule.unique(),
+      components: { input: PeopleSortInput },
     }),
     defineField({
       name: 'methodology',
