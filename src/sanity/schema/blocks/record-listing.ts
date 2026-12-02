@@ -1,7 +1,13 @@
 import { ThListIcon } from '@sanity/icons/ThList'
 import { defineField, defineType } from 'sanity'
 
-import { emptyTextError, RECORD_LISTING_TYPE_TOKEN, type RecordListingCopyKey } from '@/lib/record-listing-copy'
+import {
+  RECORD_LISTING_TEMPLATES,
+  RECORD_LISTING_TYPE_TOKEN,
+  templateError,
+  type RecordListingCopyKey,
+  type RecordListingTemplateKey,
+} from '@/lib/record-listing-copy'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
 
 import { adminLabelField } from '../fields'
@@ -31,6 +37,24 @@ const label = (
     validation: (Rule) => Rule.required(),
   })
 
+// A label with placeholders (RECORD_LISTING_TEMPLATES), each used exactly once.
+const template = (
+  name: RecordListingTemplateKey,
+  title: string,
+  fieldset: string,
+  initialValue: string,
+  description = `Placeholders: ${RECORD_LISTING_TEMPLATES[name].join(', ')}.`,
+) =>
+  defineField({
+    name,
+    title,
+    type: 'string',
+    description,
+    fieldset,
+    initialValue,
+    validation: (Rule) => Rule.required().custom((value: string | undefined) => templateError(name, value) ?? true),
+  })
+
 const onSharedListingsPage = (document: unknown) =>
   String((document as { _id?: string } | undefined)?._id ?? '').replace(/^drafts\./, '') === SHARED_LISTINGS_PAGE_DOCUMENT_ID
 
@@ -54,46 +78,54 @@ export const recordListing = defineType({
       title: 'Event and research statuses',
       options: { collapsible: true, collapsed: true, columns: 3 },
     },
-    { name: 'empty', title: 'Empty state', options: { collapsible: true, collapsed: true, columns: 2 } },
+    { name: 'cards', title: 'Cards', options: { collapsible: true, collapsed: true, columns: 3 } },
+    { name: 'results', title: 'Results count', options: { collapsible: true, collapsed: true, columns: 2 } },
     {
-      name: 'emptyNouns',
-      title: 'Empty state nouns',
-      description: `Replaces ${RECORD_LISTING_TYPE_TOKEN} in the empty state text.`,
+      name: 'nouns',
+      title: 'Record nouns',
+      description: `Replace ${RECORD_LISTING_TYPE_TOKEN} in the results count and the empty state text.`,
       options: { collapsible: true, collapsed: true, columns: 3 },
     },
+    { name: 'empty', title: 'Empty state', options: { collapsible: true, collapsed: true, columns: 3 } },
     { name: 'pagination', title: 'Pagination', options: { collapsible: true, collapsed: true, columns: 2 } },
   ],
   fields: [
     adminLabelField,
     label('awardsTabLabel', 'Awards', 'tabs', 'Awards'),
-    label('eventsTabLabel', 'Events', 'tabs', 'Events'),
+    label('eventsTabLabel', 'Events', 'tabs', 'Forums & Summits'),
     label('researchTabLabel', 'Research', 'tabs', 'Research'),
 
     label('regionFilterLabel', 'Region', 'filters', 'Region', 'Options: the Event regions that have records.'),
     label('yearFilterLabel', 'Year', 'filters', 'Year'),
     label('statusFilterLabel', 'Status', 'filters', 'Status', 'Awards options come from Awards page texts.'),
-    label('allOptionLabel', 'All option', 'filters', 'All'),
-    label('clearFiltersLabel', 'Clear filters link', 'filters', 'Clear filters'),
+    label('allRegionsLabel', 'All regions option', 'filters', 'All regions'),
+    label('allYearsLabel', 'All years option', 'filters', 'All years'),
+    label('allStatusesLabel', 'All statuses option', 'filters', 'All statuses'),
 
     // Upcoming: the event's last day is today or later. Each label also names its status filter option.
     label('upcomingEventLabel', 'Upcoming event', 'statuses', 'Upcoming'),
     label('pastEventLabel', 'Past event', 'statuses', 'Past'),
     label('publishedLabel', 'Published research', 'statuses', 'Published'),
 
-    label('emptyHeading', 'Heading', 'empty', 'No records match these filters'),
-    defineField({
-      name: 'emptyText',
-      title: 'Text',
-      type: 'string',
-      fieldset: 'empty',
-      description: `${RECORD_LISTING_TYPE_TOKEN} becomes the open tab's noun, set below; use it once.`,
-      initialValue: `Try a different combination, or clear the filters to see every ${RECORD_LISTING_TYPE_TOKEN}.`,
-      validation: (Rule) => Rule.required().custom((value: string | undefined) => emptyTextError(value) ?? true),
-    }),
+    label('locationFallbackLabel', 'No venue', 'cards', 'Location to be confirmed'),
+    label('dateFallbackLabel', 'No date', 'cards', 'Date to be confirmed'),
+    template('opensLabel', 'Nominations opening', 'cards', 'Opens {date}', 'Awards launching soon; {date} is the opening date.'),
+
+    template('resultsCountText', 'One page', 'results', '{count} {type}'),
+    template('resultsRangeText', 'Several pages', 'results', '{from}–{to} of {count} {type}'),
+
+    label('emptyAwardNoun', 'Awards', 'nouns', 'awards programme'),
+    label('emptyEventNoun', 'Events', 'nouns', 'event'),
+    label('emptyResearchNoun', 'Research', 'nouns', 'report'),
+    label('awardPluralNoun', 'Awards, plural', 'nouns', 'awards programmes'),
+    label('eventPluralNoun', 'Events, plural', 'nouns', 'events'),
+    label('researchPluralNoun', 'Research, plural', 'nouns', 'reports'),
+
+    label('emptyAwardsHeading', 'Awards heading', 'empty', 'No awards programmes match'),
+    label('emptyEventsHeading', 'Events heading', 'empty', 'No forums or summits match'),
+    label('emptyResearchHeading', 'Research heading', 'empty', 'No reports match'),
+    template('emptyText', 'Text', 'empty', `Try a different filter, or clear the filters to see every ${RECORD_LISTING_TYPE_TOKEN}.`),
     label('emptyButtonLabel', 'Button', 'empty', 'Clear filters'),
-    label('emptyAwardNoun', 'Awards', 'emptyNouns', 'award'),
-    label('emptyEventNoun', 'Events', 'emptyNouns', 'event'),
-    label('emptyResearchNoun', 'Research', 'emptyNouns', 'report'),
 
     label('previousLabel', 'Previous page', 'pagination', 'Previous'),
     label('nextLabel', 'Next page', 'pagination', 'Next'),

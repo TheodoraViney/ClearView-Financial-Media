@@ -40,7 +40,7 @@ export function EmptyState({
           className,
         )}
       >
-        <Title className="text-title-lg font-medium">{title}</Title>
+        {title && <Title className="text-title-lg font-medium">{title}</Title>}
         {(variant === 'plain' || text) && <p className="text-base leading-copy text-pretty wrap-anywhere text-grey">{text}</p>}
         {action}
       </section>

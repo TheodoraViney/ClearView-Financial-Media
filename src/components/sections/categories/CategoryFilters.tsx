@@ -3,10 +3,11 @@ import Form from 'next/form'
 import { Button } from '@/components/ui/Button'
 import { cx } from '@/components/ui/cx'
 import { Dropdown } from '@/components/ui/Dropdown'
+import { StickyBar } from '@/components/ui/StickyBar.client'
 import type { CategoriesLabels } from '@/lib/categories'
 import { type ArticleListingView, CATEGORIES_PATH, categoriesHref } from '@/lib/categories'
 
-import { FilterBar } from './FilterBar.client'
+import { FILTER_BAR_ID } from './layout'
 import { TopicsFilterHint } from './TopicHint.client'
 
 /**
@@ -34,7 +35,8 @@ export function CategoryFilters({
   const syncKey = categoriesHref(state)
 
   return (
-    <FilterBar
+    <StickyBar
+      id={FILTER_BAR_ID}
       label="Filter articles"
       className={cx(
         'sticky top-header z-20 bg-white pt-5 pb-3 transition-shadow duration-180 ease-out data-stuck:shadow-filter-bar md:pt-6 md:pb-4 noscript:static',
@@ -94,6 +96,6 @@ export function CategoryFilters({
           <Button type="submit">Filter articles</Button>
         </div>
       </Form>
-    </FilterBar>
+    </StickyBar>
   )
 }

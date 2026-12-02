@@ -61,7 +61,12 @@ export type ListingStatus = EditionStatus | 'upcoming' | 'past' | 'published'
 
 /** The `status` values each tab accepts in the URL, in option order, and the status each one selects. */
 export const STATUS_PARAMS = {
-  awards: { 'submissions-open': 'submissionsOpen', 'winners-announced': 'winnersAnnounced' },
+  awards: {
+    'submissions-open': 'submissionsOpen',
+    'launching-soon': 'launchingSoon',
+    'ceremony-due': 'ceremonyDue',
+    'winners-announced': 'winnersAnnounced',
+  },
   events: { upcoming: 'upcoming', past: 'past' },
   research: { published: 'published' },
 } as const satisfies Record<SharedListingsTab, Record<string, ListingStatus>>
@@ -122,11 +127,11 @@ const yearOf = (date: string | null): string | null => {
 /**
  * The groups of the order, in order, and the direction of each one's dates:
  * - `open`: an awards edition open for submissions, soonest deadline first;
- * - `upcoming`: an awards edition whose ceremony is due, or an upcoming event, soonest first;
  * - `launching`: an awards edition launching soon (nominations not open yet), soonest nominations opening first;
+ * - `upcoming`: an awards edition whose ceremony is due, or an upcoming event, soonest first;
  * - `past`: every other edition (winners announced or no status), every past event and every report, latest first.
  */
-const LISTING_GROUPS = { open: 1, upcoming: 1, launching: 1, past: -1 } as const satisfies Record<string, 1 | -1>
+const LISTING_GROUPS = { open: 1, launching: 1, upcoming: 1, past: -1 } as const satisfies Record<string, 1 | -1>
 
 export type ListingGroup = keyof typeof LISTING_GROUPS
 
@@ -171,8 +176,8 @@ const byDate =
 
 /**
  * The tab's order, group by group (LISTING_GROUPS). Awards: editions open for submissions by nominations closing date
- * (soonest deadline first), then editions whose ceremony is due by start date ascending, then editions launching soon
- * by nominations opening date ascending, then past editions by start date descending. Events: upcoming events by start date ascending (soonest first), then past events by start
+ * (soonest deadline first), then editions launching soon by nominations opening date ascending, then editions whose
+ * ceremony is due by start date ascending, then past editions by start date descending. Events: upcoming events by start date ascending (soonest first), then past events by start
  * date descending. Research: newest first. Undated records go last in each group; records on the same date run by title A to Z, then by id.
  */
 export function rankListing<T>(records: ListingRecord<T>[]): ListingRecord<T>[] {
@@ -301,7 +306,10 @@ export function filterListing<T>(tab: SharedListingsTab, records: ListingRecord<
 /** One filter of the GET form: a select named after its URL parameter, its first option "All" (an empty value). */
 export type ListingFilterView = {
   name: keyof ListingFilters
+  /** The accessible name of the dropdown; not shown. */
   label: string
+  /** The first option, which clears the filter, e.g. "All regions". */
+  allLabel: string
   options: { value: string; label: string }[]
   /** The selected option's value; null selects All. */
   selected: string | null
@@ -310,15 +318,27 @@ export type ListingFilterView = {
 /** How a tab's cards show their picture: `wordmark` (awards and event logos), `cover` (report covers). */
 export type ListingImageKind = 'wordmark' | 'cover'
 
+/**
+ * The look of a card's status tag (listing-card v1.2): `open` outlined in navy with brand text (submissions open, an
+ * upcoming event), `upcoming` grey with dark text (launching soon), `neutral` grey with brand text (ceremony due, a
+ * published report), `closed` grey with muted text (winners announced, a past event).
+ */
+export type ListingStatusVariant = 'open' | 'upcoming' | 'neutral' | 'closed'
+
 export type ListingRowView = {
   key: string
   title: string
   href: string | null
-  /** The date range of an edition or event unless it hides its dates, a report's publish date. */
+  /** The venue name and address of an edition or event, else the fallback label; null on every report. */
+  location: string | null
+  /**
+   * An edition's or event's date text when set, else its date range unless it hides its dates, else the fallback label;
+   * a report's publish date.
+   */
   date: string | null
-  /** The region label of an awards edition; null without one, and on every event and report. */
-  region: string | null
-  status: { label: string; highlight: boolean } | null
+  status: { label: string; variant: ListingStatusVariant; detail: string | null } | null
+  /** The card link's accessible name: title, location, date and status, without stega. */
+  ariaLabel: string
   /**
    * The card's picture: an edition's logo (else its programme's) or an event's logo, both wordmarks on their own dark
    * ground; a report's cover. Null when the record has none.
@@ -332,16 +352,15 @@ export type RecordListingView = {
   filters: {
     /** The form's action: the page's own path, so a submit keeps the open tab and drops the page number. */
     action: string
-    allLabel: string
     fields: ListingFilterView[]
-    /** Shown while any filter is set: the unfiltered path. */
-    clear: { label: string; href: string } | null
   }
   /** The current page's rows. */
   rows: ListingRowView[]
   /** How the cards show their picture: a wordmark band (awards, events) or a report cover (research). */
   imageKind: ListingImageKind
-  /** Records matching the filters, on every page: for the screen reader count. */
+  /** The results summary above the grid, e.g. "1–12 of 30 awards programmes"; empty when its labels are. */
+  summary: string
+  /** Records matching the filters, on every page: for the screen reader count when the summary is empty. */
   total: number
   /** Shown instead of the list when no record matches. */
   empty: { heading: string; text: string; button: { label: string; href: string } } | null

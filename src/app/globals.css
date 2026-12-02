@@ -359,6 +359,11 @@ main [data-section-anchor] {
   --container-split-sm: 37.5rem;
   --container-cards-2: 31.5rem;
   --container-cards-3: 52.75rem;
+
+  /* Shared listings v1.2: the card grid goes 2, 3 and 4 a row at these list widths (420 / 760 / 1100) */
+  --container-listing-2: 26.25rem;
+  --container-listing-3: 47.5rem;
+  --container-listing-4: 68.75rem;
   /* Judging panel and sponsor tier names, 18/23.4 */
   --text-title-sub: 1.125rem;
   --text-title-sub--line-height: 1.3;

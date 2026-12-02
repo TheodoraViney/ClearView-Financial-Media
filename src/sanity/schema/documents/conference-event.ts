@@ -128,6 +128,14 @@ export const conferenceEvent = defineType({
       fieldset: 'dates',
       initialValue: false,
     }),
+    defineField({
+      name: 'dateText',
+      title: 'Date text',
+      type: 'string',
+      description: 'Shown instead of the dates on listing cards, e.g. Spring 2027.',
+      group: 'header',
+      fieldset: 'dates',
+    }),
     // The 24-hour format hint sits on the Time fieldset instead of under each field.
     { ...timeField('startTime', 'Start time', 'header'), fieldset: 'time', description: undefined },
     { ...timeField('endTime', 'End time', 'header'), fieldset: 'time', description: undefined },
