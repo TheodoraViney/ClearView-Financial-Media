@@ -105,7 +105,7 @@ export function EventPage({ view }: { view: EventPageView }) {
             </div>
             {view.heroImage ? (
               // The design's media box (360 high, 220 on mobile, 7 of 12 columns from the header breakpoint): the
-              // photo covers it; the event logo sits centred over a dark scrim, contained as on the logo-only box.
+              // photo covers it; the event logo sits centred over a dark scrim, contained at half the logo-only size.
               <div className="relative h-55 min-w-0 overflow-hidden rounded-sm bg-surface-thumb md:h-90 header:col-span-7">
                 {/* Box height × 16/9 where the box crops the sides: 640 at 360 high; the column width below md. */}
                 <Media
@@ -118,8 +118,9 @@ export function EventPage({ view }: { view: EventPageView }) {
                 {view.logo && (
                   <>
                     <div aria-hidden="true" className="absolute inset-0 bg-foreground/48" />
+                    {/* Over the photo the logo is half the logo-only size (designer, 2026-12-02): half the height, 180 wide. */}
                     <div className="absolute inset-0 flex items-center justify-center p-6">
-                      <Media image={view.logo} sizes="360px" fit="contain-center" priority className="size-full max-w-90" />
+                      <Media image={view.logo} sizes="180px" fit="contain-center" priority className="h-1/2 w-full max-w-45" />
                     </div>
                   </>
                 )}
