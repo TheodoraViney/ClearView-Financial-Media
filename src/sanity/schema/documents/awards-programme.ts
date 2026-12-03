@@ -1,6 +1,8 @@
 import { StarIcon } from '@sanity/icons/Star'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
+import { siteStatusField } from '@/sanity/components/record-status-field'
+
 import { EVENT_COUNTRIES, altField, isUniqueEventSlug, legacyWpIdField, linkField, timeField } from '../fields'
 import { paragraphsBlock, paragraphsWithListsBlock } from '../objects/rich-text'
 import { seoField } from '../objects/seo'
@@ -90,6 +92,7 @@ export const awardsProgramme = defineType({
       group: 'header',
       validation: (Rule) => Rule.max(200).warning('Longer than 200 characters; keep it to a sentence or two'),
     }),
+    siteStatusField('awardsProgramme', 'header'),
     defineField({
       name: 'startDate',
       title: 'Start date',

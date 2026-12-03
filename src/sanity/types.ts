@@ -2928,6 +2928,7 @@ export type AwardsProgramme = {
   hideDateTime?: boolean;
   nominationsOpeningDate?: string;
   nominationsClosingDate?: string;
+  siteStatus?: string;
   venue?: CompanyReference;
   country?:
     | "AF"
@@ -3583,6 +3584,7 @@ export type ConferenceEvent = {
   startTime?: string;
   endTime?: string;
   timezoneCode?: string;
+  siteStatus?: string;
   venue?: CompanyReference;
   country?:
     | "AF"
