@@ -4,7 +4,6 @@ import { defineArrayMember, defineField, defineType } from 'sanity'
 import { adminLabelField } from '../fields'
 import { articleListing } from './article-listing'
 import { awardsWinners } from './awards-winners'
-import { cta } from './cta'
 import { highlights } from './highlights'
 import { mostReadSidebar } from './most-read-sidebar'
 import { pageHero } from './page-hero'
@@ -29,7 +28,6 @@ const mainBlockTypes = [
   recordListing,
   articleListing,
   relatedTopics,
-  cta,
 ]
 
 // Blocks allowed in the sidebar.

@@ -146,11 +146,11 @@ async function CachedPage({
     notFound()
   }
 
-  // A page that opens with a Hero with image, a Hero over image, a Contact form or Legal text has its H1 there, so the
+  // A page that opens with a Hero with image, a Contact form or Legal text has its H1 there, so the
   // template's title would be a second H1.
   const first = data.blocks?.[0]?._type
   const ownsHeading =
-    first === 'imageHero' || first === 'overlayHero' || first === 'contactForm' || first === 'legalText'
+    first === 'imageHero' || first === 'contactForm' || first === 'legalText'
 
   // The trail of the page's heading block, ending at the page's canonical address.
   const trail = blocksBreadcrumb(data.blocks)

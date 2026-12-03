@@ -8,7 +8,7 @@ import type { BlockOf } from './types'
 
 export type PublicationLogo = { key: string; image: MediaImage; href: string }
 
-type Publication = NonNullable<BlockOf<'teamNetwork' | 'recordNetwork'>['publications']>[number]
+type Publication = NonNullable<BlockOf<'recordNetwork'>['publications']>[number]
 
 /**
  * The editorial brands' Brand settings logos (the `publications` projection), in the order of EDITORIAL_BRAND_KEYS.

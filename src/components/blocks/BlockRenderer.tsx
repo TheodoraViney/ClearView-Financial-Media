@@ -16,7 +16,6 @@ import { CompanySponsoredContent } from './CompanySponsoredContent'
 import { ContactForm } from './ContactForm'
 import { ContactPanel } from './ContactPanel'
 import { CoverageList } from './CoverageList'
-import { Cta } from './Cta'
 import { EnquiryForm } from './EnquiryForm'
 import { ExploreGrid } from './ExploreGrid'
 import { FeaturedStories } from './FeaturedStories'
@@ -27,12 +26,10 @@ import { LegalText } from './LegalText'
 import { NewsletterSignup } from './NewsletterSignup'
 import { NumberedList } from './NumberedList'
 import { OpportunityCards } from './OpportunityCards'
-import { OverlayHero } from './OverlayHero'
 import { PageHero } from './PageHero'
 import { PostBriefs } from './PostBriefs'
 import { PostCards } from './PostCards'
 import { Publications } from './Publications'
-import { RecordFeature } from './RecordFeature'
 import { RecordNetwork } from './RecordNetwork'
 import { RecordListing } from './RecordListing'
 import { RelatedTopics } from './RelatedTopics'
@@ -40,7 +37,6 @@ import { SplitLayout } from './SplitLayout'
 import { SponsoredContent } from './SponsoredContent'
 import { StatsBar } from './StatsBar'
 import { SubscribeBanner } from './SubscribeBanner'
-import { TeamNetwork } from './TeamNetwork'
 import { TopPicks } from './TopPicks'
 import { TopStories } from './TopStories'
 import { WeeklyRoundup } from './WeeklyRoundup'
@@ -131,8 +127,6 @@ function Block({
   lead: boolean
 }) {
   switch (block._type) {
-    case 'cta':
-      return <Cta block={block} brand={brand} />
     case 'topStories':
       return <TopStories block={block} brand={brand} lead={lead} />
     case 'sponsoredContent':
@@ -212,15 +206,9 @@ function Block({
       return <ContactForm block={block} brand={brand} />
     case 'contactPanel':
       return <ContactPanel block={block} brand={brand} />
-    // About page blocks (the Contact panel is `cta`, above).
-    case 'overlayHero':
-      return <OverlayHero block={block} brand={brand} lead={lead} />
+    // About page blocks.
     case 'coverageList':
       return <CoverageList block={block} brand={brand} />
-    case 'recordFeature':
-      return <RecordFeature block={block} brand={brand} />
-    case 'teamNetwork':
-      return <TeamNetwork block={block} brand={brand} />
     case 'recordNetwork':
       return <RecordNetwork block={block} brand={brand} />
     // Company Engagement page.

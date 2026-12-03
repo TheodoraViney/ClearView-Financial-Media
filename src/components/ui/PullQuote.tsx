@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { cx } from './cx'
 
 // `default`: a quote between two rules, `text-quote` 26/32, with the curly quotation marks added here (article).
-// `statement`: a top rule only, 20/24 at 500, no quotation marks, caption 13 grey (About "Team and publications").
+// `statement`: a top rule only, 20/24 at 500, no quotation marks, caption 13 grey (About "Record and network").
 // A `quote` that is not a string (rich text) goes in a box with the quote type, its paragraphs inheriting it.
 const VARIANTS = {
   default: {
