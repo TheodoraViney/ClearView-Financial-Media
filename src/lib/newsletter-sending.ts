@@ -13,6 +13,7 @@ import { writeClient } from '@/sanity/write-client'
 import {
   BrevoError,
   createEmailCampaign,
+  type EmailCampaign,
   type EmailCampaignFields,
   getEmailCampaign,
   isEmailCampaignEditable,
@@ -298,7 +299,7 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
   }
 
   const fields: EmailCampaignFields = {
-    name: `${isTestMode() ? '[TEST] ' : ''}${brandTitle} – ${subject} – ${issueId}`,
+    name: `${isTestMode() ? '[TEST] ' : ''}${brandTitle} – ${subject}${campaignNameSuffix(issueId)}`,
     subject,
     // By id: Brevo then uses the sender's current name and verified address, never a stale copy from Sanity.
     sender: { id: senderId },
@@ -318,6 +319,23 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
   }
 
   return { fields, segment }
+}
+
+/** How every campaign name this server writes ends. An issue id holds no space, so the ending names one issue only. */
+const campaignNameSuffix = (issueId: string) => ` – ${issueId}`
+
+/**
+ * Refuses a campaign this server did not create for this issue. `brevoCampaignId` is an ordinary field any editor
+ * token can write through the Content API, so the id alone must never let an action change, send or unschedule
+ * another campaign of the Brevo account. The name is the proof: the server sets it on create and on every update.
+ */
+function assertOwnCampaign(campaign: EmailCampaign, issueId: string) {
+  if (!campaign.name.endsWith(campaignNameSuffix(issueId))) {
+    throw new NewsletterActionError(
+      409,
+      `The Brevo campaign ${campaign.id} was not created for this issue: its name does not end with the issue id (${issueId}). Nothing was changed; check it in Brevo → Campaigns.`,
+    )
+  }
 }
 
 /**
@@ -371,6 +389,8 @@ async function ensureCampaign(
       await markSent(issueId, campaign.sentDate)
       throw new NewsletterActionError(409, 'Brevo has already sent this issue. Its status is now Sent.')
     }
+
+    assertOwnCampaign(campaign, issueId)
 
     // Cancel suspends a queued campaign before Brevo starts it, so a suspended campaign of a cancelled issue was
     // never sent and may be changed again. A campaign suspended any other way (e.g. paused mid-send in Brevo) may
@@ -620,6 +640,7 @@ async function cancel(
 
   // A campaign already out of the queue (e.g. a cancel whose Sanity write failed) needs no Brevo call.
   if (campaign.status === 'queued') {
+    assertOwnCampaign(campaign, issueId)
     await unscheduleEmailCampaign(campaignId)
   } else if (campaign.status === 'suspended') {
     // Already out of the queue: fine only if nothing went out. Paused mid-send is not a cancel.
