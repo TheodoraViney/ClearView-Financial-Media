@@ -179,22 +179,25 @@ export function FormFieldControl({
 export type FormConsent = { before: string; after: string; linkLabel: string; href: string | null }
 
 /**
- * The required consent box (name `consent`) under a rule, with the Privacy Policy link in its text and its error
- * below. The link opens in a new tab, so the form keeps what was typed. `errorId` must be unique on the page.
+ * The required consent box (name `consent`), with the Privacy Policy link in its text and its error below. No rule
+ * above it (Contact v1.3, Sponsorship v1.4). The link opens in a new tab, so the form keeps what was typed. `errorId`
+ * must be unique on the page; `className` places it in the form (e.g. a negative top margin).
  */
 export function ConsentField({
   consent,
   error,
   errorId,
   motion,
+  className,
 }: {
   consent: FormConsent
   error?: string
   errorId: string
   motion: Motion
+  className?: string
 }) {
   return (
-    <div className="flex flex-col gap-2 border-t border-border pt-6">
+    <div className={cx('flex flex-col gap-2', className)}>
       <Checkbox
         size="sm"
         target="tall"

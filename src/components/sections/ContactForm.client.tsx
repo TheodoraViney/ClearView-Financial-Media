@@ -52,14 +52,12 @@ const PAIR = 'grid min-w-0 gap-6 md:grid-cols-2 md:gap-4'
 const CONSENT_ERROR_ID = 'contact-consent-error'
 
 /**
- * The Contact form (design wb-g-contact v1.2, fields in the Jotform form's order): name pair, job title and company
- * pair, email and phone pair (phone optional, marked beside the label), a message that grows with its text, the
- * consent box under a rule, and Send (full width on mobile). Validates on submit through the shared engine: every
+ * The Contact form (design wb-g-contact v1.3): name pair, email, company and job title pair, phone (optional, marked
+ * beside the label), a message that grows with its text, the consent box, and Send (full width on mobile). Validates on submit through the shared engine: every
  * error at once, focus on the first invalid control, errors re-checked as the visitor fixes them. A valid form is
  * posted to `/api/enquiry` (Send is aria-disabled meanwhile); on success the form is replaced by the success panel (a
  * status message, focused) whose button brings back an empty form with focus on First name. On failure the CMS error
- * shows above Send and what was typed stays. See the comment on the return value for how the panel takes the form's
- * place per breakpoint.
+ * shows above Send and what was typed stays.
  */
 export function ContactFormFields({
   labels,
@@ -161,15 +159,13 @@ export function ContactFormFields({
     ) : null
   }
 
-  // On a valid submit the panel replaces the form. From 1200 the form stays in the layout, invisible and inert, so the
-  // row keeps its height and the image beside it its size; the panel sits on top of it, at the top of the column.
-  // Below 1200 the image comes after the form, so the form is simply taken out (`hidden`) and the panel takes its
-  // place. The form stays mounted either way; "Return to the form" clears it with a native reset.
+  // On a valid submit the panel takes the form's place (the form is `hidden`, not unmounted); "Return to the form"
+  // clears it with a native reset.
   return (
-    <div className="relative">
+    <div>
       <div role="status" aria-live="polite">
         {sent && (
-          <div className="flex flex-col items-start gap-6 rounded-sm bg-white p-6 inset-ring inset-ring-border header:absolute header:inset-x-0 header:top-0">
+          <div className="flex flex-col items-start gap-6 rounded-sm bg-white p-6 inset-ring inset-ring-border">
             <p ref={messageRef} tabIndex={-1} className="text-title-lg leading-6.5 font-medium text-pretty outline-none">
               {successMessage}
             </p>
@@ -188,7 +184,7 @@ export function ContactFormFields({
         onSubmit={handleSubmit}
         onInput={onChange}
         onChange={onChange}
-        className={cx('flex flex-col gap-6', sent && 'hidden header:flex header:invisible')}
+        className={cx('flex flex-col gap-6', sent && 'hidden')}
       >
         <fieldset className={PAIR}>
           {/* Screen-reader only, so it stays in code. */}
@@ -196,14 +192,12 @@ export function ContactFormFields({
           {control('firstName')}
           {control('lastName')}
         </fieldset>
+        {control('email')}
         <div className={PAIR}>
-          {control('jobTitle')}
           {control('company')}
+          {control('jobTitle')}
         </div>
-        <div className={PAIR}>
-          {control('email')}
-          {control('phone')}
-        </div>
+        {control('phone')}
         {control('message')}
 
         <ConsentField consent={consent} error={errors.consent} errorId={CONSENT_ERROR_ID} motion={MOTION} />
