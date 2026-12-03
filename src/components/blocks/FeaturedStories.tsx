@@ -46,13 +46,10 @@ export function FeaturedStories({ block, brand, now }: BlockProps<'featuredStori
     .map((post) => toStory(post, brand))
     .filter((item): item is FeaturedStory => item !== null)
 
-  const linkHref = resolveHref(block.link, brand)
-  const linkLabel = block.link?.label
 
   return (
     <FeaturedStoriesSection
       heading={toHeading(block.heading)}
-      link={linkHref && linkLabel ? { href: linkHref, label: linkLabel } : null}
       items={items}
       now={now}
     />

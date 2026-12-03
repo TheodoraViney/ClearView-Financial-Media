@@ -194,7 +194,6 @@ const TOP_STORIES = /* groq */ `
 // picks dereference to null, which the adapter drops.
 const FEATURED_STORIES = /* groq */ `
   heading[]{ _key, style, children[]{ _key, text } },
-  link{ ${LINK} },
   "posts": posts[]->{ ${POST_CARD} }
 `
 
@@ -203,7 +202,6 @@ const FEATURED_STORIES = /* groq */ `
 // The company slug builds the "Company Profile" link (/companies/{slug}); the logo is optional.
 const SPONSORED_CONTENT = /* groq */ `
   label,
-  link{ ${LINK} },
   profileLabel,
   // The picked post, else the page brand's latest sponsored post; none renders the block empty.
   "post": *[
