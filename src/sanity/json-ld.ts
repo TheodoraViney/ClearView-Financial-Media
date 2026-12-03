@@ -30,6 +30,9 @@ export function absoluteUrl(brand: BrandKey, href: string): string {
 const organizationId = (brand: BrandKey) => `${brandOrigin(brand)}/#organization`
 const websiteId = (brand: BrandKey) => `${brandOrigin(brand)}/#website`
 
+/** The registered company behind ClearView Publishing: the Organization's legalName. */
+const CLEARVIEW_LEGAL_NAME = 'ClearView Financial Media Ltd'
+
 /** Logo height for the PNG rendition: Google asks for at least 112 pixels each way. */
 const LOGO_HEIGHT = 160
 
@@ -66,6 +69,7 @@ export async function brandOrganization(brand: BrandKey, { full = false }: { ful
     '@type': 'Organization',
     '@id': organizationId(brand),
     name: seo.siteName,
+    legalName: brand === 'clearview' ? CLEARVIEW_LEGAL_NAME : null,
     url: brandOrigin(brand),
     logo: logoImage(seo.logo),
     ...(full
