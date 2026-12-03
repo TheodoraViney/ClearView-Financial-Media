@@ -7,7 +7,8 @@ import { brandOrigin, isBrandKey, type BrandKey } from '@/brands'
  *
  * `ARCHIVE_ORIGIN` is the Worker's origin with no trailing slash. The Worker
  * serves `/records/{id}` as JSON (404 when unknown) and `/media/{path}`, which
- * next.config exposes as `/archive-media/{path}`.
+ * next.config exposes as `/archive-media/{path}`. `ARCHIVE_RECORDS_TOKEN` is
+ * sent with record requests when set, see the Worker's README.
  */
 
 /** Legacy ids are positive integers; the Worker applies the same cap. */
@@ -98,7 +99,11 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
     return null
   }
 
-  const response = await fetch(`${archiveOrigin()}/records/${id}`)
+  // The Worker checks the token only once its own secret is set, so either side can be deployed first.
+  const token = process.env.ARCHIVE_RECORDS_TOKEN
+  const response = await fetch(`${archiveOrigin()}/records/${id}`, {
+    headers: token ? { 'X-Archive-Token': token } : undefined,
+  })
 
   if (response.status === 404) {
     return null
