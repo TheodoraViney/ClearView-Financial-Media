@@ -11,7 +11,7 @@
  *             X-Robots-Tag), og:title/description/image/url, twitter:card, a parseable ld+json block, html lang
  *             and a favicon link. Warns on a title over 60 or a description outside 70-160 characters, and on an
  *             og:image that does not load or is not 1200 px wide.
- *   status    unknown paths and slugs answer 404, an archive article under a wrong slug 308s to its canonical path,
+ *   status    unknown paths and slugs answer 404, an archive article under a wrong slug 301s to its canonical path,
  *             the internal /sites prefix is a 404, /search is noindex.
  *   llms      /llms.txt: 200 text/plain or markdown, starts with `# `, links absolute on the brand origin.
  *
@@ -975,7 +975,7 @@ async function checkStatuses(target, picked, r) {
     }
   })
 
-  // An archive article under a wrong slug: one 308 to the canonical path.
+  // An archive article under a wrong slug: one 301 to the canonical path.
   const article = picked.find(({ file }) => file.startsWith('/archive/'))
 
   if (article) {
@@ -985,13 +985,13 @@ async function checkStatuses(target, picked, r) {
     const response = await get(target, path)
     const location = response.headers.location ? new URL(response.headers.location, target.connect).pathname : null
 
-    if (response.status === 308 && location === canonical) {
-      r.pass('status', `${path} 308 to ${canonical}`)
+    if (response.status === 301 && location === canonical) {
+      r.pass('status', `${path} 301 to ${canonical}`)
     } else {
-      r.fail('status', `${path} answered ${describe(response)}, expected 308 to ${canonical}`)
+      r.fail('status', `${path} answered ${describe(response)}, expected 301 to ${canonical}`)
     }
   } else if (isEditorialBrandKey(target.key)) {
-    r.warn('status', 'no archive URL sampled, wrong-slug 308 not checked')
+    r.warn('status', 'no archive URL sampled, wrong-slug 301 not checked')
   }
 
   const search = await get(target, '/search?q=wealth')

@@ -1121,6 +1121,7 @@ export const SITEMAP_QUERY = defineQuery(`
       _updatedAt,
       ${SITEMAP_SEO}
     },
+    "redirectSources": *[_type == "redirect" && $brand in brands].source,
     "cv": {
       "awardCategoryLabels": defined(*[$brand == "clearview" && _id == $awardCategoryPageId && _type == "awardCategoryPage"][0]._id),
       "awardsLabels": defined(*[$brand == "clearview" && _id == $awardsProgrammePageId && _type == "awardsProgrammePage"][0]._id),
@@ -1158,6 +1159,18 @@ export const SITEMAP_QUERY = defineQuery(`
         ${SITEMAP_SEO}
       }
     }
+  }
+`)
+
+// Every redirect editors manage in Sanity, for the proxy (src/sanity/redirect-route.ts), which keys them by brand and
+// source. The destination is resolved per brand with resolveHref; an unpublished document dereferences to null.
+export const REDIRECTS_QUERY = defineQuery(`
+  *[_type == "redirect" && defined(source) && count(brands) > 0]{
+    _id,
+    source,
+    brands,
+    permanent,
+    destination{ ${LINK_TARGET} }
   }
 `)
 

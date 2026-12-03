@@ -201,9 +201,9 @@ const isSharedRecordType = (type: string): type is SharedRecordType =>
  * The detail pages for these types are not built yet. The links point at the
  * final URLs on purpose and 404 until those routes exist.
  *
- * No trailing slash, unlike the WordPress URLs: `trailingSlash` is off in
- * next.config, so Next would answer `/events/{slug}/` with a 308 to the
- * slashless form, and post and page links are built without one too.
+ * No trailing slash, unlike the WordPress URLs: the proxy answers
+ * `/events/{slug}/` with a 301 to the slashless form, and post and page links
+ * are built without one too.
  */
 export function sharedRecordHref(
   type: string | null | undefined,
