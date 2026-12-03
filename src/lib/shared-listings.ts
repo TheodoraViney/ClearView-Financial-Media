@@ -68,7 +68,8 @@ export const STATUS_PARAMS = {
     'winners-announced': 'winnersAnnounced',
   },
   events: { upcoming: 'upcoming', past: 'past' },
-  research: { published: 'published' },
+  // Research has no Status filter (design v1.2): every report is `published`.
+  research: {},
 } as const satisfies Record<SharedListingsTab, Record<string, ListingStatus>>
 
 export type StatusParam = { [T in SharedListingsTab]: keyof (typeof STATUS_PARAMS)[T] }[SharedListingsTab]
@@ -315,7 +316,10 @@ export type ListingFilterView = {
   selected: string | null
 }
 
-/** How a tab's cards show their picture: `wordmark` (awards and event logos), `cover` (report covers). */
+/**
+ * Which card a tab shows: `wordmark` (listing-card: awards and event logos), `cover` (related-research-card: report
+ * covers).
+ */
 export type ListingImageKind = 'wordmark' | 'cover'
 
 /**
@@ -336,6 +340,11 @@ export type ListingRowView = {
    * a report's publish date.
    */
   date: string | null
+  /** A report's publish date as an ISO date, for the date's `<time>`; null on editions and events. */
+  dateTime: string | null
+  /** A report's type label before its date ("Research"); null on editions and events. Empty labels are null. */
+  typeLabel: string | null
+  /** An edition's or event's status tag; null on every report. */
   status: { label: string; variant: ListingStatusVariant; detail: string | null } | null
   /** The card link's accessible name: title, location, date and status, without stega. */
   ariaLabel: string
