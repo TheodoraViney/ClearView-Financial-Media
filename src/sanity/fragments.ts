@@ -212,13 +212,14 @@ const SPONSORED_CONTENT = /* groq */ `
   label,
   link{ ${LINK} },
   profileLabel,
+  // The picked post, else the page brand's latest sponsored post; none renders the block empty.
   "post": *[
     _type == "post"
-    && _id == ^.post._ref
+    && (_id == ^.post._ref || !defined(^.post._ref))
     && defined(slug.current)
     && defined(sponsor)
     && ($brand == "clearview" || $brand in brands)
-  ][0]{
+  ] | order(publishedAt desc)[0]{
     ${POST_CARD},
     "sponsor": sponsor->{
       title,
