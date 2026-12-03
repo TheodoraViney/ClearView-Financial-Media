@@ -89,12 +89,8 @@ export async function turnstileHeaders(): Promise<Record<string, string>> {
   })
 
   // A token is single-use, so the widget goes once it has answered; the next submit runs a new challenge.
-  try {
-    if (widgetId) {
-      turnstile.remove(widgetId)
-    }
-  } catch {
-    // Already gone.
+  if (widgetId) {
+    turnstile.remove(widgetId)
   }
 
   container.remove()
