@@ -11,7 +11,7 @@ export function SponsoredContent({ block, brand }: BlockProps<'sponsoredContent'
   const post = block.post
   const sponsor = post?.sponsor
 
-  // The query drops a post that is unpublished, off this brand or no longer sponsored; nothing renders then.
+  // No picked post and no sponsored post on this brand, or the picked one is unpublished, off this brand or no longer sponsored: nothing renders.
   if (!post || !sponsor?.title) {
     return null
   }
