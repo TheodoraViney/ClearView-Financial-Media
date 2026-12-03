@@ -4,7 +4,7 @@ import { Suspense, type ComponentType, type ReactNode } from 'react'
 import { Container } from '@/components/ui/Container'
 import { cx } from '@/components/ui/cx'
 
-import { CurrentLink } from './CurrentLink.client'
+import { CurrentHrefScope, CurrentLink } from './CurrentLink.client'
 import { HeaderLogo } from './HeaderLogo'
 import { HeaderSubscribe } from './HeaderSubscribe.client'
 import { HeaderStateProvider } from './HeaderState.client'
@@ -55,11 +55,16 @@ function NavItems({
   )
 }
 
-/** The links with the current section marked; until the pathname resolves, the plain links render. */
+/**
+ * The links with the current one marked: the most specific match, so News (`/categories?category=news`) and not
+ * Categories (`/categories`) on the News list. Until the URL resolves, the plain links render.
+ */
 function CurrentNavItems(props: { links: HeaderLink[]; linkClassName: string; className?: string }) {
   return (
     <Suspense fallback={<NavItems {...props} LinkComponent={Link} />}>
-      <NavItems {...props} LinkComponent={CurrentLink} />
+      <CurrentHrefScope hrefs={props.links.map((link) => link.href)}>
+        <NavItems {...props} LinkComponent={CurrentLink} />
+      </CurrentHrefScope>
     </Suspense>
   )
 }
