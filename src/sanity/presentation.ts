@@ -185,10 +185,6 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
                   title: doc?.title ?? 'Untitled',
                   href: `/posts/${doc?.slug}`,
                 },
-                {
-                  title: 'Posts',
-                  href: '/posts',
-                },
               ],
             }
           },
