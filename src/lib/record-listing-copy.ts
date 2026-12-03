@@ -22,6 +22,7 @@ export const RECORD_LISTING_COPY_KEYS = [
   'locationFallbackLabel',
   'dateFallbackLabel',
   'opensLabel',
+  'researchTypeLabel',
   'resultsCountText',
   'resultsRangeText',
   'emptyAwardNoun',

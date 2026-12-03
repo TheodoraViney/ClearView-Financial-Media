@@ -13,17 +13,21 @@ const COVER_HEIGHT = 200
  * with the contained cover, 200 high, `shadow-cover`; below (24 inside, 16 apart) the meta line and the title
  * 16/20.8 500. Hover and keyboard focus: the cover grows to 1.05 with the accent-tinted `shadow-cover-hover` (600ms
  * `ease-smooth`, no zoom with reduced motion) and the title turns accent (180ms). The link is named by the title.
+ * Used by Related research on a report page and the Research tab of the shared listings page (v1.2).
  */
 export function ResearchCard({
   href,
   title,
   meta,
   cover,
+  titleAs: Title = 'span',
 }: {
   href: string | null
   title: string
   meta: ReactNode[]
   cover: MediaImage | null
+  /** `h3` where the cards sit under a heading of their own (the shared listings grid). */
+  titleAs?: 'span' | 'h3'
 }) {
   const titleId = useId()
   const classes = 'group flex h-full min-w-0 flex-col overflow-hidden rounded-sm border border-border bg-white text-foreground'
@@ -44,15 +48,15 @@ export function ResearchCard({
           />
         )}
       </span>
-      <span className="flex flex-1 flex-col gap-4 p-6">
+      <div className="flex flex-1 flex-col gap-4 p-6">
         {meta.length > 0 && <Meta items={meta} className="leading-none" />}
-        <span
+        <Title
           id={titleId}
           className="text-base leading-title font-medium text-pretty wrap-anywhere transition-colors duration-180 ease-out group-hover:text-accent group-focus-visible:text-accent"
         >
           {title}
-        </span>
-      </span>
+        </Title>
+      </div>
     </>
   )
 

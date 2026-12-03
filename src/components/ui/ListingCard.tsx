@@ -3,22 +3,11 @@ import { useId, type ReactNode } from 'react'
 
 import { cx } from './cx'
 import { Media, type MediaImage } from './Media'
-import { Meta } from './Meta'
 
 /** The look of the status tag (listing-card v1.2), see ListingStatusVariant in src/lib/shared-listings.ts. */
 export type ListingCardStatusVariant = 'open' | 'upcoming' | 'neutral' | 'closed'
 
 export type ListingCardStatus = { label: string; variant: ListingCardStatusVariant; detail?: string | null }
-
-/**
- * How the card shows the record's image:
- * - `wordmark` (listing-card v1.2: awards editions and events): a full-bleed 16:9 band on top, the logo contained on
- *   the masthead navy with 24 / 32 padding (a neutral grey band without one), then the title, the location over the
- *   date, and the status tag on its own row under a rule.
- * - `cover` (research reports): a research report cover (portrait), contained and centred on `light` in a 160px band
- *   inside the card's padding, the date and status on one meta line at the foot.
- */
-export type ListingCardImageKind = 'wordmark' | 'cover'
 
 const STATUS_VARIANTS: Record<ListingCardStatusVariant, string> = {
   open: 'bg-white text-accent inset-ring inset-ring-masthead',
@@ -27,14 +16,14 @@ const STATUS_VARIANTS: Record<ListingCardStatusVariant, string> = {
   closed: 'bg-surface-thumb text-grey',
 }
 
-// Contained in the cover band, the image is as wide as its ratio allows at 160px high, at most about a card's width.
-const MAX_COVER_WIDTH = 320
-
 const TITLE_HOVER = 'transition-colors duration-180 ease-out group-hover:text-accent group-focus-visible:text-accent'
 
 /**
- * One record of a shared listing as a bordered card. With href the whole card is the link; without it, plain. Cards
- * in a grid row stretch to the same height. The picture is decorative: the title names the record.
+ * listing-card v1.2 (awards editions and events): one record of a shared listing as a bordered card. A full-bleed 16:9
+ * band on top, the logo contained on the masthead navy with 24 / 32 padding (a neutral grey band without one), then the
+ * title, the location over the date, and the status tag on its own row under a rule. With href the whole card is the
+ * link; without it, plain. Cards in a grid row stretch to the same height. The picture is decorative: the title names
+ * the record. Research reports use ResearchCard (related-research-card).
  */
 export function ListingCard({
   href,
@@ -43,56 +32,18 @@ export function ListingCard({
   location,
   date,
   status,
-  statusLabel,
   image,
-  imageKind,
 }: {
   href: string | null
   title: string
-  /** `wordmark` with href: the link's accessible name (title, location, date, status). Stega-free. */
+  /** With href: the link's accessible name (title, location, date, status). Stega-free. */
   ariaLabel?: string
   location?: string | null
   date?: string | null
   status?: ListingCardStatus | null
-  /** `cover` only: screen-reader prefix of the status tag, e.g. "Status: ". */
-  statusLabel?: string
   image: MediaImage | null
-  imageKind: ListingCardImageKind
 }) {
   const titleId = useId()
-
-  if (imageKind === 'cover') {
-    return (
-      <CardLink href={href} labelledBy={titleId} className="gap-3 bg-white p-4 inset-ring inset-ring-border">
-        {image ? (
-          <div className="h-40 w-full shrink-0 overflow-hidden rounded-sm bg-light">
-            <Media
-              image={{ ...image, alt: '' }}
-              sizes={`${Math.min(Math.ceil((160 * image.width) / image.height), MAX_COVER_WIDTH)}px`}
-              fit="contain-center"
-              placeholder={false}
-              className="size-full"
-            />
-          </div>
-        ) : (
-          <div aria-hidden className="h-40 w-full shrink-0 rounded-sm bg-light" />
-        )}
-        <h3 id={titleId} className={cx('text-base leading-copy font-medium text-pretty wrap-anywhere', href && TITLE_HOVER)}>
-          {title}
-        </h3>
-        {(date || status) && (
-          <Meta
-            items={date ? [date] : []}
-            spacing="relaxed"
-            tag={status && <span className={status.variant === 'open' ? 'text-accent' : undefined}>{status.label}</span>}
-            tagLabel={statusLabel}
-            tagPosition="end"
-            className="mt-auto leading-none"
-          />
-        )}
-      </CardLink>
-    )
-  }
 
   return (
     <CardLink

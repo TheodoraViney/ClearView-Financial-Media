@@ -40,7 +40,7 @@ const ORDER: readonly ControlName[] = [...ENQUIRY_FORM_FIELDS.map((field) => fie
 
 /**
  * The enquiry form: two columns from 1200 (job title and message span both), one below; 24 × 32 gaps, then the
- * consent box under a rule as on the Contact form, 32 above the submit, which is full width on mobile. Validates in
+ * consent box 24 under the fields, 32 above the submit, which is full width on mobile. Validates in
  * the browser as the subscribe pop-up (`useFieldValidation`): every error at once, focus on the first invalid control,
  * each error clears once its control is valid again. Messages come from the CMS: one for an empty required field, one
  * for an invalid email, one for the consent box. A valid form is posted to `/api/enquiry` (the submit is
@@ -160,7 +160,14 @@ export function EnquiryFormFields({
           ))}
         </div>
 
-        <ConsentField consent={consent} error={errors.consent} errorId={consentErrorId} motion={MOTION} />
+        {/* 24 under the fields, as the design's -8 under the form's 32 gap. */}
+        <ConsentField
+          consent={consent}
+          error={errors.consent}
+          errorId={consentErrorId}
+          motion={MOTION}
+          className="-mt-2"
+        />
 
         <HoneypotField />
 
