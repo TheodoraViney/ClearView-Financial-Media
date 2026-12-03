@@ -238,9 +238,9 @@ export const MOST_READ_GROUP_LATEST_QUERY = defineQuery(`
 `)
 
 // The Categories page (`$id` from categoriesPageDocumentId), built from blocks, and its filter options. Topics and
-// regions are the ones with at least one post on this brand, alphabetical; categories are all of them, as links to the
-// list come from articles and Related topics. The page resolves URL slugs against these lists, so the list query takes
-// ids only.
+// regions are the ones with at least one post on this brand, alphabetical, each with the categories of those posts so a
+// category view lists only the options it has posts for; categories are all of them, as links to the list come from
+// articles and Related topics. The page resolves URL slugs against these lists, so the list query takes ids only.
 export const CATEGORIES_PAGE_QUERY = defineQuery(`
   {
     "page": *[_type == "page" && _id == $id && brand == $brand][0]{
@@ -258,12 +258,30 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         && defined(slug.current)
         && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
       ]) > 0
-    ] | order(title asc){ _id, title, "slug": slug.current, description },
+    ] | order(title asc){
+      _id,
+      title,
+      "slug": slug.current,
+      description,
+      "categoryIds": array::unique(*[
+        _type == "post"
+        && $brand in brands
+        && defined(slug.current)
+        && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
+      ].category._ref)
+    },
     "regions": *[
       _type == "region"
       && defined(slug.current)
       && count(*[_type == "post" && $brand in brands && defined(slug.current) && region._ref == ^._id]) > 0
-    ] | order(title asc){ _id, title, "slug": slug.current },
+    ] | order(title asc){
+      _id,
+      title,
+      "slug": slug.current,
+      "categoryIds": array::unique(*[
+        _type == "post" && $brand in brands && defined(slug.current) && region._ref == ^._id
+      ].category._ref)
+    },
     "categories": *[_type == "category" && defined(slug.current)] | order(title asc){
       _id,
       title,
