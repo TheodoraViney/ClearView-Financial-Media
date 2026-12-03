@@ -109,17 +109,6 @@ export const PAGE_SLUGS_QUERY = defineQuery(`
   }
 `)
 
-export const POSTS_QUERY = defineQuery(`
-  *[_type == "post" && $brand in brands] | order(publishedAt desc){
-    _id,
-    title,
-    "slug": slug.current,
-    publishedAt,
-    excerpt,
-    image
-  }
-`)
-
 // The article page.
 // The body is two Portable Text fields, the text before and after the article banner (ARTICLE_BODY).
 // Recommended: the editor's picks on this brand (`picks`, reordered by `recommendedIds` in the adapter), then the latest
