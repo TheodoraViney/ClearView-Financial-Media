@@ -1,4 +1,5 @@
 import { HONEYPOT_FIELD } from './honeypot'
+import { turnstileHeaders } from './turnstile'
 
 /**
  * The fields of the site's own forms, one named set per form, each in display order. A set is fixed in code (it is
@@ -88,7 +89,7 @@ export async function sendEnquiry(form: FormFieldSetName, data: FormData): Promi
   try {
     const response = await fetch(ENQUIRY_ENDPOINT, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(await turnstileHeaders()) },
       body: JSON.stringify(request),
     })
     const answer = (await response.json().catch(() => null)) as EnquiryResponse | null

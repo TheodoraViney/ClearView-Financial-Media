@@ -20,6 +20,7 @@ import {
   type SubscribeRequest,
   type SubscribeResponse,
 } from '@/lib/subscribe'
+import { turnstileHeaders } from '@/lib/turnstile'
 
 import type { SubscribeInterestOption, SubscribeModalData, SubscribePrefill } from './types'
 
@@ -145,7 +146,7 @@ export function SubscribeModal({
     try {
       const response = await fetch(SUBSCRIBE_ENDPOINT, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...(await turnstileHeaders()) },
         body: JSON.stringify(request),
       })
 
