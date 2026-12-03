@@ -27,7 +27,7 @@
  * 2. Link schemes must be allowlisted. `richText` enforces
  *    `Rule.uri({scheme: ['http','https','mailto','tel']})`, so any other scheme
  *    fails validation the moment the loader writes it, and a `javascript:` href
- *    stored in CMS prose is the stored XSS described in README section 10. Any
+ *    stored in CMS prose would be stored XSS. Any
  *    href outside the allowlist loses its annotation and keeps its text, and
  *    every one is counted and listed in the report. Today's corpus has no
  *    `javascript:` href (455 https, 275 mailto, 68 http, 1 scheme-less), but

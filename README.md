@@ -2,7 +2,7 @@
 
 Consolidation of four WealthBriefing Group websites onto one Next.js and Sanity platform.
 Client is ClearView Financial Media Ltd, London.
-Delivery by FocusReactive under a fixed-price contract.
+Delivery by FocusReactive.
 
 This file is the project context.
 It is the source of truth for agents and for new engineers.
@@ -21,11 +21,9 @@ Four publications move to one codebase and one deployment.
 
 Each publication keeps its own apex domain.
 This protects the SEO authority of each brand.
-The client reopened this decision in writing and won it.
 Do not propose consolidation to a single domain.
 
-The client makes money from awards programmes and conferences.
-Editorial traffic ranks below sponsorship revenue in their priorities.
+Awards programmes and conferences come first for the group.
 This is why 242 event records get a scripted migration and 100,141 articles get frozen as static files.
 
 ## 2. Stack
@@ -139,7 +137,7 @@ Drafts count. All datasets count.
 At the measured rate of about 3,100 articles per year that is roughly eight years.
 
 Auto-retiring old articles into the static archive would hold the count flat.
-It is in neither the contract Schedule nor the estimate.
+It is not in scope.
 
 ### The archive is a second origin
 
@@ -156,9 +154,6 @@ The id comes first. The slug is cosmetic.
 The worst address is reused 105 times.
 The collisions are distinct articles, not revisions.
 A year prefix cannot separate a daily column.
-
-This prefix has never been named to the client.
-Surface it in Discovery before the redirect baseline is frozen.
 
 ### Cache keys must include the host
 
@@ -190,10 +185,7 @@ Debounce is a build requirement at about 2.5 requests per search.
 
 Google Ad Manager creative loads from origins nobody can enumerate in advance.
 A strict policy either degrades to `unsafe-inline` or blocks ad revenue.
-This is a contractual exclusion, sold as purchasable extra scope.
-
-The client brief lists CSP in its fixed stack.
-An engineer applying FocusReactive defaults will try to build one.
+This is a contractual exclusion.
 
 HSTS ships.
 Do not set the preload flag at launch.
@@ -235,7 +227,7 @@ Re-measure sustained throughput in week one before planning the export or the cu
 
 Their `robots.txt` asks crawl-delay 60 on wealthbriefing.com and 30 on the others.
 Honoured literally that is 78 days.
-The ask to the client is an agreed rate and an off-peak window, not just a waiver.
+What is needed is an agreed rate and an off-peak window, not just a waiver.
 
 ### Redirect verification can pass and still be wrong
 
@@ -249,10 +241,6 @@ Correctness is defined by the generated map itself.
 
 A systematic identifier-resolution error passes the launch gate.
 It surfaces only under real traffic, after browsers cached a permanent redirect.
-
-Mitigation: cut over on 302, then flip to 301 once destinations are confirmed under live traffic.
-Put this in the cutover runbook.
-This is an internal decision and is deliberately absent from client documents.
 
 ### Reused slugs reverse legacy behaviour
 
@@ -328,8 +316,7 @@ Resources are: they use the block editor, so their content, publish date and fea
 Dates, venues, judges, speakers and sponsors are structured fields.
 Categories, winners, finalists and previous winners are not: they are `wysiwyg` blobs,
 4 of the 18 `wysiwyg` fields on the event. The Schedule commits AwardCategory and
-AwardWinner as typed records, so that part is prose parsing after all and is not in the
-estimate. Settle it before writing schema.
+AwardWinner as typed records, so that part is prose parsing after all. Settle it before writing schema.
 
 Brand is not a field. It is carried by the `awards_event_programme` taxonomy, whose terms
 name the publication, for example "WealthBriefingAsia Greater China Awards". The taxonomy
@@ -396,34 +383,12 @@ Hosting behind Cloudflare, full analytics and tracking, 20 more unique blocks fo
 - Independent penetration testing and any certification.
 - Archive referenceability. Editors cannot reference an archived article from any CMS page.
 - A post-launch warranty period.
-- On-call rota, 24/7 SRE, enterprise observability. The client refused these in writing.
+- On-call rota, 24/7 SRE, enterprise observability.
 - Scheduled unpublish and coordinated multi-document publishing. Sanity deprecated Scheduled Publishing in October 2025. Unpublish now lives in Content Releases, an Enterprise add-on. Cover this in editor training.
 - Bulk re-export after launch.
 - Exhaustive cache-key analysis, DDoS and load testing.
 
-## 6. Commercials and timeline
-
-Fixed price. Budget is £36,465.
-43 engineer-days, 14.6 tech-lead days, plus design.
-Start 2026-09-01. End 2026-11-30. Delivery 2026-12-02 to 2026-12-08.
-
-Design phase slipped from 2026-09-01 to 2026-09-14.
-The timeline needs revisiting. Current RAG status is At Risk.
-
-The quoted price is the Claude-assisted variant.
-The saving is about 28-30% blended and concentrated in design and repeated UI blocks.
-Bespoke logic, migration, integrations and QA are not discounted.
-
-There is no warranty period.
-Anything failing the seven Section 15 launch sign-off conditions is corrected free with no time limit.
-Everything else runs under the Section 17 retainer at 15 hours or £1,000 per month.
-Get the sign-off list green before the final milestone.
-
-Change control requires a written quote including schedule impact before work starts.
-It grants schedule relief for approved changes.
-Use it.
-
-## 7. Success criteria
+## 6. Success criteria
 
 | Goal | Metric | Target |
 | --- | --- | --- |
@@ -437,104 +402,3 @@ Use it.
 The client wants commercial conversion reporting, not pageviews.
 The dashboard answers how many award enquiries, event registrations, sponsorship leads and signups happened, by brand.
 Publication is a GA4 custom dimension.
-
-## 8. People
-
-### Client
-
-- Stephen Harris. CEO and signatory. Engaged, asks good questions, not technical. Pitch mechanism, not stack names.
-- Theodora Viney. Head of Marketing and Content. Day-to-day contact and sole approval contact. She finds the inconsistency in your document.
-- Paul Das. CTO at Profundcom. Owns the legacy database and is leaving. Ian at waterskier-software.com administers it.
-
-The client has about 20 people and no in-house dev team.
-Anything that needs a deploy to change reads as a defect to them.
-
-### FocusReactive
-
-- Darya Matsviaichuk. Project Manager. Main day-to-day contact.
-- Maksim Hodasevich. Tech Lead. Technical decisions and architecture.
-- Roman Milosh. Engineer. Implementation.
-- Robert Garmaza. Designer.
-
-## 9. Open questions
-
-These block work. Each has a named owner or a settling action.
-
-- Which of the three titles published each archived article. One legacy database column. No fallback. Gates the content model for 100,141+ records.
-- Which of two conflicting publication-date fields is authoritative. They disagree on 19% of sampled articles. Drives collision rules, archive ordering and the search date facet. Only correctable by a full re-export, which is out of scope.
-- Corpus size. Measured floor 100,141. Identifier ceiling about 208,469. Client says "nearer 200,000". Do not quote a hard figure.
-- Whether the CMS article type carries one publication or many. The contract commits a single-value field. The archive export record and the Algolia record provably need multi-value. Settle both before writing schema.
-- Written client permission to copy the archive, plus an agreed rate and off-peak window.
-- Component library. Base UI is at 1.0.0-rc.0. Radix is MIT and stable. A release candidate under a capped fixed price with IP transfer is a commercial call.
-- The starter template. The brief requires naming one. No document names it.
-- Search implementation approach. Algolia is named in the client brief but not formally confirmed.
-- Editorial section paths per domain, such as /news/ and /features/. Permanent once indexed. Confirm at end of Discovery.
-- Alias domains beyond fwreport.com. Must land before the baseline is frozen.
-- Ad placement requirements. Due before the design phase.
-- Newsletter cadence, daily or weekly. The digest recency rules depend on it.
-- Where the 4-hour reaction SLA lives. Committed verbally the day before signature. Confirm Section 17 carries it.
-
-## 10. Known defects in the demo code
-
-Nothing in the demo is production code.
-Three real security bugs are live in it today, and the client has Studio access.
-
-1. `linkResolver()` returns a CMS-authored href with no scheme allowlist. This is stored `javascript:` XSS.
-2. The middleware matcher excludes `/api` and dotted paths, while the layout trusts an inbound `x-publication` header.
-3. `?brand=` lets any visitor switch brand chrome on any domain.
-
-Fix all three before copying any of that code forward.
-
-The demo has 14 blocks against 16 contracted templates.
-Its dependency tree is not the delivered one.
-The licence answer given to the client scanned 782 demo packages containing zero Algolia, zero Brevo and zero CookieYes.
-
-## 11. Stale documents to distrust
-
-- Anything dated before 2026-08-06 describes the superseded path-prefix architecture.
-- Any document saying the WordPress source is only ACF, or only Pods. Events are ACF; Companies and People are Pods. See section 4.
-- **The Technical Proposal is stale and still published in public.** Last edited 2026-07-16. It predates the two decisions that reshaped the project. It is live at a `notion.site` address, so the client can read it at any time. It has already generated one client question. Details below.
-- A Notion transcript has Eugene saying "that's why we pick OpenNext". He did not. It is a mishearing of Next.js. The contract commits to Vercel Pro.
-- Deliverables section 5 says site search is empty at launch. Section 7 is correct: search covers the archive.
-
-### The Technical Proposal, point by point
-
-Source: https://deadpan-coach-3de.notion.site/WealthBriefing-Technical-Proposal-38b9e5177cdd8138a0f4c9312261e69d
-
-| Proposal says | Reality |
-| --- | --- |
-| "four sites onto a single platform under one domain" | Four apex domains. Overturned by the client on 2026-08-06. |
-| "brand sections" and "a group entry point" that routes visitors in | Hostname routing. Each brand is its own site. |
-| Recommends Payload with the Ideal CMS layer | Signed on Sanity Growth. |
-| Yoast SEO guidance in the editor | Excluded. No SEO tools in the CMS. |
-| A GA4 dashboard inside the CMS | Excluded. No analytics tools in the CMS. |
-| A/B testing any page from the CMS | Excluded. |
-| Save a filled-in block as a reusable preset | Excluded. |
-| Schedule publishing and unpublishing | Scheduled unpublish is excluded. Sanity deprecated Scheduled Publishing in October 2025. Unpublish moved to Content Releases, an Enterprise add-on. |
-| Comment on any field and tag a colleague | Not in the Sanity scope. |
-| "we suggest semantic search" over Algolia | Algolia Grow is the contracted platform. Sanity embeddings can never cover the archive, because they index Sanity documents only. |
-| "Pages pre-rendered and served from the edge" | Currently false in the demo. Hostname multiplexing forces every response dynamic. The caching design is an open decision. |
-| Payload gives the team its own Postgres in a region of its choice | Argument lost. Sanity datasets are vendor-hosted. EU residency is handled by pinning Vercel, R2 and Algolia instead, and it is deliberately not a contractual representation. |
-| Maintenance is "roughly 8 hours a month" | The Section 17 retainer is 15 hours or GBP 1,000 per month. |
-| Every legacy URL takes "a single permanent (301) redirect" | True as the client-facing commitment. Internally the cutover runs 302 first, then flips to 301 once destinations are confirmed. |
-
-Two items in the proposal are still correct and worth keeping.
-The archive stays static and never enters the CMS.
-The entity layer for Organisations and People is a future possibility and stays unpriced.
-
-## 12. Sources
-
-The authoritative documents live in Notion.
-
-| Document | Link |
-| --- | --- |
-| Project page | https://app.notion.com/p/3c89e5177cdd80dba837df93c9f374fa |
-| Build notes, technical deep dive | https://app.notion.com/p/3c89e5177cdd8119b9bad7b48115d5ab |
-| Deliverables, fixed price | https://app.notion.com/p/3ac9e5177cdd8164ba4ee1d3e522993f |
-| Sales record | https://app.notion.com/p/3989e5177cdd812a98d6d4b3debdcb99 |
-| Technical Proposal (STALE, public) | https://deadpan-coach-3de.notion.site/WealthBriefing-Technical-Proposal-38b9e5177cdd8138a0f4c9312261e69d |
-| Trello board | https://trello.com/b/42kPhcKW/wealthbriefing |
-
-Slack: `#fr-p-wealth-briefing` internal, `#ext-fr-wealth-briefing` external.
-
-Legacy sites: wealthbriefing.com, wealthbriefingasia.com, familywealthreport.com, clearviewpublishing.com.

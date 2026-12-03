@@ -191,10 +191,6 @@ Worker behaviour:
 - On a hit, sets `Cache-Control: public, max-age=31536000, immutable`. The archive is static and never changes once written, so this header is safe.
 - Uses the request path as the key, independent of the Host header. This means all four domains serve the exact same archive copy from one bucket. There is no per-brand duplication of archive content.
 
-The `/archive/` path prefix has not yet been named to the client.
-README §3 flags this: surface it in Discovery before the redirect baseline is frozen.
-Do not treat `/archive/` as final until the client has confirmed it.
-
 The Worker code will live in `infra/archive-worker/` as a pnpm workspace package.
 This is added later, when the Worker is actually built.
 This does not require converting the Next app into a monorepo.
