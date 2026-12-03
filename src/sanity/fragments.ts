@@ -335,6 +335,7 @@ const RECORD_LISTING = /* groq */ `
   locationFallbackLabel,
   dateFallbackLabel,
   opensLabel,
+  researchTypeLabel,
   resultsCountText,
   resultsRangeText,
   emptyAwardNoun,
