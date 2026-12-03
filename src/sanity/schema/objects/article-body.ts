@@ -17,7 +17,6 @@ export const articleBody = defineType({
     richTextVideoFile,
     richTextEmbed,
     defineArrayMember({ type: 'pullQuote' }),
-    defineArrayMember({ type: 'factBox' }),
     defineArrayMember({ type: 'infographic' }),
   ],
 })

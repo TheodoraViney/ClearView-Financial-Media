@@ -13,6 +13,7 @@ import {
   countWords,
   readingMinutes,
   type ArticleCardView,
+  type ArticleKeyTakeawaysView,
   type ArticleLink,
   type ArticleShareLinkView,
   type ArticleView,
@@ -92,7 +93,7 @@ function mostReadCards(currentId: string | null, mostRead: MostRead, fill: Stega
 // Draft mode embeds invisible stega characters in every string; they would count as words.
 const words = (text: string | null | undefined) => countWords(stegaClean(text))
 
-/** Words of the body's text: paragraphs and headings, quotes, fact boxes and infographic titles and descriptions. */
+/** Words of the body's text: paragraphs and headings, quotes and infographic titles and descriptions. */
 function bodyWords(body: Body | null): number {
   return (body ?? []).reduce((total, member) => {
     switch (member._type) {
@@ -100,8 +101,6 @@ function bodyWords(body: Body | null): number {
         return total + words((member.children ?? []).map((child) => child.text ?? '').join(''))
       case 'pullQuote':
         return total + words(member.quote)
-      case 'factBox':
-        return total + (member.facts ?? []).reduce((sum, fact) => sum + words(fact.label) + words(fact.value), 0)
       case 'infographic':
         return total + words(member.title) + words(member.description)
       default:
@@ -146,6 +145,15 @@ function toShareLinks(copy: PageCopy, url: string, title: string): ArticleShareL
   })
 }
 
+/** Key takeaways with their complete facts, or null when none is complete: the box then does not render. */
+function toKeyTakeaways(value: Post['keyTakeaways']): ArticleKeyTakeawaysView | null {
+  const facts = (value?.facts ?? []).flatMap((fact) =>
+    fact.label && fact.value ? [{ key: fact._key, label: fact.label, value: fact.value }] : [],
+  )
+
+  return value && facts.length > 0 ? { title: value.title, facts, source: value.source } : null
+}
+
 /**
  * A Sanity post as the article page's props. `body` is the rendered Portable Text with the article banner; `ads` are
  * the brand's units for other pages, of which the page shows Top and Side.
@@ -180,6 +188,7 @@ export function fromPost({
   return {
     title: post.title ?? '',
     standfirst: post.excerpt,
+    keyTakeaways: toKeyTakeaways(post.keyTakeaways),
     publishedAt: stegaClean(post.publishedAt) ?? null,
     category: toLink(post.category, 'category'),
     topic: toLink(post.primaryTopic, 'topic'),

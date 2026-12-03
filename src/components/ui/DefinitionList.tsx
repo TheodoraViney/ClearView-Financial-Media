@@ -19,6 +19,15 @@ const VARIANTS = {
     label: 'text-caption text-grey',
     value: 'text-base leading-copy',
   },
+  // Key takeaways (article-fact-box label-size body, label-width 220): as `default` with a 16/22.4 grey label and a
+  // 220px label column from md.
+  takeaways: {
+    cols: 'grid-cols-1',
+    list: undefined,
+    row: cx(DIVIDED, 'gap-1 py-3 last:pb-0 md:grid-cols-takeaways md:gap-6'),
+    label: 'text-base leading-copy text-grey',
+    value: 'text-base leading-copy',
+  },
   // Award category details: 16/20.8 500 dark label, 16/22.4 grey copy up to 640px, a 4 / 8 split with a 32px gap
   // from md, 24px rows (shared-shell award-category-detail).
   detail: {

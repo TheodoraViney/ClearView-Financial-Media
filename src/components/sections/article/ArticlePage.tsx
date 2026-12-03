@@ -6,6 +6,7 @@ import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { Avatar } from '@/components/ui/Avatar'
 import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import { cx } from '@/components/ui/cx'
+import { FactBox } from '@/components/ui/FactBox'
 import { Figure } from '@/components/ui/Figure'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
@@ -100,7 +101,16 @@ export function ArticlePage({ article }: { article: ArticleView }) {
               <h1 className="text-heading-lg font-medium text-balance">{article.title}</h1>
             </div>
             {article.standfirst && <p className="max-w-182 text-base leading-copy text-pretty text-grey">{article.standfirst}</p>}
-            <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-border pt-6">
+            {article.keyTakeaways && (
+              <FactBox
+                title={article.keyTakeaways.title}
+                facts={article.keyTakeaways.facts}
+                source={article.keyTakeaways.source}
+                labels="body"
+                titleAs="h2"
+              />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pt-4">
               {author || time ? (
                 <div className="flex min-w-0 items-center gap-3">
                   {author && <Avatar name={author.name} image={author.photo} />}

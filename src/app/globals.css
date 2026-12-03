@@ -503,6 +503,11 @@ main [data-section-anchor] {
   grid-template-columns: 8.75rem minmax(0, 1fr);
 }
 
+/* DefinitionList `takeaways` (article Key takeaways) from md: 220px label column */
+@utility grid-cols-takeaways {
+  grid-template-columns: 13.75rem minmax(0, 1fr);
+}
+
 /* Company Engagement filter row from the header breakpoint: the search, two 200px dropdowns, Clear filters. */
 @utility grid-cols-company-filters {
   grid-template-columns: minmax(12.5rem, 1fr) repeat(2, 12.5rem) auto;
@@ -754,7 +759,7 @@ body {
 
 /*
  * Article body spacing (Portable Text): 20px between paragraphs, 48px before a heading (h2–h4, or a stored h2–h4 that
- * RichText `under` renders lower: `data-flow='heading'`) and around the blocks the editor inserts (pull quote, fact box,
+ * RichText `under` renders lower: `data-flow='heading'`) and around the blocks the editor inserts (pull quote,
  * infographic, banner), as the article design. Zero specificity for the default gap so the block rule wins.
  */
 .article-flow > :where(* + *) {

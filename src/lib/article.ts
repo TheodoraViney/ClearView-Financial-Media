@@ -36,9 +36,18 @@ export type ArticleAuthorView = {
   photo: MediaImage | null
 }
 
+/** Key takeaways under the standfirst: only facts with a label and a value. */
+export type ArticleKeyTakeawaysView = {
+  title: string | null
+  facts: { key: string; label: string; value: string }[]
+  source: string | null
+}
+
 export type ArticleView = {
   title: string
   standfirst: string | null
+  /** Posts only; null when the post has no complete fact. */
+  keyTakeaways?: ArticleKeyTakeawaysView | null
   /** ISO date-time of publication. */
   publishedAt: string | null
   category: ArticleLink | null
