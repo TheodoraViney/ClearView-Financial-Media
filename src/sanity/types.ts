@@ -71,6 +71,27 @@ export type ResourceReference = {
   [internalGroqTypeReferenceTo]?: "resource";
 };
 
+export type CategoryReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "category";
+};
+
+export type TopicReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "topic";
+};
+
+export type RegionReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "region";
+};
+
 export type SponsoredContentLink = {
   kind?: "internal" | "external" | "hub";
   internal?:
@@ -78,7 +99,10 @@ export type SponsoredContentLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -91,7 +115,10 @@ export type PostCardsLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -104,7 +131,10 @@ export type PostBriefsLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -117,7 +147,10 @@ export type Button = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -130,7 +163,10 @@ export type HighlightsButton = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -151,7 +187,10 @@ export type FeaturedStoriesLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -164,7 +203,10 @@ export type TopPicksLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -177,7 +219,10 @@ export type ExploreCardButton = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -190,7 +235,10 @@ export type Cta = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -203,7 +251,10 @@ export type ImageHeroButton = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -216,7 +267,10 @@ export type PrivacyLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
 };
@@ -228,7 +282,10 @@ export type ContactFormPrivacyLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
 };
@@ -240,7 +297,10 @@ export type ContactPanelPrivacyLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
 };
@@ -284,7 +344,10 @@ export type PromoLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
 };
@@ -296,7 +359,10 @@ export type OpportunityCardLink = {
     | PostReference
     | ConferenceEventReference
     | AwardsProgrammeReference
-    | ResourceReference;
+    | ResourceReference
+    | CategoryReference
+    | TopicReference
+    | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
   label?: string;
@@ -919,20 +985,6 @@ export type ImageHero = {
 export type MostReadSidebar = {
   _type: "mostReadSidebar";
   adminLabel?: string;
-};
-
-export type CategoryReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "category";
-};
-
-export type TopicReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "topic";
 };
 
 export type RelatedTopics = {
@@ -1924,7 +1976,10 @@ export type SubscribeModal = {
       | PostReference
       | ConferenceEventReference
       | AwardsProgrammeReference
-      | ResourceReference;
+      | ResourceReference
+      | CategoryReference
+      | TopicReference
+      | RegionReference;
     external?: string;
     hub?: "awards" | "events" | "research";
   };
@@ -1993,7 +2048,10 @@ export type PartnerProfilePage = {
       | PostReference
       | ConferenceEventReference
       | AwardsProgrammeReference
-      | ResourceReference;
+      | ResourceReference
+      | CategoryReference
+      | TopicReference
+      | RegionReference;
     external?: string;
     hub?: "awards" | "events" | "research";
   };
@@ -2016,7 +2074,10 @@ export type PartnerProfilePage = {
       | PostReference
       | ConferenceEventReference
       | AwardsProgrammeReference
-      | ResourceReference;
+      | ResourceReference
+      | CategoryReference
+      | TopicReference
+      | RegionReference;
     external?: string;
     hub?: "awards" | "events" | "research";
   };
@@ -2133,7 +2194,10 @@ export type AwardsProgrammePage = {
       | PostReference
       | ConferenceEventReference
       | AwardsProgrammeReference
-      | ResourceReference;
+      | ResourceReference
+      | CategoryReference
+      | TopicReference
+      | RegionReference;
     external?: string;
     hub?: "awards" | "events" | "research";
     label?: string;
@@ -2177,7 +2241,10 @@ export type AwardsProgrammePage = {
       | PostReference
       | ConferenceEventReference
       | AwardsProgrammeReference
-      | ResourceReference;
+      | ResourceReference
+      | CategoryReference
+      | TopicReference
+      | RegionReference;
     external?: string;
     hub?: "awards" | "events" | "research";
     label?: string;
@@ -2366,7 +2433,10 @@ export type PublicationHeader = {
       | PostReference
       | ConferenceEventReference
       | AwardsProgrammeReference
-      | ResourceReference;
+      | ResourceReference
+      | CategoryReference
+      | TopicReference
+      | RegionReference;
     external?: string;
     hub?: "awards" | "events" | "research";
     label?: string;
@@ -2692,13 +2762,6 @@ export type Page = {
   seo?: Seo;
 };
 
-export type RegionReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "region";
-};
-
 export type AuthorReference = {
   _ref: string;
   _type: "reference";
@@ -2800,7 +2863,10 @@ export type Company = {
         | PostReference
         | ConferenceEventReference
         | AwardsProgrammeReference
-        | ResourceReference;
+        | ResourceReference
+        | CategoryReference
+        | TopicReference
+        | RegionReference;
       external?: string;
       hub?: "awards" | "events" | "research";
     };
@@ -2817,7 +2883,10 @@ export type Company = {
         | PostReference
         | ConferenceEventReference
         | AwardsProgrammeReference
-        | ResourceReference;
+        | ResourceReference
+        | CategoryReference
+        | TopicReference
+        | RegionReference;
       external?: string;
       hub?: "awards" | "events" | "research";
     };
@@ -3124,7 +3193,10 @@ export type AwardsProgramme = {
       | PostReference
       | ConferenceEventReference
       | AwardsProgrammeReference
-      | ResourceReference;
+      | ResourceReference
+      | CategoryReference
+      | TopicReference
+      | RegionReference;
     external?: string;
     hub?: "awards" | "events" | "research";
     label?: string;
@@ -4173,6 +4245,9 @@ export type AllSanitySchemaTypes =
   | ConferenceEventReference
   | AwardsProgrammeReference
   | ResourceReference
+  | CategoryReference
+  | TopicReference
+  | RegionReference
   | SponsoredContentLink
   | PostCardsLink
   | PostBriefsLink
@@ -4209,8 +4284,6 @@ export type AllSanitySchemaTypes =
   | NumberedList
   | ImageHero
   | MostReadSidebar
-  | CategoryReference
-  | TopicReference
   | RelatedTopics
   | ArticleListing
   | RecordListing
@@ -4282,7 +4355,6 @@ export type AllSanitySchemaTypes =
   | PublicationHeader
   | ClearviewHeader
   | Page
-  | RegionReference
   | AuthorReference
   | Post
   | Company
@@ -4416,6 +4488,12 @@ export type SHELL_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -4439,7 +4517,19 @@ export type SHELL_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -4638,6 +4728,12 @@ export type SHELL_QUERY_RESULT = {
             brands: null;
           }
         | {
+            _type: "category";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
             _type: "conferenceEvent";
             slug: string | null;
             brand: null;
@@ -4661,7 +4757,19 @@ export type SHELL_QUERY_RESULT = {
             brands: Array<string> | null;
           }
         | {
+            _type: "region";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
             _type: "resource";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
+            _type: "topic";
             slug: string | null;
             brand: null;
             brands: null;
@@ -4856,6 +4964,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -4879,7 +4993,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -4934,6 +5060,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -4957,7 +5089,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -5054,6 +5198,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -5077,7 +5227,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -5129,6 +5291,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -5152,7 +5320,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -6312,6 +6492,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -6335,7 +6521,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -7467,6 +7665,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -7490,7 +7694,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -7529,6 +7745,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -7552,7 +7774,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -7590,6 +7824,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -7613,7 +7853,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -7793,6 +8045,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -7816,7 +8074,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -7876,6 +8146,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -7899,7 +8175,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -7984,6 +8272,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -8007,7 +8301,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -8296,6 +8602,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -8319,7 +8631,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -8405,6 +8729,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -8428,7 +8758,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -8593,6 +8935,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -8616,7 +8964,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -8757,6 +9117,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -8780,7 +9146,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -9950,6 +10328,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -9973,7 +10357,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -10012,6 +10408,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -10035,7 +10437,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -10067,6 +10481,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -10090,7 +10510,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -10182,6 +10614,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -10205,7 +10643,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -10237,6 +10687,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -10260,7 +10716,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -10412,6 +10880,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -10435,7 +10909,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -10645,6 +11131,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -10668,7 +11160,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -10723,6 +11227,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -10746,7 +11256,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -10843,6 +11365,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -10866,7 +11394,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -10918,6 +11458,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -10941,7 +11487,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -12101,6 +12659,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -12124,7 +12688,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -13256,6 +13832,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -13279,7 +13861,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -13318,6 +13912,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -13341,7 +13941,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -13379,6 +13991,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -13402,7 +14020,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -13582,6 +14212,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -13605,7 +14241,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -13665,6 +14313,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -13688,7 +14342,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -13773,6 +14439,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -13796,7 +14468,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -14085,6 +14769,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -14108,7 +14798,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -14194,6 +14896,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -14217,7 +14925,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -14382,6 +15102,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -14405,7 +15131,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -14546,6 +15284,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -14569,7 +15313,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -15739,6 +16495,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -15762,7 +16524,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -15801,6 +16575,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -15824,7 +16604,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -15856,6 +16648,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -15879,7 +16677,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -15971,6 +16781,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -15994,7 +16810,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -16026,6 +16854,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -16049,7 +16883,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -16201,6 +17047,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -16224,7 +17076,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -16434,6 +17298,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -16457,7 +17327,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -16512,6 +17394,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -16535,7 +17423,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -16632,6 +17532,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -16655,7 +17561,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -16707,6 +17625,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -16730,7 +17654,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -17890,6 +18826,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -17913,7 +18855,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -19045,6 +19999,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -19068,7 +20028,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -19107,6 +20079,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -19130,7 +20108,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -19168,6 +20158,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -19191,7 +20187,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -19371,6 +20379,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -19394,7 +20408,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -19454,6 +20480,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -19477,7 +20509,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -19562,6 +20606,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -19585,7 +20635,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -19874,6 +20936,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -19897,7 +20965,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -19983,6 +21063,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -20006,7 +21092,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -20171,6 +21269,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -20194,7 +21298,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -20335,6 +21451,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -20358,7 +21480,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -21528,6 +22662,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -21551,7 +22691,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -21590,6 +22742,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -21613,7 +22771,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -21645,6 +22815,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -21668,7 +22844,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -21760,6 +22948,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -21783,7 +22977,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -21815,6 +23021,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -21838,7 +23050,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -21990,6 +23214,12 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -22013,7 +23243,19 @@ export type HOME_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -22250,6 +23492,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -22273,7 +23521,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -22328,6 +23588,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -22351,7 +23617,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -22448,6 +23726,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -22471,7 +23755,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -22523,6 +23819,12 @@ export type PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -22546,7 +23848,19 @@ export type PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -23706,6 +25020,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -23729,7 +25049,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -24861,6 +26193,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -24884,7 +26222,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -24923,6 +26273,12 @@ export type PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -24946,7 +26302,19 @@ export type PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -24984,6 +26352,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -25007,7 +26381,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -25187,6 +26573,12 @@ export type PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -25210,7 +26602,19 @@ export type PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -25270,6 +26674,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -25293,7 +26703,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -25378,6 +26800,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -25401,7 +26829,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -25690,6 +27130,12 @@ export type PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -25713,7 +27159,19 @@ export type PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -25799,6 +27257,12 @@ export type PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -25822,7 +27286,19 @@ export type PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -25987,6 +27463,12 @@ export type PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -26010,7 +27492,19 @@ export type PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -26151,6 +27645,12 @@ export type PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -26174,7 +27674,19 @@ export type PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -27344,6 +28856,12 @@ export type PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -27367,7 +28885,19 @@ export type PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -27406,6 +28936,12 @@ export type PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -27429,7 +28965,19 @@ export type PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -27461,6 +29009,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -27484,7 +29038,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -27576,6 +29142,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -27599,7 +29171,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -27631,6 +29215,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -27654,7 +29244,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -27806,6 +29408,12 @@ export type PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -27829,7 +29437,19 @@ export type PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -28452,6 +30072,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -28475,7 +30101,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -28530,6 +30168,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -28553,7 +30197,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -28650,6 +30306,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -28673,7 +30335,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -28725,6 +30399,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                     brands: null;
                   }
                 | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "conferenceEvent";
                     slug: string | null;
                     brand: null;
@@ -28748,7 +30428,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                     brands: Array<string> | null;
                   }
                 | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "resource";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
                     slug: string | null;
                     brand: null;
                     brands: null;
@@ -29908,6 +31600,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -29931,7 +31629,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -31063,6 +32773,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -31086,7 +32802,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -31125,6 +32853,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                     brands: null;
                   }
                 | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "conferenceEvent";
                     slug: string | null;
                     brand: null;
@@ -31148,7 +32882,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                     brands: Array<string> | null;
                   }
                 | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "resource";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
                     slug: string | null;
                     brand: null;
                     brands: null;
@@ -31186,6 +32932,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -31209,7 +32961,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -31389,6 +33153,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                     brands: null;
                   }
                 | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "conferenceEvent";
                     slug: string | null;
                     brand: null;
@@ -31412,7 +33182,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                     brands: Array<string> | null;
                   }
                 | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "resource";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
                     slug: string | null;
                     brand: null;
                     brands: null;
@@ -31472,6 +33254,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -31495,7 +33283,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -31580,6 +33380,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -31603,7 +33409,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -31892,6 +33710,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -31915,7 +33739,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -32001,6 +33837,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -32024,7 +33866,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -32189,6 +34043,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -32212,7 +34072,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -32353,6 +34225,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -32376,7 +34254,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -33546,6 +35436,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -33569,7 +35465,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -33608,6 +35516,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                           brands: null;
                         }
                       | {
+                          _type: "category";
+                          slug: string | null;
+                          brand: null;
+                          brands: null;
+                        }
+                      | {
                           _type: "conferenceEvent";
                           slug: string | null;
                           brand: null;
@@ -33631,7 +35545,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                           brands: Array<string> | null;
                         }
                       | {
+                          _type: "region";
+                          slug: string | null;
+                          brand: null;
+                          brands: null;
+                        }
+                      | {
                           _type: "resource";
+                          slug: string | null;
+                          brand: null;
+                          brands: null;
+                        }
+                      | {
+                          _type: "topic";
                           slug: string | null;
                           brand: null;
                           brands: null;
@@ -33663,6 +35589,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -33686,7 +35618,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -33778,6 +35722,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -33801,7 +35751,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -33833,6 +35795,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -33856,7 +35824,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -34008,6 +35988,12 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -34031,7 +36017,19 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -36801,6 +38799,12 @@ export type AWARDS_PROGRAMME_QUERY_RESULT =
               brands: null;
             }
           | {
+              _type: "category";
+              slug: string | null;
+              brand: null;
+              brands: null;
+            }
+          | {
               _type: "conferenceEvent";
               slug: string | null;
               brand: null;
@@ -36824,7 +38828,19 @@ export type AWARDS_PROGRAMME_QUERY_RESULT =
               brands: Array<string> | null;
             }
           | {
+              _type: "region";
+              slug: string | null;
+              brand: null;
+              brands: null;
+            }
+          | {
               _type: "resource";
+              slug: string | null;
+              brand: null;
+              brands: null;
+            }
+          | {
+              _type: "topic";
               slug: string | null;
               brand: null;
               brands: null;
@@ -37884,6 +39900,12 @@ export type AWARDS_PROGRAMME_PAGE_QUERY_RESULT = {
           brands: null;
         }
       | {
+          _type: "category";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "conferenceEvent";
           slug: string | null;
           brand: null;
@@ -37907,7 +39929,19 @@ export type AWARDS_PROGRAMME_PAGE_QUERY_RESULT = {
           brands: Array<string> | null;
         }
       | {
+          _type: "region";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "resource";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
+          _type: "topic";
           slug: string | null;
           brand: null;
           brands: null;
@@ -37927,6 +39961,12 @@ export type AWARDS_PROGRAMME_PAGE_QUERY_RESULT = {
           brands: null;
         }
       | {
+          _type: "category";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "conferenceEvent";
           slug: string | null;
           brand: null;
@@ -37950,7 +39990,19 @@ export type AWARDS_PROGRAMME_PAGE_QUERY_RESULT = {
           brands: Array<string> | null;
         }
       | {
+          _type: "region";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "resource";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
+          _type: "topic";
           slug: string | null;
           brand: null;
           brands: null;
@@ -38488,6 +40540,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -38511,7 +40569,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -38566,6 +40636,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -38589,7 +40665,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -38686,6 +40774,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -38709,7 +40803,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -38761,6 +40867,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                     brands: null;
                   }
                 | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "conferenceEvent";
                     slug: string | null;
                     brand: null;
@@ -38784,7 +40896,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                     brands: Array<string> | null;
                   }
                 | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "resource";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
                     slug: string | null;
                     brand: null;
                     brands: null;
@@ -39944,6 +42068,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -39967,7 +42097,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -41099,6 +43241,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -41122,7 +43270,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -41161,6 +43321,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                     brands: null;
                   }
                 | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "conferenceEvent";
                     slug: string | null;
                     brand: null;
@@ -41184,7 +43350,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                     brands: Array<string> | null;
                   }
                 | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "resource";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
                     slug: string | null;
                     brand: null;
                     brands: null;
@@ -41222,6 +43400,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -41245,7 +43429,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -41425,6 +43621,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                     brands: null;
                   }
                 | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "conferenceEvent";
                     slug: string | null;
                     brand: null;
@@ -41448,7 +43650,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                     brands: Array<string> | null;
                   }
                 | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
                     _type: "resource";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
                     slug: string | null;
                     brand: null;
                     brands: null;
@@ -41508,6 +43722,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -41531,7 +43751,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -41616,6 +43848,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -41639,7 +43877,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -41928,6 +44178,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -41951,7 +44207,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -42037,6 +44305,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -42060,7 +44334,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -42225,6 +44511,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -42248,7 +44540,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -42389,6 +44693,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -42412,7 +44722,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -43582,6 +45904,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -43605,7 +45933,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -43644,6 +45984,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                           brands: null;
                         }
                       | {
+                          _type: "category";
+                          slug: string | null;
+                          brand: null;
+                          brands: null;
+                        }
+                      | {
                           _type: "conferenceEvent";
                           slug: string | null;
                           brand: null;
@@ -43667,7 +46013,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                           brands: Array<string> | null;
                         }
                       | {
+                          _type: "region";
+                          slug: string | null;
+                          brand: null;
+                          brands: null;
+                        }
+                      | {
                           _type: "resource";
+                          slug: string | null;
+                          brand: null;
+                          brands: null;
+                        }
+                      | {
+                          _type: "topic";
                           slug: string | null;
                           brand: null;
                           brands: null;
@@ -43699,6 +46057,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -43722,7 +46086,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -43814,6 +46190,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -43837,7 +46219,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -43869,6 +46263,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -43892,7 +46292,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -44044,6 +46456,12 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -44067,7 +46485,19 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -45130,6 +47560,12 @@ export type PARTNER_PROFILE_QUERY_RESULT = {
             brands: null;
           }
         | {
+            _type: "category";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
             _type: "conferenceEvent";
             slug: string | null;
             brand: null;
@@ -45153,7 +47589,19 @@ export type PARTNER_PROFILE_QUERY_RESULT = {
             brands: Array<string> | null;
           }
         | {
+            _type: "region";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
             _type: "resource";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
+            _type: "topic";
             slug: string | null;
             brand: null;
             brands: null;
@@ -45177,6 +47625,12 @@ export type PARTNER_PROFILE_QUERY_RESULT = {
             brands: null;
           }
         | {
+            _type: "category";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
             _type: "conferenceEvent";
             slug: string | null;
             brand: null;
@@ -45200,7 +47654,19 @@ export type PARTNER_PROFILE_QUERY_RESULT = {
             brands: Array<string> | null;
           }
         | {
+            _type: "region";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
             _type: "resource";
+            slug: string | null;
+            brand: null;
+            brands: null;
+          }
+        | {
+            _type: "topic";
             slug: string | null;
             brand: null;
             brands: null;
@@ -45228,6 +47694,12 @@ export type PARTNER_PROFILE_PAGE_QUERY_RESULT = {
           brands: null;
         }
       | {
+          _type: "category";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "conferenceEvent";
           slug: string | null;
           brand: null;
@@ -45251,7 +47723,19 @@ export type PARTNER_PROFILE_PAGE_QUERY_RESULT = {
           brands: Array<string> | null;
         }
       | {
+          _type: "region";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "resource";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
+          _type: "topic";
           slug: string | null;
           brand: null;
           brands: null;
@@ -45275,6 +47759,12 @@ export type PARTNER_PROFILE_PAGE_QUERY_RESULT = {
           brands: null;
         }
       | {
+          _type: "category";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "conferenceEvent";
           slug: string | null;
           brand: null;
@@ -45298,7 +47788,19 @@ export type PARTNER_PROFILE_PAGE_QUERY_RESULT = {
           brands: Array<string> | null;
         }
       | {
+          _type: "region";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
           _type: "resource";
+          slug: string | null;
+          brand: null;
+          brands: null;
+        }
+      | {
+          _type: "topic";
           slug: string | null;
           brand: null;
           brands: null;
@@ -45542,6 +48044,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -45565,7 +48073,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -45620,6 +48140,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -45643,7 +48169,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -45740,6 +48278,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -45763,7 +48307,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -45815,6 +48371,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -45838,7 +48400,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -46998,6 +49572,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -47021,7 +49601,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -48153,6 +50745,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -48176,7 +50774,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -48215,6 +50825,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -48238,7 +50854,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -48276,6 +50904,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -48299,7 +50933,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -48479,6 +51125,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                   brands: null;
                 }
               | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "conferenceEvent";
                   slug: string | null;
                   brand: null;
@@ -48502,7 +51154,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                   brands: Array<string> | null;
                 }
               | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
                   _type: "resource";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
                   slug: string | null;
                   brand: null;
                   brands: null;
@@ -48562,6 +51226,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -48585,7 +51255,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -48670,6 +51352,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -48693,7 +51381,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -48982,6 +51682,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -49005,7 +51711,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -49091,6 +51809,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -49114,7 +51838,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -49279,6 +52015,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -49302,7 +52044,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -49443,6 +52197,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -49466,7 +52226,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -50636,6 +53408,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: null;
                     }
                   | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "conferenceEvent";
                       slug: string | null;
                       brand: null;
@@ -50659,7 +53437,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                       brands: Array<string> | null;
                     }
                   | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
                       _type: "resource";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
                       slug: string | null;
                       brand: null;
                       brands: null;
@@ -50698,6 +53488,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                         brands: null;
                       }
                     | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "conferenceEvent";
                         slug: string | null;
                         brand: null;
@@ -50721,7 +53517,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                         brands: Array<string> | null;
                       }
                     | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
                         _type: "resource";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
                         slug: string | null;
                         brand: null;
                         brands: null;
@@ -50753,6 +53561,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -50776,7 +53590,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -50868,6 +53694,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -50891,7 +53723,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -50923,6 +53767,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -50946,7 +53796,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
@@ -51098,6 +53960,12 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: null;
               }
             | {
+                _type: "category";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "conferenceEvent";
                 slug: string | null;
                 brand: null;
@@ -51121,7 +53989,19 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
                 brands: Array<string> | null;
               }
             | {
+                _type: "region";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
                 _type: "resource";
+                slug: string | null;
+                brand: null;
+                brands: null;
+              }
+            | {
+                _type: "topic";
                 slug: string | null;
                 brand: null;
                 brands: null;
