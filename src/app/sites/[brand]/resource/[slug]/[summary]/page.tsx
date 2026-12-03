@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { stegaClean } from 'next-sanity'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { RESEARCH_REPORT_PAGE_ID } from '@/brands'
 import { CurrentNavSection } from '@/components/sections/header/nav-section.client'
 import { ExecutiveSummaryPage } from '@/components/sections/research/ExecutiveSummaryPage'
@@ -102,7 +103,7 @@ export default async function ExecutiveSummaryRoute({ params }: { params: Promis
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicSummary slug={slug} summary={summary} />
       </Suspense>
     )

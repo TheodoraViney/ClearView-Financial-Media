@@ -4,6 +4,7 @@ import { stegaClean, type StegaBranded } from 'next-sanity'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { AWARDS_PROGRAMME_PAGE_ID, EVENT_PAGE_ID } from '@/brands'
 import { AwardsProgrammePage } from '@/components/sections/awards/AwardsProgrammePage'
 import { EventPage } from '@/components/sections/events/EventPage'
@@ -95,7 +96,7 @@ export default async function EventRoute({ params }: { params: Promise<Params> }
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicEvent slug={slug} />
       </Suspense>
     )

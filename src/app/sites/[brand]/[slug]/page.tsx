@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { isBrandKey, type BrandKey } from '@/brands'
 import { PageBlocks } from '@/components/blocks/PageBlocks'
 import { JsonLd } from '@/components/ui/JsonLd'
@@ -92,7 +93,7 @@ export default async function BrandPage({
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicPage brand={brand} slug={slug} />
       </Suspense>
     )
