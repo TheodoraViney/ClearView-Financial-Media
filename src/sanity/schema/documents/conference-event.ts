@@ -3,6 +3,7 @@ import { defineArrayMember, defineField, defineType } from 'sanity'
 
 import { EVENT_TYPE_OPTIONS } from '@/lib/event-types'
 import { PeopleSortInput } from '@/sanity/components/people-sort-input'
+import { siteStatusField } from '@/sanity/components/record-status-field'
 
 import { EVENT_COUNTRIES, altField, isUniqueEventSlug, legacyWpIdField, timeField } from '../fields'
 import { paragraphsBlock } from '../objects/rich-text'
@@ -95,6 +96,7 @@ export const conferenceEvent = defineType({
       options: { hotspot: true },
       fields: [altField],
     }),
+    siteStatusField('conferenceEvent', 'header'),
     defineField({
       name: 'startDate',
       title: 'Start date',
