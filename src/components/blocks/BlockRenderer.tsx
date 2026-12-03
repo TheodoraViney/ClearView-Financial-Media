@@ -14,6 +14,7 @@ import { CompanyEvents } from './CompanyEvents'
 import { CompanyFilters } from './CompanyFilters'
 import { CompanySponsoredContent } from './CompanySponsoredContent'
 import { ContactForm } from './ContactForm'
+import { ContactPanel } from './ContactPanel'
 import { CoverageList } from './CoverageList'
 import { Cta } from './Cta'
 import { EnquiryForm } from './EnquiryForm'
@@ -32,6 +33,7 @@ import { PostBriefs } from './PostBriefs'
 import { PostCards } from './PostCards'
 import { Publications } from './Publications'
 import { RecordFeature } from './RecordFeature'
+import { RecordNetwork } from './RecordNetwork'
 import { RecordListing } from './RecordListing'
 import { RelatedTopics } from './RelatedTopics'
 import { SplitLayout } from './SplitLayout'
@@ -208,6 +210,8 @@ function Block({
     // Contact page.
     case 'contactForm':
       return <ContactForm block={block} brand={brand} />
+    case 'contactPanel':
+      return <ContactPanel block={block} brand={brand} />
     // About page blocks (the Contact panel is `cta`, above).
     case 'overlayHero':
       return <OverlayHero block={block} brand={brand} lead={lead} />
@@ -217,6 +221,8 @@ function Block({
       return <RecordFeature block={block} brand={brand} />
     case 'teamNetwork':
       return <TeamNetwork block={block} brand={brand} />
+    case 'recordNetwork':
+      return <RecordNetwork block={block} brand={brand} />
     // Company Engagement page.
     case 'companyFilters':
       return companies ? <CompanyFilters block={block} brand={brand} companies={companies} /> : null

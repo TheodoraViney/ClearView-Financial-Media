@@ -612,6 +612,7 @@ const EXPLORE_GRID = /* groq */ `
 
 // Landing page blocks (Sponsorship). Headings as the other blocks; every visible string is projected.
 const IMAGE_HERO = /* groq */ `
+  layout,
   breadcrumbHomeLabel,
   breadcrumbLabel,
   eyebrow,
@@ -662,18 +663,34 @@ const RECORD_FEATURE = /* groq */ `
   figureLabel
 `
 
-// The logos are the editorial brands' Brand settings logos (every brand but the group), ordered in the adapter.
+// The editorial brands' Brand settings logos (every brand but the group), ordered in the adapter.
+const PUBLICATION_LOGOS = /* groq */ `
+  "publications": *[_type == "brand" && key.current != "clearview" && defined(logo.asset)]{
+    "key": key.current,
+    title,
+    "logo": logo{ ${IMAGE} }
+  }
+`
+
 const TEAM_NETWORK = /* groq */ `
   image{ ${IMAGE} },
   heading[]{ _key, style, children[]{ _key, text } },
   body[]{ ${ARTICLE_BODY} },
   quote[]{ ${ARTICLE_BODY} },
   quoteCaption,
-  "publications": *[_type == "brand" && key.current != "clearview" && defined(logo.asset)]{
-    "key": key.current,
-    title,
-    "logo": logo{ ${IMAGE} }
-  }
+  ${PUBLICATION_LOGOS}
+`
+
+const RECORD_NETWORK = /* groq */ `
+  recordImage{ ${IMAGE} },
+  recordHeading[]{ _key, style, children[]{ _key, text } },
+  recordText[]{ ${ARTICLE_BODY} },
+  statement,
+  networkHeading[]{ _key, style, children[]{ _key, text } },
+  networkText[]{ ${ARTICLE_BODY} },
+  quote[]{ ${ARTICLE_BODY} },
+  quoteCaption,
+  ${PUBLICATION_LOGOS}
 `
 
 // Legal pages (privacy, terms, cookies): every visible string is projected; the body as stored.
@@ -708,12 +725,8 @@ const ENQUIRY_FORM = /* groq */ `
 `
 
 // The Contact page form: page head, image and every form string; the privacy link resolves like the pop-up's.
-const CONTACT_FORM = /* groq */ `
-  breadcrumbHomeLabel,
-  breadcrumbLabel,
-  heading[]{ _key, style, children[]{ _key, text } },
-  standfirst,
-  image{ ${IMAGE} },
+// The contact form's copy, shared by the Contact form and the Contact form panel.
+const CONTACT_FORM_COPY = /* groq */ `
   firstNameLabel,
   lastNameLabel,
   jobTitleLabel,
@@ -737,6 +750,22 @@ const CONTACT_FORM = /* groq */ `
   sendErrorMessage,
   successMessage,
   returnLabel
+`
+
+const CONTACT_FORM = /* groq */ `
+  breadcrumbHomeLabel,
+  breadcrumbLabel,
+  heading[]{ _key, style, children[]{ _key, text } },
+  standfirst,
+  image{ ${IMAGE} },
+  ${CONTACT_FORM_COPY}
+`
+
+const CONTACT_PANEL = /* groq */ `
+  heading[]{ _key, style, children[]{ _key, text } },
+  text,
+  successText,
+  ${CONTACT_FORM_COPY}
 `
 
 const SUBSCRIBE_BANNER = /* groq */ `
@@ -807,8 +836,10 @@ export const BLOCKS_PROJECTION = /* groq */ `
   _type == "coverageList" => { ${COVERAGE_LIST} },
   _type == "recordFeature" => { ${RECORD_FEATURE} },
   _type == "teamNetwork" => { ${TEAM_NETWORK} },
+  _type == "recordNetwork" => { ${RECORD_NETWORK} },
   _type == "enquiryForm" => { ${ENQUIRY_FORM} },
   _type == "contactForm" => { ${CONTACT_FORM} },
+  _type == "contactPanel" => { ${CONTACT_PANEL} },
   _type == "legalText" => { ${LEGAL_TEXT} },
   // The Company Engagement page: its heading and its lists.
   _type == "pageHero" => { ${PAGE_HERO} },

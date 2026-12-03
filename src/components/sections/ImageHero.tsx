@@ -14,6 +14,8 @@ export type ImageHeroProps = {
   image: MediaImage | null
   /** Preload the image: only when this hero is the page's first block (BlockRenderer `lead`). */
   priority?: boolean
+  /** `intro` (About v1.3): no eyebrow or button; the standfirst follows the H1 (gap 24) at the top of the text. */
+  layout?: 'landing' | 'intro'
 }
 
 /**
@@ -23,36 +25,56 @@ export type ImageHeroProps = {
  *   columns 6–12, 400 high.
  * - Below: stacked, gap 32, spacer at least 24, image at 752 / 400. The button is full width on mobile.
  * Sides 16 / 32 / 64 (64 from 1200, as the design's own breakpoint).
+ * `intro` (design wb-g-about v1.3): the same grid and image; the text is only the H1 and the grey standfirst, gap 24,
+ * from the top.
  */
-export function ImageHero({ breadcrumb, eyebrow, heading, standfirst, button, image, priority = false }: ImageHeroProps) {
+export function ImageHero({
+  breadcrumb,
+  eyebrow,
+  heading,
+  standfirst,
+  button,
+  image,
+  priority = false,
+  layout = 'landing',
+}: ImageHeroProps) {
+  const title = heading && (
+    <Heading as={heading.as} className="text-heading-section font-medium text-balance">
+      {heading.text}
+    </Heading>
+  )
+
   return (
     <Container className="pt-8 md:pt-10 header:px-16">
       <Breadcrumb items={breadcrumb} />
 
       <section className="mt-6 grid gap-8 header:grid-cols-12 header:grid-rows-hero">
-        <div className="flex min-w-0 flex-col header:col-span-4 header:pr-10">
-          <div className="flex flex-col gap-4">
-            {eyebrow && <p className="text-caption leading-none font-medium text-accent">{eyebrow}</p>}
-            {heading && (
-              <Heading as={heading.as} className="text-heading-section font-medium text-balance">
-                {heading.text}
-              </Heading>
-            )}
-          </div>
-
-          <div aria-hidden="true" className="min-h-6 flex-auto header:min-h-10" />
-
-          <div className="flex flex-col gap-8">
+        {layout === 'intro' ? (
+          <div className="flex min-w-0 flex-col gap-6 header:col-span-4 header:self-start header:pr-10">
+            {title}
             {standfirst && <p className="text-base leading-copy text-pretty text-grey">{standfirst}</p>}
-            {button && (
-              <div className="flex">
-                <Button href={button.href} motion="out" className="w-full md:w-auto">
-                  {button.label}
-                </Button>
-              </div>
-            )}
           </div>
-        </div>
+        ) : (
+          <div className="flex min-w-0 flex-col header:col-span-4 header:pr-10">
+            <div className="flex flex-col gap-4">
+              {eyebrow && <p className="text-caption leading-none font-medium text-accent">{eyebrow}</p>}
+              {title}
+            </div>
+
+            <div aria-hidden="true" className="min-h-6 flex-auto header:min-h-10" />
+
+            <div className="flex flex-col gap-8">
+              {standfirst && <p className="text-base leading-copy text-pretty text-grey">{standfirst}</p>}
+              {button && (
+                <div className="flex">
+                  <Button href={button.href} motion="out" className="w-full md:w-auto">
+                    {button.label}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* sizes: 7 of 12 columns at the 1440 frame is 752px; below 1200 the image spans the content width. */}
         {image && (

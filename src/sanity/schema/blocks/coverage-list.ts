@@ -18,7 +18,7 @@ const item = (key: string, icon: string, title: string, description: string) => 
   description: paragraphValue(description),
 })
 
-/** An intro (heading and text) beside a headed list of topics, each an icon, a title and a line of text. */
+/** An intro (heading and text) beside a list of topics, each an icon, a title and a line of text. */
 export const coverageList = defineType({
   name: 'coverageList',
   title: 'Coverage list',
@@ -44,8 +44,7 @@ export const coverageList = defineType({
     headingField('listHeading', {
       title: 'List heading',
       defaultLevel: 'h3',
-      initialText: 'Coverage includes',
-      required: true,
+      description: 'Optional. Empty: the topics follow the rule over the block.',
     }),
     defineField({
       name: 'items',

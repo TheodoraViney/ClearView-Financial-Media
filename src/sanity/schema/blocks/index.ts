@@ -28,6 +28,8 @@ import { pageHero } from './page-hero'
 import { postBriefs, postCards } from './post-list'
 import { publications } from './publications'
 import { recordFeature } from './record-feature'
+import { recordNetwork } from './record-network'
+import { contactPanel } from './contact-panel'
 import { recordListing } from './record-listing'
 import { relatedTopics } from './related-topics'
 import { splitLayout } from './split-layout'
@@ -71,10 +73,12 @@ export const blockTypes = [
   opportunityCards,
   enquiryForm,
   contactForm,
+  contactPanel,
   overlayHero,
   coverageList,
   recordFeature,
   teamNetwork,
+  recordNetwork,
   companyFilters,
   companyDirectory,
   companyAwards,
@@ -123,9 +127,11 @@ const INSERT_MENU_GROUPS = [
       recordFeature.name,
       benefitPanel.name,
       teamNetwork.name,
+      recordNetwork.name,
       opportunityCards.name,
       enquiryForm.name,
       contactForm.name,
+      contactPanel.name,
       cta.name,
     ],
   },

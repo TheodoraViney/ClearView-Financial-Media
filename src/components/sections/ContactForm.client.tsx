@@ -36,6 +36,8 @@ export type ContactFormFieldsProps = {
   sendError: string
   successMessage: string
   returnLabel: string
+  /** `panel` (About v1.3 contact panel): after sending, the message, this line under it in grey and a text button. */
+  successText?: string
 }
 
 type ControlName = ContactFormFieldName | 'consent'
@@ -57,7 +59,7 @@ const CONSENT_ERROR_ID = 'contact-consent-error'
  * error at once, focus on the first invalid control, errors re-checked as the visitor fixes them. A valid form is
  * posted to `/api/enquiry` (Send is aria-disabled meanwhile); on success the form is replaced by the success panel (a
  * status message, focused) whose button brings back an empty form with focus on First name. On failure the CMS error
- * shows above Send and what was typed stays.
+ * shows above Send and what was typed stays. `look="panel"` changes only what shows after sending (About v1.3).
  */
 export function ContactFormFields({
   labels,
@@ -68,8 +70,10 @@ export function ContactFormFields({
   sendError,
   successMessage,
   returnLabel,
+  successText,
   labelledBy,
-}: ContactFormFieldsProps & { labelledBy?: string }) {
+  look = 'page',
+}: ContactFormFieldsProps & { labelledBy?: string; look?: 'page' | 'panel' }) {
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -164,7 +168,7 @@ export function ContactFormFields({
   return (
     <div>
       <div role="status" aria-live="polite">
-        {sent && (
+        {sent && look === 'page' && (
           <div className="flex flex-col items-start gap-6 rounded-sm bg-white p-6 inset-ring inset-ring-border">
             <p ref={messageRef} tabIndex={-1} className="text-title-lg leading-6.5 font-medium text-pretty outline-none">
               {successMessage}
@@ -172,6 +176,22 @@ export function ContactFormFields({
             <ActionButton variant="outline-accent-tint" motion={MOTION} onClick={returnToForm}>
               {returnLabel}
             </ActionButton>
+          </div>
+        )}
+        {/* Panel (About v1.3): the message 20/24, the line grey, then a plain accent text button 44 high (gap 16). */}
+        {sent && look === 'panel' && (
+          <div className="flex flex-col items-start gap-4">
+            <p ref={messageRef} tabIndex={-1} className="text-title-lg font-medium text-pretty outline-none">
+              {successMessage}
+            </p>
+            {successText && <p className="text-base leading-copy text-pretty text-grey">{successText}</p>}
+            <button
+              type="button"
+              onClick={returnToForm}
+              className="inline-flex min-h-11 cursor-pointer items-center text-sm leading-none text-accent transition-colors duration-180 ease-out hover:text-accent-hover"
+            >
+              {returnLabel}
+            </button>
           </div>
         )}
       </div>
@@ -200,7 +220,14 @@ export function ContactFormFields({
         {control('phone')}
         {control('message')}
 
-        <ConsentField consent={consent} error={errors.consent} errorId={CONSENT_ERROR_ID} motion={MOTION} />
+        <ConsentField
+          consent={consent}
+          error={errors.consent}
+          errorId={CONSENT_ERROR_ID}
+          motion={MOTION}
+          // The About panel keeps the rule above consent that Contact v1.3 dropped.
+          className={look === 'panel' ? 'border-t border-border pt-6' : undefined}
+        />
 
         <HoneypotField />
 

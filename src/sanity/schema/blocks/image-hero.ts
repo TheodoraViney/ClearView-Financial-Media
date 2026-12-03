@@ -1,13 +1,18 @@
 import { ImageIcon } from '@sanity/icons/Image'
-import { defineField, defineType } from 'sanity'
+import { defineField, defineType, getValueAtPath } from 'sanity'
 
 import { adminLabelField, headingField, headingText, imageField, linkField } from '../fields'
 import { ENQUIRY_FORM_DEFAULT_ANCHOR } from './enquiry-form'
 
 /**
- * The head of a landing page such as Sponsorship: breadcrumb (Home / this page), eyebrow, the H1, a standfirst and one
- * button beside a large image. The button usually scrolls to a form block on the same page (`#id`).
+ * The head of a page: breadcrumb (Home / this page), the H1 and a standfirst beside a large image. The Landing look
+ * (Sponsorship) adds an eyebrow and one button, which usually scrolls to a form block on the same page (`#id`); the
+ * Intro look (About) has neither.
  */
+
+// Blocks stored before the switch have no value and keep the Landing look.
+const isIntro = (block: unknown) => (block as { layout?: unknown } | undefined)?.layout === 'intro'
+
 export const imageHero = defineType({
   name: 'imageHero',
   title: 'Hero with image',
@@ -16,6 +21,20 @@ export const imageHero = defineType({
   fieldsets: [{ name: 'breadcrumb', title: 'Breadcrumb', options: { columns: 2 } }],
   fields: [
     adminLabelField,
+    defineField({
+      name: 'layout',
+      title: 'Look',
+      type: 'string',
+      options: {
+        list: [
+          { title: 'Landing: eyebrow and button', value: 'landing' },
+          { title: 'Intro: heading and standfirst', value: 'intro' },
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'landing',
+    }),
     defineField({
       name: 'breadcrumbHomeLabel',
       title: 'Home label',
@@ -35,7 +54,9 @@ export const imageHero = defineType({
       name: 'eyebrow',
       title: 'Eyebrow',
       type: 'string',
-      validation: (Rule) => Rule.required(),
+      hidden: ({ parent }) => isIntro(parent),
+      validation: (Rule) =>
+        Rule.custom((value, context) => (value?.trim() || isIntro(context.parent) ? true : 'Required')),
     }),
     headingField('heading', { title: 'Heading', defaultLevel: 'h1', required: true }),
     defineField({
@@ -53,9 +74,11 @@ export const imageHero = defineType({
         name: 'button',
         title: 'Button',
         description: `To scroll to the enquiry form, choose Web address and enter #${ENQUIRY_FORM_DEFAULT_ANCHOR}.`,
-        required: true,
+        // The path is the button's own: one level below the block.
+        requiredWhen: ({ document, path }) => !isIntro(getValueAtPath(document, path.slice(0, -1))),
         labelRequired: true,
         allowAnchor: true,
+        hidden: ({ parent }) => isIntro(parent),
       }),
       // Starts pointing at the enquiry form's default anchor; the label is the editor's.
       initialValue: { kind: 'external', external: `#${ENQUIRY_FORM_DEFAULT_ANCHOR}` },
