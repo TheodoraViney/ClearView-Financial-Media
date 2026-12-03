@@ -12,9 +12,10 @@ const sponsoredPostsOfPageBrand: ReferenceFilterResolver = async (context) => {
 }
 
 /**
- * One hand-picked sponsored post as a card: image, sponsor name, title and
- * standfirst, with the sponsor's logo and a link to its company profile.
- * No auto-fill. A post whose sponsor is removed later is not rendered.
+ * One sponsored post as a card: image, sponsor name, title and standfirst,
+ * with the sponsor's logo and a link to its company profile. Without a pick,
+ * the page brand's latest sponsored post; with none, the block is hidden.
+ * A picked post whose sponsor is removed later is not rendered.
  */
 export const sponsoredContent = defineType({
   name: 'sponsoredContent',
@@ -39,10 +40,9 @@ export const sponsoredContent = defineType({
       title: 'Post',
       type: 'reference',
       to: [{ type: 'post' }],
-      description: 'Only posts with a sponsor can be picked.',
+      description: 'Empty: the latest sponsored post. Hidden when there is none.',
       options: { filter: sponsoredPostsOfPageBrand, disableNew: true },
       validation: (Rule) => [
-        Rule.required(),
         // The site hides the block once the picked post loses its sponsor; say so here instead of failing silently.
         Rule.custom(async (value: { _ref?: string } | undefined, context) => {
           if (!value?._ref) {
