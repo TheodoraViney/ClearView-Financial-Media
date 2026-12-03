@@ -21,7 +21,7 @@ import { CONSENT_LINK_TOKEN } from '@/lib/subscribe'
  * itself) rather than `context.document`, so the same field works at any
  * nesting depth: a top-level image, a gallery member, a repeater row.
  *
- * WCAG 2.1 AA is a launch acceptance condition, see README section 7.
+ * WCAG 2.1 AA is a launch acceptance condition, see README section 6.
  */
 export const altField = defineField({
   name: 'alt',
