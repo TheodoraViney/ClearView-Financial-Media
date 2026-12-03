@@ -79,6 +79,15 @@ export function isBrandKey(value: string): value is BrandKey {
   return (BRAND_KEYS as readonly string[]).includes(value)
 }
 
+/**
+ * The brand whose host is canonical for an archived article: the first known brand among its publications, else
+ * `fallback`, the brand rendering it. Shared by archiveCanonicalUrl and the legacy redirect map build
+ * (scripts/archive/redirects.mjs loads this file directly with Node, so it stays free of imports).
+ */
+export function canonicalBrand(publications: readonly string[], fallback: BrandKey): BrandKey {
+  return publications.find(isBrandKey) ?? fallback
+}
+
 /** True for the three publications, which carry posts and send a newsletter; false for ClearView. */
 export function isEditorialBrandKey(value: string): value is EditorialBrandKey {
   return (EDITORIAL_BRAND_KEYS as readonly string[]).includes(value)
