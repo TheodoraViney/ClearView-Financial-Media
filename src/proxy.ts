@@ -10,7 +10,13 @@ export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // The sitemap index handler is reachable only as /sitemap.xml (rewritten below), never under its internal name.
-  if (pathname === '/sites' || pathname.startsWith('/sites/') || pathname === '/sitemap-index') {
+  // The same for the legacy redirect handler, reached only through a legacy article path.
+  if (
+    pathname === '/sites' ||
+    pathname.startsWith('/sites/') ||
+    pathname === '/sitemap-index' ||
+    pathname === '/legacy-article'
+  ) {
     return new NextResponse(null, { status: 404 })
   }
 
