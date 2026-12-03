@@ -10,6 +10,11 @@
 /** Which opener the subscribe pop-up came from. */
 export type SignupLocation = 'header' | 'banner' | 'stay_informed'
 
+/** The Core Web Vitals sent as `web_vitals`. */
+export type WebVitalName = 'LCP' | 'CLS' | 'INP' | 'FCP' | 'TTFB'
+
+export type WebVitalRating = 'good' | 'needs-improvement' | 'poor'
+
 /** Every event and its parameters. The names are final: GTM triggers match them. */
 export type AnalyticsEvents = {
   // The subscribe pop-up answered success.
@@ -24,6 +29,16 @@ export type AnalyticsEvents = {
   report_download: { link_url: string; report: string }
   // An article page mounted: a post from the CMS, or a legacy article from the archive.
   article_view: { content_source: 'cms' | 'archive'; article_id: string }
+  // A Core Web Vital measured in the reader's browser, see WebVitals.client. Value and delta are whole milliseconds,
+  // CLS ×1000. A metric can report more than once per page (CLS, INP grow); `metric_id` ties the reports together.
+  web_vitals: {
+    metric_name: WebVitalName
+    metric_value: number
+    metric_rating: WebVitalRating
+    metric_id: string
+    metric_delta: number
+    navigation_type: string
+  }
 }
 
 export type AnalyticsEvent = keyof AnalyticsEvents

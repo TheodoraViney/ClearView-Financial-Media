@@ -16,6 +16,7 @@ import { ExitPreview } from '@/components/ui/ExitPreview.client'
 import { InPageDialogs } from '@/components/ui/Dialog.client'
 import { GptLoader } from '@/components/ui/Gpt.client'
 import { SkipLink, SkipTarget } from '@/components/ui/SkipLink'
+import { WebVitals } from '@/components/ui/WebVitals.client'
 import type { SubscribeModalData } from '@/components/sections/subscribe/types'
 import { GAM_NETWORK_CODE } from '@/lib/gam'
 import { subscribeOptions } from '@/lib/subscribe-options'
@@ -110,6 +111,8 @@ export default async function BrandLayout({
       {GAM_NETWORK_CODE && <GptLoader publication={brand} />}
       {/* Conversion events to the dataLayer, live site only: editors' clicks and previews are not conversions. */}
       <AnalyticsEvents />
+      {/* Field Core Web Vitals, live site only: previews run Visual Editing and measure the editor, not readers. */}
+      <WebVitals />
     </>
   )
 }

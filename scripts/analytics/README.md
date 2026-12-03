@@ -1,7 +1,7 @@
 # Analytics configuration scripts
 
 Apply one analytics configuration to the four brands' Google Tag Manager containers and GA4 properties.
-The configuration lives in `config.ts`: dataLayer variables, one Custom Event trigger per app event, GA4 event tags, consent requirements, custom dimensions and key events.
+The configuration lives in `config.ts`: dataLayer variables, one Custom Event trigger per app event, GA4 event tags, consent requirements, custom dimensions, custom metrics and key events.
 Every tag the scripts create has the blocking trigger `Block - not production`: it fires only where the page pushed `site_env: 'production'`, so staging, dev, previews and the legacy sites (which push no `site_env`) send nothing to the Network property or as key events.
 The event list must match `AnalyticsEvents` in `src/lib/analytics.ts`.
 
@@ -53,7 +53,7 @@ Start with one brand.
 5. Publish the version by hand in the GTM UI.
    If the Submit panel offers to link the Google tag to a Google Analytics account, answer **Do not add**: the account is read-only to us.
    The containers are live on the legacy sites, so publishing changes them the same day: GA4 and Crazy Egg there will then require analytics consent.
-6. `--apply` GA4. Custom dimensions and key events are created when missing; "page views on browser history events" is switched on when off.
+6. `--apply` GA4. Custom dimensions, custom metrics and key events are created when missing (a custom metric whose name, description or unit differs is updated); "page views on browser history events" is switched on when off.
 7. Run `--plan` for both scripts again: after publishing it should report nothing to change.
 
 ## Safety
