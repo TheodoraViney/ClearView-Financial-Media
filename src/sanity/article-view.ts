@@ -24,7 +24,7 @@ import type { AdUnits } from '@/lib/gam'
 import { absolutePostUrl, resolveHref } from '@/lib/links'
 import { shareHref } from '@/lib/share-links'
 
-import { toImage } from './image'
+import { toAssetUrl, toImage } from './image'
 import type { MostReadAutoFill } from './most-read'
 import type { ARTICLE_PAGE_QUERY_RESULT, MOST_READ_QUERY_RESULT, POST_QUERY_RESULT } from './types'
 
@@ -123,9 +123,6 @@ export function toEmbedConsentCopy(copy: PageCopy): EmbedConsentCopy {
   return { text: embedConsentText, button: embedConsentButton }
 }
 
-// Icons are Sanity assets; anything else would land unchecked inside a CSS url().
-const SANITY_ASSET_ORIGIN = 'https://cdn.sanity.io/'
-
 /**
  * The brand's share rail networks in the editor's order. An item whose address is not https, or that lacks a label
  * or icon, is dropped: the Studio rule is not a guard, the Content API accepts writes that never ran it.
@@ -139,9 +136,10 @@ function toShareLinks(copy: PageCopy, url: string, title: string): ArticleShareL
     // The label becomes the link's aria-label, so it must be free of stega characters.
     const label = stegaClean(item.label)?.trim()
     const href = shareHref(item.url, url, title)
-    const iconSrc = stegaClean(item.icon?.asset?.url)
+    // Icons are Sanity assets; anything else would land unchecked inside a CSS url().
+    const iconSrc = toAssetUrl(item.icon?.asset?.url)
 
-    return label && href && iconSrc?.startsWith(SANITY_ASSET_ORIGIN) ? [{ key: item._key, label, href, iconSrc }] : []
+    return label && href && iconSrc ? [{ key: item._key, label, href, iconSrc }] : []
   })
 }
 

@@ -6,6 +6,7 @@ import { PublicationFooter } from '@/components/sections/footer/PublicationFoote
 import type { FooterColumn, FooterProps, FooterSocialLink } from '@/components/sections/footer/types'
 import { safeHref } from '@/lib/links'
 import { brandTitle } from '@/sanity/brand-title'
+import { toAssetUrl } from '@/sanity/image'
 import { cachedUkToday } from '@/sanity/live'
 
 import { isPresent, toLink, toLogo, type ShellData } from './shell'
@@ -34,7 +35,7 @@ export async function Footer({ data, brand }: { data: ShellData; brand: BrandKey
       // The name becomes the link's aria-label, so it must be free of stega characters.
       const name = stegaClean(item.name)?.trim()
       const href = safeHref(stegaClean(item.url))
-      const iconSrc = stegaClean(item.icon?.asset?.url)
+      const iconSrc = toAssetUrl(item.icon?.asset?.url)
 
       return name && href && iconSrc ? { key: item._key, name, href, iconSrc } : null
     })

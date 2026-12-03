@@ -3,6 +3,7 @@ import { stegaClean, type StegaBranded } from 'next-sanity'
 import type { BrandKey } from '@/brands'
 import type { HeaderLink, HeaderLogo } from '@/components/sections/header/types'
 import { resolveHref, type ResolvableLink } from '@/lib/links'
+import { toAssetUrl } from '@/sanity/image'
 import type { SHELL_QUERY_RESULT } from '@/sanity/types'
 
 // Shared by the site shell adapters (Header and Footer), which both read the one shell query.
@@ -34,7 +35,7 @@ export function toLogo(
   fallbackAlt?: string | null,
 ): HeaderLogo | null {
   const asset = logo?.asset
-  const src = stegaClean(asset?.url)
+  const src = toAssetUrl(asset?.url)
   const dimensions = asset?.metadata?.dimensions
 
   if (!src || !dimensions?.width || !dimensions.height) {

@@ -3,6 +3,7 @@ import { sanity } from 'next-sanity/live/cache-life'
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  poweredByHeader: false,
   // The legacy redirect handler reads its map shards from disk, so they must ship with its function.
   outputFileTracingIncludes: {
     '/sites/\\[brand\\]/legacy-article': ['./data/legacy-redirects/*.json'],
@@ -23,6 +24,20 @@ const nextConfig: NextConfig = {
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2304, 2560, 3840],
     // Next's defaults plus 512, so a fixed slot of about 300px (a report cover) on a 1.75x phone is not sent at 640.
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 512],
+  },
+  async headers() {
+    // Matched on the incoming path, before the proxy rewrites it, so every page, API route and the Studio get them.
+    // No Content-Security-Policy and no framing header: ad creative needs the first, Presentation frames the brand sites.
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          // The browsers' default, stated so older ones follow it too: other sites get the origin, never the path.
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
+    ]
   },
   async rewrites() {
     const archiveOrigin = process.env.ARCHIVE_ORIGIN?.replace(/\/+$/, '')

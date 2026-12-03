@@ -36,6 +36,15 @@ const INLINE_TYPES: Record<string, string> = {
 
 const INLINE_TYPE_VALUES = new Set(Object.values(INLINE_TYPES))
 
+/** The header the site's server sends with a record request. */
+const RECORDS_TOKEN_HEADER = 'X-Archive-Token'
+
+/**
+ * `RECORDS_TOKEN` is an optional Worker secret. While it is unset, records are public, as media always is. Several
+ * tokens separated by commas are all accepted, so one can be rotated without an outage.
+ */
+type RecordsEnv = Env & { RECORDS_TOKEN?: string }
+
 export default {
   async fetch(request, env): Promise<Response> {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -50,13 +59,23 @@ export default {
     const { pathname } = new URL(request.url)
 
     if (pathname.startsWith('/records/')) {
-      const id = pathname.slice('/records/'.length)
-
-      if (!RECORD_ID.test(id)) {
-        return notFound()
+      if (!(await recordsAllowed(request, (env as RecordsEnv).RECORDS_TOKEN))) {
+        return new Response('Forbidden\n', {
+          status: 403,
+          headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' },
+        })
       }
 
-      return serve(request, env.ARCHIVE, `records/${id}.json`, () => 'application/json; charset=utf-8', false)
+      const id = pathname.slice('/records/'.length)
+
+      const response = RECORD_ID.test(id)
+        ? await serve(request, env.ARCHIVE, `records/${id}.json`, () => 'application/json; charset=utf-8', false)
+        : notFound()
+
+      // The articles are indexed on the brand hosts. Media is not marked: its responses reach the brand hosts as they are.
+      response.headers.set('X-Robots-Tag', 'noindex')
+
+      return response
     }
 
     if (pathname.startsWith('/media/')) {
@@ -75,6 +94,37 @@ export default {
     return notFound()
   },
 } satisfies ExportedHandler<Env>
+
+/** True when no token is configured, or the request carries one of the configured tokens. */
+async function recordsAllowed(request: Request, configured: string | undefined): Promise<boolean> {
+  const tokens = (configured ?? '')
+    .split(',')
+    .map((token) => token.trim())
+    .filter(Boolean)
+
+  if (tokens.length === 0) {
+    return true
+  }
+
+  const sent = request.headers.get(RECORDS_TOKEN_HEADER)
+
+  if (!sent) {
+    return false
+  }
+
+  // Compared as digests: equal length, in constant time.
+  const digest = (value: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  const sentDigest = await digest(sent)
+  let allowed = false
+
+  for (const token of tokens) {
+    if (crypto.subtle.timingSafeEqual(sentDigest, await digest(token))) {
+      allowed = true
+    }
+  }
+
+  return allowed
+}
 
 /**
  * Turns the encoded request path into the decoded, NFC-normalised key suffix

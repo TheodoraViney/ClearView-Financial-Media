@@ -53,7 +53,8 @@ export function isAllowedLinkTarget(value: string): boolean {
  * in-page `#anchor`. Returns null when the value must not be rendered.
  */
 export function safeHref(value: string | null | undefined): string | null {
-  if (!value) {
+  // The type guard is for values that never passed TypeScript: a Portable Text mark's `href` is untyped.
+  if (!value || typeof value !== 'string') {
     return null
   }
 

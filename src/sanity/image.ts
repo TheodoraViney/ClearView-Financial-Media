@@ -15,6 +15,23 @@ export type SanityImage = {
 // `image-<hash>-<width>x<height>-<ext>`: Sanity writes the original pixel size into every image asset id.
 const ASSET_REF = /^image-([0-9a-f]+)-(\d+)x(\d+)-([a-z0-9]+)$/
 
+// The only shape an image asset's own `url` has: `<hash>-<width>x<height>.<ext>` under this project's dataset.
+const ASSET_URL_BASE = `https://cdn.sanity.io/images/${projectId}/${dataset}/`
+const ASSET_FILE = /^[0-9a-f]+-\d+x\d+\.[a-z0-9]+$/
+
+/**
+ * A dereferenced image asset `url` (`asset->url`), cleaned of stega, or null when it is anything but this project's
+ * image on the Sanity CDN. `asset->` follows whatever document the reference names and the Content API accepts writes
+ * that never ran Studio validation, so the value is not trusted to land in a CSS `url()` or an `<img src>` unchecked.
+ */
+export function toAssetUrl(url: string | null | undefined): string | null {
+  const clean = stegaClean(url)
+
+  return typeof clean === 'string' && clean.startsWith(ASSET_URL_BASE) && ASSET_FILE.test(clean.slice(ASSET_URL_BASE.length))
+    ? clean
+    : null
+}
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const percent = (value: number) => `${Math.round(clamp(value) * 10000) / 100}%`
 

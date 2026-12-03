@@ -14,6 +14,8 @@ Only the `records/` and `media/` key prefixes are reachable; every other key ret
 
 - Methods: `GET` and `HEAD` only. Anything else is 405 with `Allow: GET, HEAD`.
 - Hits: `Cache-Control: public, max-age=31536000, immutable`, `ETag`, `X-Content-Type-Options: nosniff`. `If-None-Match` returns 304.
+- Records carry `X-Robots-Tag: noindex`. Media does not, because its responses reach the brand hosts unchanged.
+- When the Worker secret `RECORDS_TOKEN` is set, `/records/*` answers 403 unless the request sends one of its comma-separated tokens in `X-Archive-Token`. The site sends `ARCHIVE_RECORDS_TOKEN`. Unset, records are public. Media is always public.
 - Misses: 404 with `Cache-Control: public, max-age=60`.
 - Media paths are percent-decoded per segment and NFC-normalised to form the key. Empty or dot segments, encoded `/` or `\`, control characters and malformed encoding return 400.
 - Media content type comes from the object's upload metadata, else from the extension (jpg, jpeg, png, gif, webp, svg, pdf). Any other type is served as `application/octet-stream` with `Content-Disposition: attachment`, so nothing renders as a page. SVG is also sent with `Content-Disposition: attachment`; `<img>` tags ignore it.
