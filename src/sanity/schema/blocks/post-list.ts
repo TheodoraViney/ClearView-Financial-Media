@@ -75,7 +75,8 @@ export async function pickedPostsCategoryRule(
  */
 const postListFields = (options: {
   heading: string
-  link: { external: string; label: string }
+  /** The "View all" link's initial value. */
+  link: { label: string } & ({ external: string } | { category: string })
   /** The source category's slug; without it the block takes any post of the brand. */
   category?: string
   /** The most picks, or a function of the block for a count field. */
@@ -92,7 +93,14 @@ const postListFields = (options: {
     headingField('heading', { title: 'Heading', defaultLevel: 'h2', initialText: options.heading, required: true }),
     defineField({
       ...linkField({ required: true, labelRequired: true, description: 'The "View all" link.' }),
-      initialValue: { kind: 'external', ...options.link },
+      initialValue:
+        'category' in options.link
+          ? {
+              kind: 'internal',
+              internal: { _type: 'reference', _ref: categoryDocumentId(options.link.category) },
+              label: options.link.label,
+            }
+          : { kind: 'external', ...options.link },
     }),
     ...(category
       ? [
@@ -175,7 +183,7 @@ export const postCards = defineType({
   icon: DocumentsIcon,
   fields: postListFields({
     heading: 'News Analysis',
-    link: { external: '/categories?category=comment-and-analysis', label: 'View all news analysis' },
+    link: { category: 'comment-and-analysis', label: 'View all news analysis' },
     category: 'comment-and-analysis',
     max: POST_CARDS_COUNT,
   }),

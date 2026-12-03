@@ -1,6 +1,8 @@
 import { stegaClean } from '@sanity/client/stega'
 
-import { brandOrigin, isBrandKey, type BrandKey } from '@/brands'
+import { brandOrigin, isBrandKey, isEditorialBrandKey, type BrandKey } from '@/brands'
+
+import { CATEGORIES_PATH } from './categories'
 
 /** Slug that marks a brand's home page. The GROQ queries match the same literal. */
 export const HOME_PAGE_SLUG = 'home'
@@ -18,6 +20,9 @@ export const LINKABLE_TYPES = [
   'conferenceEvent',
   'awardsProgramme',
   'resource',
+  'category',
+  'topic',
+  'region',
 ] as const
 
 // Browsers strip tabs and newlines from URLs before parsing them, so "/\t/evil.com" becomes "//evil.com".
@@ -158,6 +163,14 @@ export function resolveHref(
     case 'awardsProgramme':
     case 'resource':
       return sharedRecordHref(target._type, slug, currentBrand)
+    case 'category':
+    case 'topic':
+    case 'region':
+      // The articles list filtered by the entry. Taxonomy is shared, the list lives on each editorial brand: ClearView
+      // has none, so the link renders nothing there.
+      return isEditorialBrandKey(currentBrand)
+        ? `${CATEGORIES_PATH}?${target._type}=${encodeURIComponent(slug)}`
+        : null
     default:
       return null
   }
