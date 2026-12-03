@@ -5,13 +5,20 @@
  *   node scripts/build-legacy-redirects.mjs [--map <redirects.csv>]
  *
  * The CSV has a header row and the columns `legacy_url, domain, method, id,
- * target_url`. Each row becomes an entry `{ [legacy key]: target path }` in
+ * target_url, brand`. Each row becomes an entry `{ [legacy key]: target }` in
  * `data/legacy-redirects/{shard}.json`. Keys hold no domain, so the same path
- * on two domains is one entry. Keys and shards come from
- * `src/lib/legacy-redirects.ts`, which Node loads directly (Node 22.18+).
+ * on two domains is one entry. An archive target is stored with its canonical
+ * brand, `{brand}:/archive/{id}/{slug}`, and may sit on another brand than the
+ * legacy URL; any other target is a bare path on the legacy URL's own brand.
+ * A map without the `brand` column (older runs) gives bare paths only. Keys,
+ * shards and values come from `src/lib/legacy-redirects.ts`, which Node loads
+ * directly (Node 22.18+).
  *
- * Fails, writing nothing, on a target outside the legacy URL's domain or on
- * one path with two different targets.
+ * The bare article script with a trailing slash (`/html/article.php/`,
+ * `/article.php/`) is also stored without it, so either spelling resolves.
+ *
+ * Fails, writing nothing, on a target off its brand's host, a non-archive
+ * target off the legacy URL's own brand, or one key with two different targets.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -19,10 +26,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { LEGACY_REDIRECTS_DIR, legacyKey, legacyShard } from '../src/lib/legacy-redirects.ts'
+import { BRANDS, EDITORIAL_BRAND_KEYS } from '../src/brands.ts'
+import { LEGACY_REDIRECTS_DIR, legacyKey, legacyShard, legacyTargetValue } from '../src/lib/legacy-redirects.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const LEGACY_DOMAINS = new Set(['wealthbriefing.com', 'wealthbriefingasia.com', 'familywealthreport.com'])
+/** Legacy apex domain -> editorial brand key. */
+const DOMAIN_BRAND = new Map(EDITORIAL_BRAND_KEYS.map((key) => [BRANDS[key].domain, key]))
+/** A target may name the brand's primary host or its apex. */
+const onBrandHost = (hostname, key) => hostname === BRANDS[key].host || hostname === BRANDS[key].domain
+/** The bare article script, kept under both spellings. */
+const BARE_ARTICLE_SCRIPT = /^\/(?:html\/)?article\.php\/$/
 
 const { values } = parseArgs({
   options: {
@@ -75,34 +88,64 @@ for (const name of ['legacy_url', 'domain', 'target_url']) {
 const shards = new Map()
 const errors = []
 let entries = 0
+let crossBrand = 0
 
-for (const line of lines.slice(1)) {
-  const row = cells(line)
-  const legacy = new URL(row[column.legacy_url])
-  const target = new URL(row[column.target_url])
-  const domain = row[column.domain]
-
-  if (!LEGACY_DOMAINS.has(domain) || legacy.hostname.replace(/^www\./, '') !== domain || target.hostname !== domain) {
-    errors.push(`not on its own domain: ${line}`)
-    continue
-  }
-
-  const key = legacyKey(legacy.pathname, legacy.searchParams)
+function add(key, value) {
   const shard = legacyShard(key)
   const map = shards.get(shard) ?? {}
-  const value = target.pathname + target.search
 
   if (key in map) {
     if (map[key] !== value) {
       errors.push(`two targets for ${key}: ${map[key]} and ${value}`)
     }
 
-    continue
+    return
   }
 
   map[key] = value
   shards.set(shard, map)
   entries++
+}
+
+for (const line of lines.slice(1)) {
+  const row = cells(line)
+  const legacy = new URL(row[column.legacy_url])
+  const target = new URL(row[column.target_url])
+  const domain = row[column.domain]
+  const own = DOMAIN_BRAND.get(domain)
+  // No brand column: an older map, every target on the legacy URL's own brand.
+  const brand = 'brand' in column ? row[column.brand] : own
+  const path = target.pathname + target.search
+
+  if (!own || legacy.hostname.replace(/^www\./, '') !== domain) {
+    errors.push(`legacy URL off its domain: ${line}`)
+    continue
+  }
+
+  if (!DOMAIN_BRAND.has(BRANDS[brand]?.domain) || !onBrandHost(target.hostname, brand)) {
+    errors.push(`target off its brand's host: ${line}`)
+    continue
+  }
+
+  const isArchive = 'brand' in column && target.pathname.startsWith('/archive/')
+
+  if (!isArchive && brand !== own) {
+    errors.push(`non-archive target off the legacy URL's brand: ${line}`)
+    continue
+  }
+
+  if (brand !== own) {
+    crossBrand++
+  }
+
+  const key = legacyKey(legacy.pathname, legacy.searchParams)
+  const value = legacyTargetValue(isArchive ? brand : null, path)
+
+  add(key, value)
+
+  if (BARE_ARTICLE_SCRIPT.test(key)) {
+    add(key.slice(0, -1), value)
+  }
 }
 
 if (errors.length > 0) {
@@ -128,4 +171,6 @@ for (const [shard, map] of shards) {
   await writeFile(path.join(out, shard), `{\n${body}\n}\n`)
 }
 
-console.log(`${lines.length - 1} legacy URLs, ${entries} paths in ${shards.size} shards under ${LEGACY_REDIRECTS_DIR}/`)
+console.log(
+  `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths in ${shards.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
+)

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { fallbackBrand, isEditorialBrandKey, resolveBrandFromHost } from '@/brands'
 import { archiveRequest } from '@/lib/archive'
 import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
+import { isLegacyPagePath } from '@/lib/legacy-routes'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
 import { findCmsRedirect } from '@/sanity/redirect-route'
 import { isMissingExecutiveSummary } from '@/sanity/summary-route'
@@ -45,6 +46,22 @@ export default async function proxy(request: NextRequest) {
 
   if (cmsRedirect) {
     return redirectResponse(cmsRedirect.location, cmsRedirect.status)
+  }
+
+  // Legacy article URLs, and the other legacy .php pages, go to the redirect handler before the trailing-slash
+  // redirect below, so `/html/article.php/slug/` reaches its target in one hop. The original path and query travel in
+  // a request header, set here on every such request, so a client-sent value never reaches the handler.
+  if (isEditorialBrandKey(resolved) && (isLegacyArticlePath(pathname) || isLegacyPagePath(pathname))) {
+    const legacy = request.nextUrl.clone()
+    legacy.pathname = `/sites/${resolved}/legacy-article`
+
+    const headers = new Headers(request.headers)
+    headers.set(LEGACY_URL_HEADER, `${pathname}${search}`)
+
+    const response = NextResponse.rewrite(legacy, { request: { headers } })
+    response.headers.set('x-brand', resolved)
+
+    return response
   }
 
   // Trailing slashes are removed here, not by Next (skipTrailingSlashRedirect in next.config), so the CMS lookup above
@@ -94,20 +111,7 @@ export default async function proxy(request: NextRequest) {
         ? `/sites/${resolved}/sitemap-index`
         : `/sites/${resolved}${pathname === '/' ? '' : pathname}`
 
-  let response: NextResponse
-
-  if (isEditorialBrandKey(resolved) && isLegacyArticlePath(pathname)) {
-    // Legacy article URLs go to the redirect handler. The original path and query travel in a request header,
-    // set here on every such request, so a client-sent value never reaches the handler.
-    url.pathname = `/sites/${resolved}/legacy-article`
-
-    const headers = new Headers(request.headers)
-    headers.set(LEGACY_URL_HEADER, `${pathname}${request.nextUrl.search}`)
-    response = NextResponse.rewrite(url, { request: { headers } })
-  } else {
-    response = NextResponse.rewrite(url)
-  }
-
+  const response = NextResponse.rewrite(url)
   response.headers.set('x-brand', resolved)
 
   return response
@@ -115,7 +119,7 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
   // archive-media is rewritten to the archive Worker in next.config and must keep its path.
-  // Dotted paths are skipped, so robots.txt, llms.txt, the sitemaps and the legacy article paths are listed on their own.
+  // Dotted paths are skipped, so robots.txt, llms.txt, the sitemaps and the legacy .php paths are listed on their own.
   matcher: [
     '/((?!api|studio|archive-media/|_next/static|_next/image|favicon.ico|.*\\..*).*)',
     // The internal prefix with a dotted last segment (/sites/{brand}/robots.txt), so the 404 above covers it too.
@@ -129,5 +133,43 @@ export const config = {
     '/article.php/:path*',
     '/html/article.php',
     '/html/article.php/:path*',
+    // The other legacy pages (isLegacyPagePath in src/lib/legacy-routes.ts), at the root and under /html/, also with the
+    // marker a Cloudflare rewrite appends to paths ending in .php (LEGACY_PHP_SUFFIX in src/lib/legacy-redirects.ts).
+    '/section.php',
+    '/section.php/_',
+    '/html/section.php',
+    '/html/section.php/_',
+    '/page.php',
+    '/page.php/_',
+    '/html/page.php',
+    '/html/page.php/_',
+    '/index.php',
+    '/index.php/_',
+    '/html/index.php',
+    '/html/index.php/_',
+    '/register.php',
+    '/register.php/_',
+    '/html/register.php',
+    '/html/register.php/_',
+    '/registernow.php',
+    '/registernow.php/_',
+    '/html/registernow.php',
+    '/html/registernow.php/_',
+    '/subscribe.php',
+    '/subscribe.php/_',
+    '/html/subscribe.php',
+    '/html/subscribe.php/_',
+    '/wealthtalk.php',
+    '/wealthtalk.php/_',
+    '/html/wealthtalk.php',
+    '/html/wealthtalk.php/_',
+    '/printarticle.php',
+    '/printarticle.php/_',
+    '/html/printarticle.php',
+    '/html/printarticle.php/_',
+    '/sharearticle.php',
+    '/sharearticle.php/_',
+    '/html/sharearticle.php',
+    '/html/sharearticle.php/_',
   ],
 }

@@ -1,6 +1,6 @@
 import { cache } from 'react'
 
-import { brandOrigin, isBrandKey, type BrandKey } from '@/brands'
+import { brandOrigin, canonicalBrand, type BrandKey } from '@/brands'
 
 /**
  * Legacy archive articles, read from the archive Worker in front of R2.
@@ -10,6 +10,9 @@ import { brandOrigin, isBrandKey, type BrandKey } from '@/brands'
  * next.config exposes as `/archive-media/{path}`. `ARCHIVE_RECORDS_TOKEN` is
  * sent with record requests when set, see the Worker's README.
  */
+
+/** How long a record request may take before it fails. */
+const ARCHIVE_TIMEOUT_MS = 5000
 
 /** Legacy ids are positive integers; the Worker applies the same cap. */
 const ARCHIVE_ID = /^[1-9]\d{0,8}$/
@@ -101,8 +104,10 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
 
   // The Worker checks the token only once its own secret is set, so either side can be deployed first.
   const token = process.env.ARCHIVE_RECORDS_TOKEN
+  // A Worker that does not answer throws here, like any other failure, rather than holding the request open.
   const response = await fetch(`${archiveOrigin()}/records/${id}`, {
     headers: token ? { 'X-Archive-Token': token } : undefined,
+    signal: AbortSignal.timeout(ARCHIVE_TIMEOUT_MS),
   })
 
   if (response.status === 404) {
@@ -174,9 +179,7 @@ export function archiveArticlePath(record: Pick<ArchiveRecord, 'id' | 'slug'>): 
  * is canonical, else the brand being rendered.
  */
 export function archiveCanonicalUrl(record: Pick<ArchiveRecord, 'id' | 'slug' | 'publications'>, brand: BrandKey): string {
-  const home = record.publications.find(isBrandKey) ?? brand
-
-  return `${brandOrigin(home)}${archiveArticlePath(record)}`
+  return `${brandOrigin(canonicalBrand(record.publications, brand))}${archiveArticlePath(record)}`
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' }

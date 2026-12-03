@@ -5,7 +5,7 @@
  * Inputs (no network):
  *   baseline.csv (repo root)                      legacy URLs, family `article` only
  *   ~/wb-archive-data/export/articles-*.json      raw titles, article_date, is_published
- *   ~/wb-archive-data/records-v8/{id}.json        our slug for the target URL
+ *   ~/wb-archive-data/records-v8/{id}.json        our slug and the publications for the target URL
  *
  * Rules:
  *   - `?id=N` with N published -> N (method `id`).
@@ -14,18 +14,23 @@
  *     `slug`; several -> most recent edition (latest article_date, ties ->
  *     higher id), `slug-latest`. Legacy served the oldest; that parity
  *     difference is counted.
- *   - target is always https://{same apex}/archive/{id}/{record.slug}.
+ *   - target is https://{canonical host}/archive/{id}/{record.slug}: the article's canonical brand
+ *     (canonicalBrand in src/brands.ts, as archiveCanonicalUrl), on its primary host, so the redirect
+ *     lands on the canonical URL in one hop. Column `brand` holds that brand key.
+ *   - no published article (an empty slug, an unpublished id): the Categories list on the URL's own
+ *     brand, the nearest section.
  *
  * Output: ~/wb-archive-data/redirects/{redirects.csv, unmatched.csv, report.json, report.md}
  *
  *   node scripts/archive/redirects.mjs [--baseline baseline.csv] [--export DIR] [--records DIR] [--out DIR]
  */
 
-import { mkdirSync, readFileSync, writeFileSync, openSync, readSync, closeSync, existsSync, readdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { legacySlugs, readExport, mergeRows } from './normalize.mjs'
+import { BRANDS, canonicalBrand, isEditorialBrandKey } from '../../src/brands.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../..')
@@ -41,6 +46,12 @@ const RECORDS = resolve(args.records ?? join(DATA, 'records-v8'))
 const OUT = resolve(args.out ?? join(DATA, 'redirects'))
 
 const DOMAINS = ['wealthbriefing.com', 'wealthbriefingasia.com', 'familywealthreport.com']
+/** Legacy apex domain -> brand key, from src/brands.ts. */
+const DOMAIN_BRAND = Object.fromEntries(DOMAINS.map((d) => [d, Object.keys(BRANDS).find((key) => BRANDS[key].domain === d)]))
+/** CATEGORIES_PATH in src/lib/categories.ts, which Node cannot load (it imports through `@/`). */
+const CATEGORIES_PATH = '/categories'
+/** The fallback target of a URL with no published article behind it: the Categories list on the URL's own brand. */
+const sectionTarget = (domain) => `https://${BRANDS[DOMAIN_BRAND[domain]].host}${CATEGORIES_PATH}`
 const ARTICLE_PATH = {
   'wealthbriefing.com': /^\/html\/article\.php(?:\/(.*))?$/i,
   'wealthbriefingasia.com': /^\/article\.php(?:\/(.*))?$/i,
@@ -130,23 +141,20 @@ for (const r of rows) {
 rows.length = 0
 const published = [...articles.values()].filter((a) => a.published)
 
-/** Read just the slug from a record without parsing the whole body. */
-const recordSlugCache = new Map()
-const headBuf = Buffer.alloc(1024)
-function recordSlug(id) {
-  if (recordSlugCache.has(id)) return recordSlugCache.get(id)
-  let slug = null
+/** The slug and publications of a record, or null without a record file. Publications follow the body, so the whole file is parsed. */
+const recordCache = new Map()
+function recordInfo(id) {
+  if (recordCache.has(id)) return recordCache.get(id)
+  let info = null
   const path = join(RECORDS, `${id}.json`)
   if (existsSync(path)) {
-    const fd = openSync(path, 'r')
-    const n = readSync(fd, headBuf, 0, headBuf.length, 0)
-    closeSync(fd)
-    const m = /"slug"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(headBuf.toString('utf8', 0, n))
-    slug = m ? JSON.parse(`"${m[1]}"`) : JSON.parse(readFileSync(path, 'utf8')).slug ?? null
+    const { slug, publications } = JSON.parse(readFileSync(path, 'utf8'))
+    info = slug == null ? null : { slug, publications: Array.isArray(publications) ? publications : [] }
   }
-  recordSlugCache.set(id, slug)
-  return slug
+  recordCache.set(id, info)
+  return info
 }
+const recordSlug = (id) => recordInfo(id)?.slug ?? null
 
 /* -------------------------------------------------------------------- index */
 
@@ -303,6 +311,7 @@ const report = {
   duplicates: {},
   coverage: {},
   missingRecordSlug: [],
+  canonicalElsewhere: {},
   unresolvedLinks: null,
 }
 const bump = (obj, k, n = 1) => (obj[k] = (obj[k] ?? 0) + n)
@@ -352,16 +361,19 @@ for (let i = 1; i < lines.length; i++) {
 
   const res = parts ? resolveLegacy(host, parts.path, parts.query) : { reason: 'malformed-url' }
   if (res.method) {
-    const slug = recordSlug(res.id)
-    if (slug == null) {
+    const info = recordInfo(res.id)
+    if (info == null) {
       report.missingRecordSlug.push(res.id)
       unmatched.push({ url, domain: host, reason: 'no-record-file', hint: String(res.id) })
-      redirects.push({ url, domain: host, method: 'home', id: '', target: `https://${host}/` })
-      bump(perDomain(report.methods, host), 'home')
+      redirects.push({ url, domain: host, method: 'categories', id: '', brand: DOMAIN_BRAND[host], target: sectionTarget(host) })
+      bump(perDomain(report.methods, host), 'categories')
       continue
     }
-    const target = `https://${host}/archive/${res.id}/${slug}`
-    redirects.push({ url, domain: host, method: res.method, id: res.id, target })
+    const brand = canonicalBrand(info.publications, DOMAIN_BRAND[host])
+    if (!isEditorialBrandKey(brand)) throw new Error(`record ${res.id}: canonical brand ${brand} carries no archive`)
+    if (brand !== DOMAIN_BRAND[host]) bump(perDomain(report.canonicalElsewhere, host), brand)
+    const target = `https://${BRANDS[brand].host}/archive/${res.id}/${info.slug}`
+    redirects.push({ url, domain: host, method: res.method, id: res.id, brand, target })
     bump(perDomain(report.methods, host), res.method)
     covered[host].add(res.id)
     if (res.tier) bump(perDomain(report.tiers, host), res.tier)
@@ -389,9 +401,9 @@ for (let i = 1; i < lines.length; i++) {
     }
   } else {
     // No published article behind the address (an empty slug, or an article unpublished since the snapshot):
-    // the publication's home page, so every baseline URL still ends on a live page.
-    redirects.push({ url, domain: host, method: 'home', id: '', target: `https://${host}/` })
-    bump(perDomain(report.methods, host), 'home')
+    // the publication's Categories list, the nearest section, so every baseline URL still ends on a live page.
+    redirects.push({ url, domain: host, method: 'categories', id: '', brand: DOMAIN_BRAND[host], target: sectionTarget(host) })
+    bump(perDomain(report.methods, host), 'categories')
     unmatched.push({ url, domain: host, reason: res.reason, hint: res.hint ?? '' })
     bump(perDomain(report.unmatched, host), res.reason)
     const s = (unmatchedSamples[res.reason] ??= [])
@@ -470,7 +482,11 @@ redirects.sort(byDomainUrl)
 unmatched.sort(byDomainUrl)
 writeFileSync(
   join(OUT, 'redirects.csv'),
-  [csvRow(['legacy_url', 'domain', 'method', 'id', 'target_url']), ...redirects.map((r) => csvRow([r.url, r.domain, r.method, r.id, r.target]))].join('\n') + '\n',
+  // `brand` last, so readers that split by position (check-legacy-sample.mjs) keep their columns.
+  [
+    csvRow(['legacy_url', 'domain', 'method', 'id', 'target_url', 'brand']),
+    ...redirects.map((r) => csvRow([r.url, r.domain, r.method, r.id, r.target, r.brand])),
+  ].join('\n') + '\n',
 )
 writeFileSync(
   join(OUT, 'unmatched.csv'),
@@ -490,6 +506,9 @@ for (const d of DOMAINS) {
   md.push(`| ${d} | ${report.articleRows[d] ?? 0} | ${methods.map((k) => m[k] ?? 0).join(' | ')} | ${u} |`)
 }
 md.push('', `Redirects ${redirects.length}, unmatched ${unmatched.length}.`, '')
+md.push('## Canonical on another brand (target host differs from the legacy domain)', '')
+for (const d of DOMAINS) md.push(`- ${d}: ${JSON.stringify(report.canonicalElsewhere[d] ?? {})}`)
+md.push('')
 md.push('## Unmatched by reason', '')
 for (const d of DOMAINS) md.push(`- ${d}: ${JSON.stringify(report.unmatched[d] ?? {})}`)
 md.push('', '## Collisions (slug-latest)', '')
