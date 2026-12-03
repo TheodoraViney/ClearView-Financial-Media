@@ -739,9 +739,9 @@ export type ContactForm = {
   };
   firstNameLabel?: string;
   lastNameLabel?: string;
-  jobTitleLabel?: string;
-  companyLabel?: string;
   emailLabel?: string;
+  companyLabel?: string;
+  jobTitleLabel?: string;
   phoneLabel?: string;
   messageLabel?: string;
   optionalMarker?: string;
@@ -2923,12 +2923,12 @@ export type AwardsProgramme = {
     _type: "image";
   };
   standfirst?: string;
+  siteStatus?: string;
   startDate?: string;
   endDate?: string;
   hideDateTime?: boolean;
   nominationsOpeningDate?: string;
   nominationsClosingDate?: string;
-  siteStatus?: string;
   venue?: CompanyReference;
   country?:
     | "AF"
@@ -3578,13 +3578,13 @@ export type ConferenceEvent = {
     alt?: string;
     _type: "image";
   };
+  siteStatus?: string;
   startDate?: string;
   endDate?: string;
   hideDateTime?: boolean;
   startTime?: string;
   endTime?: string;
   timezoneCode?: string;
-  siteStatus?: string;
   venue?: CompanyReference;
   country?:
     | "AF"

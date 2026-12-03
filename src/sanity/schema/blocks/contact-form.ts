@@ -18,7 +18,7 @@ const copy = (name: string, title: string, initialValue: string, fieldset: strin
   })
 
 /**
- * The Contact page (design wb-g-contact v1.2): breadcrumb (Home / this page), the H1, a standfirst and the contact
+ * The Contact page (design wb-g-contact v1.3): breadcrumb (Home / this page), the H1, a standfirst and the contact
  * form beside an image; after sending, a message and a button back to the form. The block owns the page's H1, so
  * the page template prints no title of its own. The fields are fixed in code (`CONTACT_FORM_FIELDS`); every visible
  * string is here. Submissions go to the client's Jotform form, chosen in code, and its notification recipients in

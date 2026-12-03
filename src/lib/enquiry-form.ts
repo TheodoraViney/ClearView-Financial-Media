@@ -9,8 +9,8 @@ import { HONEYPOT_FIELD } from './honeypot'
  *
  * - `sponsorship`: the Enquiry form block (`enquiryForm`), in the design's order. Company and job title are required
  *   (client, 2026-11-18), as on the Jotform form; the message is required as on the Contact design.
- * - `contact`: the Contact form block (`contactForm`), as the Contact design v1.2 without the file attachment, plus
- *   the required job title, in the Jotform form's order (name, job title, company, email, phone, message).
+ * - `contact`: the Contact form block (`contactForm`), in the Contact design v1.3's order (name, email, company, job
+ *   title, phone, message) without the file attachment. Submissions map to Jotform by name, so the order is free.
  */
 export const FORM_FIELD_SETS = {
   sponsorship: [
@@ -24,9 +24,9 @@ export const FORM_FIELD_SETS = {
   contact: [
     { name: 'firstName', labelField: 'firstNameLabel', label: 'First name', required: true, type: 'text', autoComplete: 'given-name', maxLength: 100 },
     { name: 'lastName', labelField: 'lastNameLabel', label: 'Last name', required: true, type: 'text', autoComplete: 'family-name', maxLength: 100 },
-    { name: 'jobTitle', labelField: 'jobTitleLabel', label: 'Job title', required: true, type: 'text', autoComplete: 'organization-title', maxLength: 200 },
-    { name: 'company', labelField: 'companyLabel', label: 'Company', required: true, type: 'text', autoComplete: 'organization', maxLength: 200 },
     { name: 'email', labelField: 'emailLabel', label: 'Email', required: true, type: 'email', autoComplete: 'email', maxLength: 254 },
+    { name: 'company', labelField: 'companyLabel', label: 'Company', required: true, type: 'text', autoComplete: 'organization', maxLength: 200 },
+    { name: 'jobTitle', labelField: 'jobTitleLabel', label: 'Job title', required: true, type: 'text', autoComplete: 'organization-title', maxLength: 200 },
     { name: 'phone', labelField: 'phoneLabel', label: 'Phone', required: false, type: 'tel', autoComplete: 'tel', maxLength: 50 },
     { name: 'message', labelField: 'messageLabel', label: 'Message', required: true, type: 'textarea', autoComplete: 'off', maxLength: 5000 },
   ],
