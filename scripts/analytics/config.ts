@@ -44,6 +44,12 @@ export const EVENTS = {
   award_entry_click: { params: ['link_url', 'programme'], keyEvent: true },
   report_download: { params: ['link_url', 'report'], keyEvent: true },
   article_view: { params: ['content_source', 'article_id'], keyEvent: false },
+  // metric_value and metric_delta are numbers in the dataLayer. A tag field that is only `{{DLV - x}}` keeps the
+  // variable's type, so GA4 receives a number and the custom metric can sum and average it.
+  web_vitals: {
+    params: ['metric_name', 'metric_value', 'metric_rating', 'metric_id', 'metric_delta', 'navigation_type'],
+    keyEvent: false,
+  },
 } as const satisfies Record<string, { params: readonly string[]; keyEvent: boolean }>
 
 export type EventName = keyof typeof EVENTS
@@ -56,6 +62,19 @@ export const CUSTOM_DIMENSIONS = [
   { parameterName: 'programme', displayName: 'Awards programme', description: 'Programme of an award entry click' },
   { parameterName: 'report', displayName: 'Report', description: 'Research report downloaded' },
   { parameterName: 'content_source', displayName: 'Content source', description: 'cms or archive article' },
+  { parameterName: 'metric_name', displayName: 'Web vital', description: 'LCP, INP, CLS, FCP or TTFB' },
+  { parameterName: 'metric_rating', displayName: 'Web vital rating', description: 'good, needs-improvement or poor' },
+  { parameterName: 'navigation_type', displayName: 'Navigation type', description: 'How the measured page was reached' },
+] as const
+
+/** Event-scoped GA4 custom metrics, created on every property. */
+export const CUSTOM_METRICS = [
+  {
+    parameterName: 'metric_value',
+    displayName: 'Web vital value',
+    description: 'Milliseconds; CLS x1000',
+    measurementUnit: 'STANDARD',
+  },
 ] as const
 
 export const KEY_EVENTS = EVENT_NAMES.filter((name) => EVENTS[name].keyEvent)

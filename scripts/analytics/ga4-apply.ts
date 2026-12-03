@@ -5,7 +5,8 @@
  *   bun scripts/analytics/ga4-apply.ts --plan    [--brand <key>|network]   read each property, print what would change
  *   bun scripts/analytics/ga4-apply.ts --apply   [--brand <key>|network]   create what is missing
  *
- * Per property: event-scoped custom dimensions (CUSTOM_DIMENSIONS), key events (KEY_EVENTS), and the web stream's
+ * Per property: event-scoped custom dimensions (CUSTOM_DIMENSIONS) and custom metrics (CUSTOM_METRICS), key events
+ * (KEY_EVENTS), and the web stream's
  * enhanced measurement "Page changes based on browser history events" (pageChangesEnabled), which a client-routed
  * Next.js site needs for page views after the first. --apply turns it on when off and changes nothing else there.
  *
@@ -15,7 +16,7 @@
 
 import type { BrandKey } from '@/brands'
 
-import { BRAND_ANALYTICS, BRAND_ANALYTICS_KEYS, CUSTOM_DIMENSIONS, KEY_EVENTS, NETWORK } from './config'
+import { BRAND_ANALYTICS, BRAND_ANALYTICS_KEYS, CUSTOM_DIMENSIONS, CUSTOM_METRICS, KEY_EVENTS, NETWORK } from './config'
 import { googleClient, type GoogleClient } from './google-auth'
 
 const args = process.argv.slice(2)
@@ -42,6 +43,15 @@ interface EnhancedMeasurement {
   outboundClicksEnabled?: boolean
   fileDownloadsEnabled?: boolean
   siteSearchEnabled?: boolean
+}
+
+interface CustomMetric {
+  name: string
+  parameterName: string
+  displayName?: string
+  description?: string
+  measurementUnit?: string
+  scope: string
 }
 
 interface Target {
@@ -97,6 +107,43 @@ async function processProperty(admin: GoogleClient, target: Target, apply: boole
     }
   }
 
+  const metrics = await admin.list<CustomMetric>(`v1beta/${property}/customMetrics`, 'customMetrics')
+
+  for (const metric of CUSTOM_METRICS) {
+    const have = metrics.find((m) => m.parameterName === metric.parameterName)
+
+    if (!have) {
+      todo.push(`custom metric ${metric.parameterName}`)
+      console.log(`  + custom metric ${metric.parameterName} "${metric.displayName}" (EVENT, ${metric.measurementUnit})`)
+
+      if (apply) {
+        await admin.post(`v1beta/${property}/customMetrics`, { ...metric, scope: 'EVENT' })
+      }
+
+      continue
+    }
+
+    const scope = have.scope === 'EVENT' ? '' : ` (scope ${have.scope}, expected EVENT)`
+    // Scope and parameter cannot change; display name, description and unit can.
+    const changed = (['displayName', 'description', 'measurementUnit'] as const).filter((key) => have[key] !== metric[key])
+
+    if (!changed.length) {
+      console.log(`  = custom metric ${metric.parameterName}${scope}`)
+      continue
+    }
+
+    todo.push(`custom metric ${metric.parameterName}`)
+    console.log(
+      `  ~ custom metric ${metric.parameterName}${scope}: ${changed.map((key) => `${key} ${JSON.stringify(have[key])} -> ${JSON.stringify(metric[key])}`).join(', ')}`,
+    )
+
+    if (apply) {
+      await admin.patch(`v1beta/${have.name}`, Object.fromEntries(changed.map((key) => [key, metric[key]])), {
+        updateMask: changed.map((key) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)).join(','),
+      })
+    }
+  }
+
   const keyEvents = await admin.list<{ eventName: string }>(`v1beta/${property}/keyEvents`, 'keyEvents')
 
   for (const eventName of KEY_EVENTS) {
@@ -148,6 +195,9 @@ async function processProperty(admin: GoogleClient, target: Target, apply: boole
 
 function dryRun(target: Target) {
   console.log(`  custom dimensions (EVENT): ${CUSTOM_DIMENSIONS.map((d) => `${d.parameterName} "${d.displayName}"`).join(', ')}`)
+  console.log(
+    `  custom metrics (EVENT): ${CUSTOM_METRICS.map((m) => `${m.parameterName} "${m.displayName}" ${m.measurementUnit}`).join(', ')}`,
+  )
   console.log(`  key events (ONCE_PER_EVENT): ${KEY_EVENTS.join(', ')}`)
   console.log(`  enhanced measurement on ${target.measurementId ?? 'every web stream'}: pageChangesEnabled = true`)
 }

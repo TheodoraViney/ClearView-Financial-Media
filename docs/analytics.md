@@ -64,6 +64,40 @@ It is recorded, but it is not a key event.
 | **Content source** | `cms` for an article published on the new sites, `archive` for an article from the legacy archive. |
 | `article_id` | The article's identifier. |
 
+### Site speed (Core Web Vitals)
+
+`web_vitals` reports how fast and stable each page felt to real readers, measured in their own browsers.
+It is recorded, but it is not a key event.
+One page view sends several of these events, one per measurement, and a measurement can be sent again as it changes while the reader stays on the page.
+
+| Detail | Meaning |
+| --- | --- |
+| **Web vital** (`metric_name`) | Which measurement: `LCP`, `INP`, `CLS`, `FCP` or `TTFB`. |
+| **Web vital value** (`metric_value`) | The measurement. Milliseconds, except `CLS`, which is multiplied by 1000. |
+| **Web vital rating** (`metric_rating`) | `good`, `needs-improvement` or `poor`, using Google's thresholds. |
+| **Navigation type** (`navigation_type`) | How the page was reached, for example `navigate`, `reload` or `back-forward`. |
+| `metric_id`, `metric_delta` | The measurement's identifier and its change since the last report. For specialists. |
+
+The three that Google uses to judge a page, and their "good" thresholds:
+
+| Web vital | What it measures | Good |
+| --- | --- | --- |
+| `LCP` Largest Contentful Paint | How long until the main content shows. | Under 2.5 seconds, a value under 2500 |
+| `INP` Interaction to Next Paint | How quickly the page responds to a click or tap. | Under 200 milliseconds |
+| `CLS` Cumulative Layout Shift | How much the page jumps while it loads. | Under 0.1, a value under 100 |
+
+`FCP` (first content shown) and `TTFB` (first response from the server) are sent too. They help explain a slow `LCP`.
+
+Like every other event, it only comes from visitors who accepted analytics cookies.
+
+How to read it:
+
+1. In GA4, open **Explore** and start a blank exploration.
+2. Filter to **Event name** exactly `web_vitals`.
+3. Add **Web vital**, **Web vital rating**, **Publication** and **Page path** as dimensions, and **Event count** and **Web vital value** as metrics.
+4. For each site and web vital, compare the event count per rating. The share of `poor` ratings is the number to watch.
+5. Average **Web vital value** per page path shows the slowest pages. Read an average next to the ratings: a few very slow visits can pull it up.
+
 GA4 also records these automatically on every site:
 
 - `page_view`, including moves between pages inside the site.
@@ -83,6 +117,11 @@ These are registered on every property, so they appear in reports and in the dim
 | Awards programme | `award_entry_click` |
 | Report | `report_download` |
 | Content source | `article_view` |
+| Web vital | `web_vitals` |
+| Web vital rating | `web_vitals` |
+| Navigation type | `web_vitals` |
+
+One custom metric is registered the same way: **Web vital value**, filled by `web_vitals`.
 
 ## 5. How to read the reports
 
@@ -154,7 +193,7 @@ The site's existing Google tag and Crazy Egg are not blocked, because the legacy
 
 - **Which events count as key events**: GA4 Admin → Key events. Mark or unmark the event. No deploy is needed.
 - **A new event**: needs a code change on the site plus a trigger and tags in each GTM container.
-- **A new custom dimension**: GA4 Admin → Custom definitions, on each property that needs it.
+- **A new custom dimension or metric**: GA4 Admin → Custom definitions, on each property that needs it.
 
 The setup scripts that create the GTM and GA4 configuration live in `scripts/analytics/`.
 See [scripts/analytics/README.md](../scripts/analytics/README.md) for how to run them.
