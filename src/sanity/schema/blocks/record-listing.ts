@@ -75,7 +75,7 @@ export const recordListing = defineType({
     { name: 'filters', title: 'Filters', options: { collapsible: true, collapsed: true, columns: 2 } },
     {
       name: 'statuses',
-      title: 'Event and research statuses',
+      title: 'Event statuses',
       options: { collapsible: true, collapsed: true, columns: 3 },
     },
     { name: 'cards', title: 'Cards', options: { collapsible: true, collapsed: true, columns: 3 } },
@@ -105,11 +105,14 @@ export const recordListing = defineType({
     // Upcoming: the event's last day is today or later. Each label also names its status filter option.
     label('upcomingEventLabel', 'Upcoming event', 'statuses', 'Upcoming'),
     label('pastEventLabel', 'Past event', 'statuses', 'Past'),
-    label('publishedLabel', 'Published research', 'statuses', 'Published'),
+    // Unused since research cards (v1.2) have no status tag and the Research tab no Status filter. Remove with the
+    // `published` listing status (src/lib/shared-listings.ts) in a later cleanup.
+    defineField({ name: 'publishedLabel', title: 'Published research', type: 'string', fieldset: 'statuses', hidden: true }),
 
     label('locationFallbackLabel', 'No venue', 'cards', 'Location to be confirmed'),
     label('dateFallbackLabel', 'No date', 'cards', 'Date to be confirmed'),
     template('opensLabel', 'Nominations opening', 'cards', 'Opens {date}', 'Awards launching soon; {date} is the opening date.'),
+    label('researchTypeLabel', 'Research type', 'cards', 'Research', 'Before the date on research cards.'),
 
     template('resultsCountText', 'One page', 'results', '{count} {type}'),
     template('resultsRangeText', 'Several pages', 'results', '{from}–{to} of {count} {type}'),

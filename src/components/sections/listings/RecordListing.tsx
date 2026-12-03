@@ -7,6 +7,7 @@ import { Dropdown } from '@/components/ui/Dropdown'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ListingCard } from '@/components/ui/ListingCard'
 import { Pagination } from '@/components/ui/Pagination'
+import { ResearchCard } from '@/components/ui/ResearchCard'
 import { StickyBar } from '@/components/ui/StickyBar.client'
 import { TabLinks } from '@/components/ui/TabLinks'
 import type { RecordListingView } from '@/lib/shared-listings'
@@ -15,7 +16,6 @@ import type { RecordListingView } from '@/lib/shared-listings'
 const TABS_LABEL = 'Listings'
 const FILTERS_LABEL = 'Filter records'
 const PAGINATION_LABEL = 'Listing pages'
-const STATUS_PREFIX = 'Status: '
 // Shown only without JavaScript, where a change does not submit by itself. Kept in code: editors never need to change it.
 const SUBMIT_LABEL = 'Apply filters'
 // The announced count while the results summary's labels are empty.
@@ -26,7 +26,8 @@ const countText = (tab: string, count: number) =>
  * The awards, events and research lists of the shared listings page (Claude Design wb-g-shared-listings v1.2), full
  * page width under the Two columns block that holds the page heading and the Side banner: the Awards | Forums & Summits
  * | Research tabs (links to each listing), the filter bar, the results summary, then the page's records as a grid of
- * cards or the empty state, and the pagination under a rule.
+ * cards or the empty state, and the pagination under a rule. Awards and events show ListingCard (listing-card), research
+ * ResearchCard (related-research-card: the cover frame, then "Research | date" over the title).
  * The filter bar sticks under the site header at every breakpoint and takes a rule and shadow while stuck; its
  * dropdowns have no visible label (the accessible name stays) and submit on change (a GET form, so they work without
  * JavaScript through the submit button shown then): four columns, gap 32 from the header breakpoint and 16 from md;
@@ -103,21 +104,44 @@ export function RecordListing({ view }: { view: RecordListingView }) {
         ) : (
           <>
             <ul className="grid grid-cols-1 gap-8 @listing-2:grid-cols-2 @listing-3:grid-cols-3 @listing-4:grid-cols-4">
-              {view.rows.map((row) => (
-                <li key={row.key} className="flex min-w-0">
-                  <ListingCard
-                    href={row.href}
-                    title={row.title}
-                    ariaLabel={row.ariaLabel}
-                    location={row.location}
-                    date={row.date}
-                    status={row.status}
-                    statusLabel={STATUS_PREFIX}
-                    image={row.image}
-                    imageKind={view.imageKind}
-                  />
-                </li>
-              ))}
+              {view.rows.map((row) =>
+                view.imageKind === 'cover' ? (
+                  <li key={row.key} className="flex min-w-0 flex-col">
+                    <ResearchCard
+                      href={row.href}
+                      title={row.title}
+                      titleAs="h3"
+                      cover={row.image}
+                      meta={[
+                        ...(row.typeLabel ? [row.typeLabel] : []),
+                        ...(row.date
+                          ? [
+                              row.dateTime ? (
+                                <time key="date" dateTime={row.dateTime}>
+                                  {row.date}
+                                </time>
+                              ) : (
+                                row.date
+                              ),
+                            ]
+                          : []),
+                      ]}
+                    />
+                  </li>
+                ) : (
+                  <li key={row.key} className="flex min-w-0">
+                    <ListingCard
+                      href={row.href}
+                      title={row.title}
+                      ariaLabel={row.ariaLabel}
+                      location={row.location}
+                      date={row.date}
+                      status={row.status}
+                      image={row.image}
+                    />
+                  </li>
+                ),
+              )}
             </ul>
             {view.pagination.pages.length > 1 && (
               <div className="mt-5 border-t border-border pt-6">
