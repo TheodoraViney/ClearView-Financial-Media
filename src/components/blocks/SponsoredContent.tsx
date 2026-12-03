@@ -24,8 +24,6 @@ export function SponsoredContent({ block, brand }: BlockProps<'sponsoredContent'
     return null
   }
 
-  const linkHref = resolveHref(block.link, brand)
-  const linkLabel = block.link?.label
   // The final URL of the company profile, relative on ClearView and absolute elsewhere; no page is built yet, so it 404s until one is.
   const profileHref = sharedRecordHref('company', sponsor.slug, brand)
   const logo = toImage(sponsor.logo)
@@ -34,7 +32,6 @@ export function SponsoredContent({ block, brand }: BlockProps<'sponsoredContent'
     <SponsoredContentSection
       look={brand === 'clearview' ? 'group' : 'publication'}
       label={block.label ?? ''}
-      link={linkHref && linkLabel ? { href: linkHref, label: linkLabel } : null}
       post={{
         href,
         title: post.title ?? '',

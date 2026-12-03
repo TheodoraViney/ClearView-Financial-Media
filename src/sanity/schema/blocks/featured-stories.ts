@@ -1,12 +1,12 @@
 import { ThListIcon } from '@sanity/icons/ThList'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
-import { adminLabelField, headingField, headingText, linkField } from '../fields'
+import { adminLabelField, headingField, headingText } from '../fields'
 import { postsOfPageBrand } from './shared'
 
 export const FEATURED_STORIES_POST_COUNT = 4
 
-/** Heading, a "View all" link and exactly four hand-picked posts. No auto-fill. */
+/** Heading and exactly four hand-picked posts. No auto-fill. */
 export const featuredStories = defineType({
   name: 'featuredStories',
   title: 'Featured stories',
@@ -15,7 +15,6 @@ export const featuredStories = defineType({
   fields: [
     adminLabelField,
     headingField('heading', { title: 'Heading', defaultLevel: 'h2', required: true }),
-    linkField({ required: true, labelRequired: true }),
     defineField({
       name: 'posts',
       title: 'Posts',

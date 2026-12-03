@@ -1,7 +1,7 @@
 import { BillIcon } from '@sanity/icons/Bill'
 import { defineField, defineType, type ReferenceFilterResolver } from 'sanity'
 
-import { adminLabelField, linkField } from '../fields'
+import { adminLabelField } from '../fields'
 import { postsOfPageBrand } from './shared'
 
 // Only sponsored posts can be picked: the page brand's posts (every editorial brand on ClearView) that have a sponsor.
@@ -30,10 +30,6 @@ export const sponsoredContent = defineType({
       type: 'string',
       initialValue: 'Sponsored Content',
       validation: (Rule) => Rule.required(),
-    }),
-    defineField({
-      ...linkField({ required: true, labelRequired: true }),
-      initialValue: { kind: 'internal', label: 'All Sponsored Articles' },
     }),
     defineField({
       name: 'post',

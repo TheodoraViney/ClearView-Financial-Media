@@ -10,7 +10,6 @@ export type SponsoredContentProps = {
   look?: ShellVariant
   /** The label above the card, also the section's accessible name. */
   label: string
-  link: { href: string; label: string } | null
   post: {
     href: string
     title: string
@@ -61,25 +60,18 @@ const LOOKS = {
 }
 
 /**
- * Home "Sponsored content": a label with an "all sponsored articles" link, then one sponsored post as a card with
+ * Home "Sponsored content": a label, then one sponsored post as a card with
  * its sponsor's name, logo and company profile link. Compact (one column, partner row at the bottom) below lg;
  * from lg image, body and partner column side by side.
  * Placed right after Top stories it continues that section (see the after-top-stories variant in globals.css).
  */
-export function SponsoredContent({ look = 'group', label, link, post, sponsor }: SponsoredContentProps) {
+export function SponsoredContent({ look = 'group', label, post, sponsor }: SponsoredContentProps) {
   const styles = LOOKS[look]
 
   return (
     <section aria-label={label} data-block="sponsored-content" className={cx('flex flex-col gap-4', styles.section)}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {/* The section heading, so the post title (h3) sits under an h2. */}
-        <h2 className="text-caption leading-none font-medium text-grey">{label}</h2>
-        {link && (
-          <ArrowLink href={link.href} variant="accent" hover="fade">
-            {link.label}
-          </ArrowLink>
-        )}
-      </div>
+      {/* The section heading, so the post title (h3) sits under an h2. */}
+      <h2 className="text-caption leading-none font-medium text-grey">{label}</h2>
 
       <article className={cx('grid gap-4 rounded-sm border border-border bg-surface-subtle p-6', styles.card)}>
         {/* Duplicates the title link: out of the tab order and hidden from assistive tech, the title link names the post. */}
