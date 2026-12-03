@@ -29,6 +29,7 @@ import { createSignupToken, readSignupToken, signupNotifySecret, type SignupToke
 import { isEmailAddress, SUBSCRIBE_MAX_LENGTH, type SubscribeField, type SubscribeResponse } from './subscribe'
 import { ATTRIBUTE, isConfirmed, maskEmails } from './subscribe-contact'
 import { NO_OPTIONS, subscribeOptions, type SubscribeOptions } from './subscribe-options'
+import { passesTurnstile } from './turnstile-server'
 
 /**
  * The server side of the subscribe pop-up, behind `POST /api/subscribe`. The route stays a one-liner; everything it
@@ -105,11 +106,8 @@ const DEFAULT_DEPS: SubscribeDeps = {
   subscribeWithDoubleOptIn,
 }
 
-/**
- * The one place for a bot check beyond the honeypot, such as a Turnstile token in the body verified with a fetch
- * to the provider. Answer false to refuse the signup with the generic answer. Nothing is checked today.
- */
-const passesBotCheck: (request: NextRequest, body: Record<string, unknown>) => Promise<boolean> = async () => true
+/** The bot check beyond the honeypot: the Turnstile token sent with the form. False refuses the signup with the generic answer. */
+const passesBotCheck = (request: NextRequest) => passesTurnstile(request)
 
 type Answer = { status: number; body: SubscribeResponse }
 
@@ -162,7 +160,7 @@ export async function handleSubscribe(request: NextRequest, deps: SubscribeDeps 
     return respond(success)
   }
 
-  if (!(await passesBotCheck(request, body))) {
+  if (!(await passesBotCheck(request))) {
     log(brand, 'refused: bot check')
     return respond(genericFailure(403))
   }

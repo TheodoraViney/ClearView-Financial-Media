@@ -19,6 +19,7 @@ import { escapeHtml } from './newsletter-email'
 import { getNotificationSenderId } from './signup-notification'
 import { isEmailAddress } from './subscribe'
 import { maskEmails } from './subscribe-contact'
+import { passesTurnstile } from './turnstile-server'
 
 /**
  * The server side of the Sponsorship enquiry and Contact forms, behind `POST /api/enquiry`. The route stays a
@@ -94,11 +95,8 @@ const DEFAULT_DEPS: EnquiryDeps = {
   defer: after,
 }
 
-/**
- * The one place for a bot check beyond the honeypot, such as a Turnstile token in the body verified with a fetch
- * to the provider. Answer false to refuse the enquiry with the generic answer. Nothing is checked today.
- */
-const passesBotCheck: (request: NextRequest, body: Record<string, unknown>) => Promise<boolean> = async () => true
+/** The bot check beyond the honeypot: the Turnstile token sent with the form. False refuses the enquiry with the generic answer. */
+const passesBotCheck = (request: NextRequest) => passesTurnstile(request)
 
 type Answer = { status: number; body: EnquiryResponse }
 
@@ -150,7 +148,7 @@ export async function handleEnquiry(request: NextRequest, deps: EnquiryDeps = DE
     return respond(success)
   }
 
-  if (!(await passesBotCheck(request, body))) {
+  if (!(await passesBotCheck(request))) {
     log(brand, 'refused: bot check')
     return respond(genericFailure(403))
   }
