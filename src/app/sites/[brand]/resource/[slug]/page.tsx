@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { RESEARCH_REPORT_PAGE_ID } from '@/brands'
 import { CurrentNavSection } from '@/components/sections/header/nav-section.client'
 import { ResearchReportPage } from '@/components/sections/research/ResearchReportPage'
@@ -86,7 +87,7 @@ export default async function ResearchReportRoute({ params }: { params: Promise<
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicReport slug={slug} />
       </Suspense>
     )

@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { AWARDS_PROGRAMME_PAGE_ID } from '@/brands'
 import { PageBlocks } from '@/components/blocks/PageBlocks'
 import { CurrentNavSection, type NavSection } from '@/components/sections/header/nav-section.client'
@@ -79,7 +80,7 @@ export async function SharedListingsRoute(props: SharedListingsRouteProps) {
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicSharedListings {...props} />
       </Suspense>
     )

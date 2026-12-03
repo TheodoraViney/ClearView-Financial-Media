@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { stegaClean } from 'next-sanity'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { AWARD_CATEGORY_PAGE_ID, AWARDS_PROGRAMME_PAGE_ID } from '@/brands'
 import { AwardCategoryPage } from '@/components/sections/awards/AwardCategoryPage'
 import { CurrentNavSection } from '@/components/sections/header/nav-section.client'
@@ -76,7 +77,7 @@ export default async function AwardCategoryRoute({ params }: { params: Promise<P
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicAwardCategory programme={programme} category={category} />
       </Suspense>
     )

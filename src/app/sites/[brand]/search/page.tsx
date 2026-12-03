@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { BRANDS, isBrandKey, searchPageDocumentId, type BrandKey } from '@/brands'
 import { SearchPage } from '@/components/sections/search/SearchPage'
 import { SEARCH_MAX_PAGE, parseSearchState, type RawSearchParams, type SearchState } from '@/lib/search-page'
@@ -63,7 +64,7 @@ export default async function SearchRoute({ params, searchParams }: Props) {
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicSearch brand={brand} state={state} />
       </Suspense>
     )

@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { PageBlocks } from '@/components/blocks/PageBlocks'
 import { TopBanner } from '@/components/sections/company-engagement/TopBanner'
 import { JsonLd } from '@/components/ui/JsonLd'
@@ -87,7 +88,7 @@ export default async function CompanyEngagementRoute({ params, searchParams }: P
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicCompanyEngagement params={query} />
       </Suspense>
     )

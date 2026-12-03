@@ -11,6 +11,7 @@ import {
   mostReadDocumentId,
   type EditorialBrandKey,
 } from '@/brands'
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { ArticleBody } from '@/components/sections/article/ArticleBody'
 import { ArticlePage } from '@/components/sections/article/ArticlePage'
 import { ArticleViewEvent } from '@/components/ui/AnalyticsEvents.client'
@@ -114,7 +115,7 @@ export default async function PostPage({
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicPost brand={brand} slug={slug} />
       </Suspense>
     )

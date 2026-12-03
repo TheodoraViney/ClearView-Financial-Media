@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { PARTNER_PROFILE_PAGE_ID } from '@/brands'
 import { PartnerProfilePage } from '@/components/sections/partner-profile/PartnerProfilePage'
 import { JsonLd } from '@/components/ui/JsonLd'
@@ -84,7 +85,7 @@ export default async function PartnerProfileRoute({ params }: { params: Promise<
 
   if (isDraftMode) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PreviewLoading />}>
         <DynamicProfile slug={slug} />
       </Suspense>
     )
