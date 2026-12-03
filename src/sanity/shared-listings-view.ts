@@ -153,18 +153,11 @@ function cardLocation(venue: string | null | undefined, countryCode: string | nu
   return country && !stegaClean(name).toLowerCase().includes(country.toLowerCase()) ? `${name}, ${country}` : name
 }
 
-/**
- * The card's date line: the date text when set, else the date range unless the record hides its dates, else the
- * fallback label (null when that is empty).
- */
+/** The card's date line: the date range unless the record hides its dates, else the fallback label (null when empty). */
 function cardDate(
-  record: { dateText?: string | null; hideDateTime?: boolean | null; startDate: string | null; endDate?: string | null },
+  record: { hideDateTime?: boolean | null; startDate: string | null; endDate?: string | null },
   fallback: string,
 ): string | null {
-  if (record.dateText && stegaClean(record.dateText).trim()) {
-    return record.dateText
-  }
-
   return (!stegaClean(record.hideDateTime) && formatDateRange(record.startDate, record.endDate ?? null)) || fallback || null
 }
 

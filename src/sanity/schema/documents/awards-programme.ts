@@ -123,14 +123,6 @@ export const awardsProgramme = defineType({
       initialValue: false,
     }),
     defineField({
-      name: 'dateText',
-      title: 'Date text',
-      type: 'string',
-      description: 'Shown instead of the dates on listing cards, e.g. Spring 2027.',
-      group: 'header',
-      fieldset: 'dates',
-    }),
-    defineField({
       name: 'nominationsOpeningDate',
       title: 'Opening date',
       type: 'date',

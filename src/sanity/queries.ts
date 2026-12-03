@@ -831,7 +831,6 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       startDate,
       endDate,
       hideDateTime,
-      dateText,
       nominationsOpeningDate,
       nominationsClosingDate,
       country,
@@ -848,7 +847,6 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       startDate,
       endDate,
       hideDateTime,
-      dateText,
       country,
       "venue": venue->title,
       "logo": logo{ ${IMAGE} }
