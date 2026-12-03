@@ -2,6 +2,7 @@ import { StarIcon } from '@sanity/icons/Star'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
 import { siteStatusField } from '@/sanity/components/record-status-field'
+import { WinnerBannersInput } from '@/sanity/components/winner-banners-input'
 
 import { EVENT_COUNTRIES, altField, isUniqueEventSlug, legacyWpIdField, linkField, timeField } from '../fields'
 import { paragraphsBlock, paragraphsWithListsBlock } from '../objects/rich-text'
@@ -37,7 +38,8 @@ export const awardsProgramme = defineType({
     { name: 'registration', title: 'Categories and Registration' },
     { name: 'sponsors', title: 'Sponsors' },
     { name: 'judges', title: 'Judging panel' },
-    { name: 'winners', title: 'Finalists and Winners' },
+    { name: 'finalists', title: 'Finalists' },
+    { name: 'winners', title: 'Winners' },
     { name: 'acclaim', title: 'Acclaim' },
     { name: 'faq', title: 'FAQ' },
     { name: 'seo', title: 'SEO' },
@@ -283,13 +285,13 @@ export const awardsProgramme = defineType({
       name: 'finalistsIntro',
       title: 'Finalists intro',
       type: 'richText',
-      group: 'winners',
+      group: 'finalists',
     }),
     defineField({
       name: 'finalistRows',
       title: 'Finalists',
       type: 'array',
-      group: 'winners',
+      group: 'finalists',
       of: [defineArrayMember({ type: 'finalistRow' })],
     }),
     defineField({
@@ -299,6 +301,7 @@ export const awardsProgramme = defineType({
       group: 'winners',
       // Parsed out of the legacy Winners wysiwyg: 2,981 rows across 45 editions.
       of: [defineArrayMember({ type: 'winner' })],
+      components: { input: WinnerBannersInput },
     }),
 
     defineField({
