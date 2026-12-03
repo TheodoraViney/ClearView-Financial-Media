@@ -12,7 +12,6 @@ import { companyFilters } from './company-filters'
 import { companySponsoredContent } from './company-sponsored-content'
 import { contactForm } from './contact-form'
 import { coverageList } from './coverage-list'
-import { cta } from './cta'
 import { enquiryForm } from './enquiry-form'
 import { exploreGrid } from './explore-grid'
 import { featuredStories } from './featured-stories'
@@ -23,11 +22,9 @@ import { legalText } from './legal-text'
 import { newsletterSignup } from './newsletter-signup'
 import { numberedList } from './numbered-list'
 import { opportunityCards } from './opportunity-cards'
-import { overlayHero } from './overlay-hero'
 import { pageHero } from './page-hero'
 import { postBriefs, postCards } from './post-list'
 import { publications } from './publications'
-import { recordFeature } from './record-feature'
 import { recordNetwork } from './record-network'
 import { contactPanel } from './contact-panel'
 import { recordListing } from './record-listing'
@@ -36,7 +33,6 @@ import { splitLayout } from './split-layout'
 import { sponsoredContent } from './sponsored-content'
 import { statsBar } from './stats-bar'
 import { subscribeBanner } from './subscribe-banner'
-import { teamNetwork } from './team-network'
 import { topPicks } from './top-picks'
 import { topStories } from './top-stories'
 import { weeklyRoundup } from './weekly-roundup'
@@ -46,7 +42,6 @@ import { weeklyRoundup } from './weekly-roundup'
 // The awards, events and research list goes in either: the shared listings page carries it full width under its Two
 // columns block. The Company Engagement page's blocks go on that page only, the list on the shared listings page only.
 export const blockTypes = [
-  cta,
   splitLayout,
   topStories,
   publications,
@@ -74,10 +69,7 @@ export const blockTypes = [
   enquiryForm,
   contactForm,
   contactPanel,
-  overlayHero,
   coverageList,
-  recordFeature,
-  teamNetwork,
   recordNetwork,
   companyFilters,
   companyDirectory,
@@ -121,18 +113,14 @@ const INSERT_MENU_GROUPS = [
     title: 'Landing page',
     of: [
       imageHero.name,
-      overlayHero.name,
       coverageList.name,
       numberedList.name,
-      recordFeature.name,
       benefitPanel.name,
-      teamNetwork.name,
       recordNetwork.name,
       opportunityCards.name,
       enquiryForm.name,
       contactForm.name,
       contactPanel.name,
-      cta.name,
     ],
   },
   {

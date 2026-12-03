@@ -18,7 +18,6 @@ export const RECORD_LISTING_COPY_KEYS = [
   'allStatusesLabel',
   'upcomingEventLabel',
   'pastEventLabel',
-  'publishedLabel',
   'locationFallbackLabel',
   'dateFallbackLabel',
   'opensLabel',

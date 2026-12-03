@@ -57,7 +57,7 @@ export const SHARED_LISTINGS_TAB_PATHS: Record<SharedListingsTab, string> = {
 }
 
 /** Where a record stands, as its row shows it. Awards take the edition status (src/lib/awards-status.ts). */
-export type ListingStatus = EditionStatus | 'upcoming' | 'past' | 'published'
+export type ListingStatus = EditionStatus | 'upcoming' | 'past'
 
 /** The `status` values each tab accepts in the URL, in option order, and the status each one selects. */
 export const STATUS_PARAMS = {
@@ -68,7 +68,7 @@ export const STATUS_PARAMS = {
     'winners-announced': 'winnersAnnounced',
   },
   events: { upcoming: 'upcoming', past: 'past' },
-  // Research has no Status filter (design v1.2): every report is `published`.
+  // Research has no Status filter (design v1.2): reports carry no status.
   research: {},
 } as const satisfies Record<SharedListingsTab, Record<string, ListingStatus>>
 
@@ -324,8 +324,8 @@ export type ListingImageKind = 'wordmark' | 'cover'
 
 /**
  * The look of a card's status tag (listing-card v1.2): `open` outlined in navy with brand text (submissions open, an
- * upcoming event), `upcoming` grey with dark text (launching soon), `neutral` grey with brand text (ceremony due, a
- * published report), `closed` grey with muted text (winners announced, a past event).
+ * upcoming event), `upcoming` grey with dark text (launching soon), `neutral` grey with brand text (ceremony due),
+ * `closed` grey with muted text (winners announced, a past event).
  */
 export type ListingStatusVariant = 'open' | 'upcoming' | 'neutral' | 'closed'
 

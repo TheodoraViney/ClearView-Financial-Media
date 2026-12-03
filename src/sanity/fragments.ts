@@ -20,14 +20,14 @@ export const SEO = /* groq */ `
 
 /**
  * A page's own text and image for its metadata when its SEO fields are empty: the standfirst and image of an opening
- * Hero with image or Hero over image, else the intro of a top-level Page heading.
+ * Hero with image, else the intro of a top-level Page heading.
  */
 export const PAGE_SEO_FALLBACK = /* groq */ `
   "heroText": coalesce(
-    blocks[_type in ["imageHero", "overlayHero"]][0].standfirst,
+    blocks[_type == "imageHero"][0].standfirst,
     pt::text(blocks[_type == "pageHero"][0].intro)
   ),
-  "heroImage": blocks[_type in ["imageHero", "overlayHero"]][0].image{ ${IMAGE} }
+  "heroImage": blocks[_type == "imageHero"][0].image{ ${IMAGE} }
 `
 
 /**
@@ -155,13 +155,6 @@ export const LISTING_CARD = /* groq */ `
   ${ARTICLE_CARD},
   excerpt,
   "category": category->{ title, "slug": slug.current }
-`
-
-// Contact panel. Every visible string is projected.
-const CTA = /* groq */ `
-  heading[]{ _key, style, children[]{ _key, text } },
-  text[]{ ${ARTICLE_BODY} },
-  link{ ${LINK} }
 `
 
 // Pick filters: a picked post shows only while it still runs on the page brand (its brands can change after picking);
@@ -332,7 +325,6 @@ const RECORD_LISTING = /* groq */ `
   allStatusesLabel,
   upcomingEventLabel,
   pastEventLabel,
-  publishedLabel,
   locationFallbackLabel,
   dateFallbackLabel,
   opensLabel,
@@ -454,7 +446,6 @@ const MAIN_COLUMN_BLOCKS = /* groq */ `
   _type == "postBriefs" => { ${POST_BRIEFS} },
   _type == "weeklyRoundup" => { ${WEEKLY_ROUNDUP} },
   _type == "publications" => { ${PUBLICATIONS} },
-  _type == "cta" => { ${CTA} },
   _type == "pageHero" => { ${PAGE_HERO} },
   _type == "recordListing" => { ${RECORD_LISTING} },
   _type == "articleListing" => { ${ARTICLE_LISTING} },
@@ -642,27 +633,11 @@ const OPPORTUNITY_CARDS = /* groq */ `
 `
 
 // About page blocks. Headings as the other blocks; every visible string is projected.
-const OVERLAY_HERO = /* groq */ `
-  breadcrumbHomeLabel,
-  breadcrumbLabel,
-  heading[]{ _key, style, children[]{ _key, text } },
-  standfirst,
-  image{ ${IMAGE} }
-`
-
 const COVERAGE_LIST = /* groq */ `
   heading[]{ _key, style, children[]{ _key, text } },
   text,
   listHeading[]{ _key, style, children[]{ _key, text } },
   items[]{ _key, icon, title, description[]{ ${ARTICLE_BODY} } }
-`
-
-const RECORD_FEATURE = /* groq */ `
-  image{ ${IMAGE} },
-  heading[]{ _key, style, children[]{ _key, text } },
-  text[]{ ${ARTICLE_BODY} },
-  figureValue,
-  figureLabel
 `
 
 // The editorial brands' Brand settings logos (every brand but the group), ordered in the adapter.
@@ -672,15 +647,6 @@ const PUBLICATION_LOGOS = /* groq */ `
     title,
     "logo": logo{ ${IMAGE} }
   }
-`
-
-const TEAM_NETWORK = /* groq */ `
-  image{ ${IMAGE} },
-  heading[]{ _key, style, children[]{ _key, text } },
-  body[]{ ${ARTICLE_BODY} },
-  quote[]{ ${ARTICLE_BODY} },
-  quoteCaption,
-  ${PUBLICATION_LOGOS}
 `
 
 const RECORD_NETWORK = /* groq */ `
@@ -818,7 +784,6 @@ export const SUBSCRIBE_MODAL = /* groq */ `
 export const BLOCKS_PROJECTION = /* groq */ `
   _type == "topStories" => { ${TOP_STORIES} },
   _type == "publications" => { ${PUBLICATIONS} },
-  _type == "cta" => { ${CTA} },
   _type == "highlights" => { ${HIGHLIGHTS} },
   _type == "featuredStories" => { ${FEATURED_STORIES} },
   _type == "statsBar" => { ${STATS_BAR} },
@@ -834,10 +799,7 @@ export const BLOCKS_PROJECTION = /* groq */ `
   _type == "numberedList" => { ${NUMBERED_LIST} },
   _type == "benefitPanel" => { ${BENEFIT_PANEL} },
   _type == "opportunityCards" => { ${OPPORTUNITY_CARDS} },
-  _type == "overlayHero" => { ${OVERLAY_HERO} },
   _type == "coverageList" => { ${COVERAGE_LIST} },
-  _type == "recordFeature" => { ${RECORD_FEATURE} },
-  _type == "teamNetwork" => { ${TEAM_NETWORK} },
   _type == "recordNetwork" => { ${RECORD_NETWORK} },
   _type == "enquiryForm" => { ${ENQUIRY_FORM} },
   _type == "contactForm" => { ${CONTACT_FORM} },

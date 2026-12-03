@@ -109,7 +109,6 @@ const STATUS_VARIANTS: Record<ListingStatus, ListingStatusVariant> = {
   winnersAnnounced: 'closed',
   upcoming: 'open',
   past: 'closed',
-  published: 'neutral',
 }
 
 /** The row and filter label of every status: awards from the awards programme page, the rest from the block. */
@@ -121,7 +120,6 @@ function statusLabels(copy: RecordListingCopy, statuses: EditionStatusCopy): Rec
     winnersAnnounced: statuses[EDITION_STATUS_LABELS.winnersAnnounced],
     upcoming: copy.upcomingEventLabel,
     past: copy.pastEventLabel,
-    published: copy.publishedLabel,
   }
 }
 
@@ -298,7 +296,7 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
           title: stegaClean(report.title) ?? '',
           date: publishedAt,
           region: null,
-          status: 'published',
+          status: null,
           group: 'past',
           rankDate: publishedAt,
           item: {

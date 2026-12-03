@@ -381,7 +381,7 @@ export function faqPage(url: string, items: { question?: string | null; answer?:
 }
 
 /** The page blocks that draw the "Home / page" trail above their heading. */
-const TRAIL_BLOCKS = new Set(['pageHero', 'imageHero', 'overlayHero', 'contactForm', 'legalText'])
+const TRAIL_BLOCKS = new Set(['pageHero', 'imageHero', 'contactForm', 'legalText'])
 
 type TrailBlock = {
   _type?: string
