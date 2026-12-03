@@ -184,6 +184,13 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
   const cards = list.items.map((item) => toCard(item, brand)).filter((card): card is CategoriesCardView => card !== null)
   const first = state.page === 1
 
+  // In a category view an option shows only when that category has posts for it, or when it is selected, so a chosen
+  // filter can still be cleared. URL slugs still resolve against the brand-wide lists.
+  const inView = (selected: string[]) => (item: { slug: string | null; categoryIds: Array<string | null> | null }) =>
+    !filters.categoryId ||
+    Boolean(item.categoryIds?.includes(filters.categoryId)) ||
+    selected.includes(stegaClean(item.slug) ?? '')
+
   const option = (selected: string[], key: 'topics' | 'regions') => (item: { title: string | null; slug: string | null }) => {
     const slug = stegaClean(item.slug) ?? ''
 
@@ -199,8 +206,8 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
     state,
     labels: toLabels(block),
     filters: {
-      topics: data.topics.filter((item) => item.slug).map(option(state.topics, 'topics')),
-      regions: data.regions.filter((item) => item.slug).map(option(state.regions, 'regions')),
+      topics: data.topics.filter((item) => item.slug && inView(state.topics)(item)).map(option(state.topics, 'topics')),
+      regions: data.regions.filter((item) => item.slug && inView(state.regions)(item)).map(option(state.regions, 'regions')),
       allTopicsHref: filterHref(state, { topics: [] }),
       allRegionsHref: filterHref(state, { regions: [] }),
       latestHref: filterHref(state, { sort: 'latest' }),
