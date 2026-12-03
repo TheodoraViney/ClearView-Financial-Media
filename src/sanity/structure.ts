@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from '@sanity/icons/ArrowRight'
 import { BookIcon } from '@sanity/icons/Book'
 import { BookmarkIcon } from '@sanity/icons/Bookmark'
 import { CalendarIcon } from '@sanity/icons/Calendar'
@@ -197,6 +198,8 @@ export const structure: StructureResolver = (S) =>
         .title('404 page')
         .icon(ErrorOutlineIcon)
         .child(S.document().schemaType('notFoundPage').documentId(NOT_FOUND_PAGE_ID)),
+      // Redirects editors manage, on any of the four brands. The proxy applies them before any page.
+      S.documentTypeListItem('redirect').title('Redirects').icon(ArrowRightIcon),
       S.divider(),
       // Shared records. They belong to the group, not to one brand: filtering
       // them by the host brand would hide them from clearviewpublishing.com.

@@ -4,7 +4,18 @@ import { fallbackBrand, isEditorialBrandKey, resolveBrandFromHost } from '@/bran
 import { archiveRequest } from '@/lib/archive'
 import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
+import { findCmsRedirect } from '@/sanity/redirect-route'
 import { isMissingExecutiveSummary } from '@/sanity/summary-route'
+
+/** A 301 may sit in browser and CDN caches for an hour; a 302 is never stored, so an editor can change it. */
+const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } as const
+
+function redirectResponse(location: string | URL, status: 301 | 302): NextResponse {
+  const response = NextResponse.redirect(location, status)
+  response.headers.set('Cache-Control', REDIRECT_CACHE_CONTROL[status])
+
+  return response
+}
 
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -27,6 +38,26 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
+  // Redirects editors manage in Sanity come first, so one can take over the address of an existing page. A trailing
+  // slash is matched too, so `/old/` goes straight to the destination in one hop.
+  const { search, origin } = request.nextUrl
+  const cmsRedirect = await findCmsRedirect(resolved, { pathname, search, origin })
+
+  if (cmsRedirect) {
+    return redirectResponse(cmsRedirect.location, cmsRedirect.status)
+  }
+
+  // Trailing slashes are removed here, not by Next (skipTrailingSlashRedirect in next.config), so the CMS lookup above
+  // sees the address as requested. One 301 to the same path without them, query kept.
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    // A plain URL: NextURL would put the slash back when it formats the path. One leading slash, so the result can
+    // never read as a protocol-relative address (`//host`).
+    const path = `/${pathname.replace(/^\/+|\/+$/g, '')}`
+    const bare = new URL(`${path}${search}`, origin)
+
+    return redirectResponse(bare, 301)
+  }
+
   // The shared listings filters submitted without JavaScript: empty parameters go, with a real redirect before any
   // rendering (a redirect from the page would stream after the layout, as a 200).
   const listingQuery = resolved === 'clearview' ? withoutEmptyListingParams(pathname, request.nextUrl.searchParams) : null
@@ -45,7 +76,7 @@ export default async function proxy(request: NextRequest) {
     const canonical = request.nextUrl.clone()
     canonical.pathname = archive.path
 
-    return NextResponse.redirect(canonical, 308)
+    return NextResponse.redirect(canonical, 301)
   }
 
   // An Executive Summary that does not exist, checked the same way. In draft mode the page decides, so an editor can

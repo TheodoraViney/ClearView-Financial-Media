@@ -13,6 +13,7 @@ import {
 } from '@/brands'
 import { CATEGORIES_PATH } from '@/lib/categories'
 import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID } from '@/lib/company-engagement'
+import { normalizeRedirectPath } from '@/lib/cms-redirects'
 import { awardCategoryHref, COMPANY_ENGAGEMENT_PATH, sharedRecordHref } from '@/lib/links'
 import { executiveSummaryPath, hasExecutiveSummary } from '@/lib/research-report'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID, SHARED_LISTINGS_TAB_PATHS } from '@/lib/shared-listings'
@@ -31,7 +32,8 @@ type Seo = { canonical?: string | null; noIndex?: boolean | null } | null
  *
  * Left out: noindex documents, documents whose canonical override names another URL, a post on any brand but its
  * first (its canonical home), filtered and paged listing views, search and the legacy-path aliases whose canonical is
- * another listing (/events-category/briefings, /events-category/webinar, /resource). lastmod is the document's
+ * another listing (/events-category/briefings, /events-category/webinar, /resource), and any path a CMS redirect on the
+ * brand takes over (the proxy answers it with the redirect). lastmod is the document's
  * `_updatedAt`; a listing takes the newest of its page and its records.
  *
  * Published content only, through cachedSanity, so the result is cached per brand and expires with Sanity Live.
@@ -56,10 +58,19 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
 
   const origin = brandOrigin(brand)
   const urls = new Map<string, SitemapUrl>()
+  const redirected = new Set((data.redirectSources ?? []).map((source) => normalizeRedirectPath(source ?? '')))
 
-  /** Adds a path unless the document is noindex or (when its canonical override counts) canonical to another URL. */
+  /**
+   * Adds a path unless the document is noindex, (when its canonical override counts) canonical to another URL, or
+   * redirected by a CMS redirect.
+   */
   const add = (path: string | null, lastmod: string | null, seo: Seo, { ownCanonical = true } = {}) => {
-    if (!path || seo?.noIndex || (ownCanonical && !isSelfCanonical(stegaClean(seo?.canonical), brand, path))) {
+    if (
+      !path ||
+      seo?.noIndex ||
+      (ownCanonical && !isSelfCanonical(stegaClean(seo?.canonical), brand, path)) ||
+      redirected.has(normalizeRedirectPath(path))
+    ) {
       return
     }
 

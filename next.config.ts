@@ -4,6 +4,9 @@ import { sanity } from 'next-sanity/live/cache-life'
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
+  // The proxy removes trailing slashes itself, after the CMS redirect lookup, with a 301 (src/proxy.ts). Paths the
+  // proxy skips (Studio, API, static files) are served as requested.
+  skipTrailingSlashRedirect: true,
   // The legacy redirect handler reads its map shards from disk, so they must ship with its function.
   outputFileTracingIncludes: {
     '/sites/\\[brand\\]/legacy-article': ['./data/legacy-redirects/*.json'],

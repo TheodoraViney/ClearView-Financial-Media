@@ -22,6 +22,7 @@ import { newsletterIssue } from './documents/newsletter-issue'
 import { page } from './documents/page'
 import { person } from './documents/person'
 import { post } from './documents/post'
+import { redirect } from './documents/redirect'
 import { researchGenerationSettings } from './documents/research-generation-settings'
 import { partnerProfilePage } from './documents/partner-profile-page'
 import { researchReportPage } from './documents/research-report-page'
@@ -59,6 +60,7 @@ export const documentTypes = [
   subscribeModal,
   subscribeFormSettings,
   notFoundPage,
+  redirect,
   signupNotificationSettings,
   newsletterIssue,
   awardsProgrammeGroup,
