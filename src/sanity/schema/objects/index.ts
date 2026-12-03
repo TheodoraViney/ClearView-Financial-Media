@@ -4,7 +4,7 @@ import { brevoAttribute, brevoList, brevoSegment, brevoSender, brevoTemplate } f
 import { companyGroup } from './company-group'
 import { customTab } from './custom-tab'
 import { exploreCard } from './explore-card'
-import { factBox } from './fact-box'
+import { keyTakeaways } from './key-takeaways'
 import { footerColumn } from './footer-column'
 import { infographic } from './infographic'
 import { navGroup } from './nav-group'
@@ -22,7 +22,7 @@ export const objectTypes = [
   richText,
   articleBody,
   pullQuote,
-  factBox,
+  keyTakeaways,
   infographic,
   personGroup,
   companyGroup,

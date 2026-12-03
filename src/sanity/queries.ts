@@ -134,6 +134,7 @@ export const POST_QUERY = defineQuery(`
     publishedAt,
     "seo": seo{ ${SEO} },
     excerpt,
+    "keyTakeaways": keyTakeaways{ title, facts[]{ _key, label, value }, source },
     "image": image{ ${IMAGE}, credit },
     "category": category->{ title, "slug": slug.current },
     "primaryTopic": primaryTopic->{ title, "slug": slug.current },

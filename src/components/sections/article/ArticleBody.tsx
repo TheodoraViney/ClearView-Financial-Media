@@ -17,13 +17,6 @@ import { GeneratedInfographic } from './GeneratedInfographic'
 // Body images span the text column: 728px from the header breakpoint at the widest, the viewport below it.
 const IMAGE_SIZES = '(min-width: 75rem) 864px, 100vw'
 
-type Fact = { _key: string; label?: string; value?: string }
-
-const FACT_BOX_SURFACES = {
-  surface: 'bg-surface-subtle',
-  outline: 'bg-white',
-}
-
 // Vimeo: digits, or showcase/digits. Issuu: a 32-character pubId, or {user}/{document}. The same rules as the schema,
 // checked again here because the Content API accepts writes that never ran Studio validation.
 function embedSrc(provider: string | undefined, id: string | undefined, hash: string | undefined): string | null {
@@ -81,6 +74,9 @@ const blocks = {
 
 const components: PortableTextComponents = {
   block: blocks,
+  // A member type this renderer does not know (a removed block still stored, or a write that skipped Studio
+  // validation) renders nothing rather than the library's hidden placeholder.
+  unknownType: () => null,
   list: {
     bullet: ({ children }) => <ul className="flex list-disc flex-col gap-2 pl-6 text-base leading-copy">{children}</ul>,
     number: ({ children }) => <ol className="flex list-decimal flex-col gap-2 pl-6 text-base leading-copy">{children}</ol>,
@@ -129,30 +125,6 @@ const components: PortableTextComponents = {
           <PullQuote quote={value.quote} cite={value.cite} />
         </div>
       ) : null,
-    factBox: ({ value }: { value: { title?: string; facts?: Fact[]; source?: string; variant?: string } }) => {
-      const facts = (value.facts ?? [])
-        .filter((fact) => fact.label && fact.value)
-        .map((fact) => ({ key: fact._key, label: fact.label ?? '', value: fact.value ?? '' }))
-
-      if (facts.length === 0) {
-        return null
-      }
-
-      const variant = stegaClean(value.variant) === 'outline' ? 'outline' : 'surface'
-
-      return (
-        <aside
-          data-flow="block"
-          aria-label={value.title ? `Fact box: ${stegaClean(value.title)}` : 'Fact box'}
-          className={cx('flex min-w-0 flex-col gap-4 rounded-sm border border-border p-4 md:p-6', FACT_BOX_SURFACES[variant])}
-        >
-          {/* A styled title, not a heading: the box sits anywhere in the text, so no level fits every place. */}
-          {value.title && <p className="text-base leading-title font-medium break-words text-pretty">{value.title}</p>}
-          <DefinitionList items={facts} />
-          {value.source && <p className="border-t border-border pt-4 text-caption text-pretty text-grey">{value.source}</p>}
-        </aside>
-      )
-    },
     // Renders nothing until the block has been generated.
     infographic: ({
       value,

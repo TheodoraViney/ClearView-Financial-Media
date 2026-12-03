@@ -1,15 +1,12 @@
 import { ThListIcon } from '@sanity/icons/ThList'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
-const FACT_BOX_VARIANTS = [
-  { title: 'Filled', value: 'surface' },
-  { title: 'Outlined', value: 'outline' },
-]
+type KeyTakeawaysValue = { facts?: unknown[] } | undefined
 
-/** "At a Glance": a short list of labelled facts summarising the article, placed between paragraphs. */
-export const factBox = defineType({
-  name: 'factBox',
-  title: 'At a glance',
+/** Key takeaways: labelled facts summarising the article, shown under the standfirst. Empty facts show nothing. */
+export const keyTakeaways = defineType({
+  name: 'keyTakeaways',
+  title: 'Key takeaways',
   type: 'object',
   icon: ThListIcon,
   fields: [
@@ -17,8 +14,11 @@ export const factBox = defineType({
       name: 'title',
       title: 'Title',
       type: 'string',
-      initialValue: 'At a Glance',
-      validation: (Rule) => Rule.required(),
+      initialValue: 'Key takeaways',
+      validation: (Rule) =>
+        Rule.custom((value, context) =>
+          value?.trim() || !(context.parent as KeyTakeawaysValue)?.facts?.length ? true : 'Required',
+        ),
     }),
     defineField({
       name: 'facts',
@@ -47,32 +47,11 @@ export const factBox = defineType({
           preview: { select: { title: 'label', subtitle: 'value' } },
         }),
       ],
-      validation: (Rule) => Rule.required().min(1),
     }),
     defineField({
       name: 'source',
       title: 'Source',
       type: 'string',
     }),
-    defineField({
-      name: 'variant',
-      title: 'Style',
-      type: 'string',
-      options: { list: FACT_BOX_VARIANTS, layout: 'radio', direction: 'horizontal' },
-      initialValue: 'surface',
-      validation: (Rule) => Rule.required(),
-    }),
   ],
-  preview: {
-    select: { title: 'title', facts: 'facts' },
-    prepare({ title, facts }) {
-      const count = Array.isArray(facts) ? facts.length : 0
-
-      return {
-        title: title || 'At a glance',
-        subtitle: `${count} ${count === 1 ? 'fact' : 'facts'}`,
-        media: ThListIcon,
-      }
-    },
-  },
 })

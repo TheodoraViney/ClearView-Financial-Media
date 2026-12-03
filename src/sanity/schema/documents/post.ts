@@ -147,6 +147,12 @@ export const post = defineType({
         Rule.max(200).warning('Longer than 200 characters; the hero will wrap onto more lines'),
       ],
     }),
+    defineField({
+      name: 'keyTakeaways',
+      title: 'Key takeaways',
+      type: 'keyTakeaways',
+      group: 'content',
+    }),
     {
       ...imageField('image', {
         group: 'content',
