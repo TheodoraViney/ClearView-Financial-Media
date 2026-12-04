@@ -322,32 +322,41 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
 
 /** The three filters of the GET form, those the tab has options for. */
 function toFilterFields(
+  tab: SharedListingsTab,
+  ranked: ListingRecord<RecordItem>[],
   copy: RecordListingCopy,
   regions: Map<string, string>,
   labels: Record<ListingStatus, string>,
   options: ReturnType<typeof listingOptions>,
   filters: ListingFilters,
 ): ListingFilterView[] {
+  // An option is disabled when, chosen together with the other filters, it would list nothing. The chosen option stays
+  // enabled, so a combination reached by URL can still be seen and changed.
+  const option = (name: keyof ListingFilters, value: string, label: string) => ({
+    value,
+    label,
+    disabled: filters[name] !== value && filterListing(tab, ranked, { ...filters, [name]: value }).length === 0,
+  })
   const fields: ListingFilterView[] = [
     {
       name: 'region',
       label: copy.regionFilterLabel,
       allLabel: copy.allRegionsLabel || copy.regionFilterLabel,
-      options: options.regions.map((region) => ({ value: region, label: regions.get(region) ?? region })),
+      options: options.regions.map((region) => option('region', region, regions.get(region) ?? region)),
       selected: filters.region,
     },
     {
       name: 'year',
       label: copy.yearFilterLabel,
       allLabel: copy.allYearsLabel || copy.yearFilterLabel,
-      options: options.years.map((year) => ({ value: year, label: year })),
+      options: options.years.map((year) => option('year', year, year)),
       selected: filters.year,
     },
     {
       name: 'status',
       label: copy.statusFilterLabel,
       allLabel: copy.allStatusesLabel || copy.statusFilterLabel,
-      options: options.statuses.map((status) => ({ value: status, label: labels[STATUS_OF_PARAM[status]] })),
+      options: options.statuses.map((status) => option('status', status, labels[STATUS_OF_PARAM[status]])),
       selected: filters.status,
     },
   ]
@@ -362,7 +371,7 @@ function listingState({ tab, params, today, data }: Omit<RecordListingContext, '
   const filters = parseListingFilters(params, options)
   const records = filterListing(tab, ranked, filters)
 
-  return { records, options, state: { ...filters, page: parseListingPage(params) } satisfies ListingState }
+  return { ranked, records, options, state: { ...filters, page: parseListingPage(params) } satisfies ListingState }
 }
 
 /**
@@ -389,7 +398,7 @@ export function sharedListingsPageHrefs(context: Omit<RecordListingContext, 'pat
  */
 export function toRecordListingView(block: RecordListingBlock, context: RecordListingContext): RecordListingView | null {
   const { tab, path, data } = context
-  const { records, options, state } = listingState(context)
+  const { ranked, records, options, state } = listingState(context)
   const pages = listingPageCount(records.length)
 
   if (state.page > pages) {
@@ -415,7 +424,7 @@ export function toRecordListingView(block: RecordListingBlock, context: RecordLi
     })),
     filters: {
       action: path,
-      fields: toFilterFields(copy, regions, statuses, options, state),
+      fields: toFilterFields(tab, ranked, copy, regions, statuses, options, state),
     },
     rows,
     imageKind: IMAGE_KINDS[tab],
