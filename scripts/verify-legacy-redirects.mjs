@@ -3,10 +3,13 @@
  * Checks every row of the legacy redirect map against a running site:
  *
  *   1. the legacy URL answers with the expected status (302 by default) and
- *      `Location` equal to the map's target on the same host;
+ *      `Location` equal to the map's target exactly: an archive target on its
+ *      canonical brand's origin (the map's `brand` column), which may be
+ *      another brand than the legacy URL's; any other target on the host
+ *      requested;
  *   2. the target answers 200 with no further redirect, carries no `noindex`
- *      (meta robots or `X-Robots-Tag`), and an archive page's canonical has
- *      the same path on one of the editorial domains.
+ *      (meta robots or `X-Robots-Tag`), and its canonical equals the target on
+ *      the brand's origin exactly (for an archive target, the `Location` itself).
  *
  * It proves the site honours the map. Whether the map points at the right
  * article is settled by the map's own build, not here.
@@ -15,8 +18,14 @@
  *
  *   --map <csv>        default ~/wb-archive-data/redirects/redirects.csv
  *   --site <mode>      `local` ({brand}.localhost:3000, the default), `local:<port>`,
- *                      `live` (https://{domain}), or a list such as
- *                      `wealthbriefing.com=https://wb.example.app,...`
+ *                      `live` (each brand's primary host from src/brands.ts, `www` for the
+ *                      three publications, whatever host the baseline URL names), or a list
+ *                      such as `wealthbriefing.com=https://wb.example.app,...`
+ *   --env <name>       the site's NEXT_PUBLIC_SITE_ENV, which sets the brand origins in
+ *                      `Location` and canonicals (brandOrigin in src/brands.ts): `production`
+ *                      (primary hosts, the map's own targets), `staging` (staging hosts) or
+ *                      `development` ({brand}.localhost:3000 whatever the port under test).
+ *                      Default: production for `live`, development for `local`, staging for a list.
  *   --status <code>    expected redirect status, default 302
  *   --sample <n>       check n random rows instead of all of them
  *   --redirects-only   skip step 2
@@ -25,9 +34,10 @@
  *   --concurrency <n>  requests in flight, default 8
  *   --out <csv>        failures, default ~/wb-archive-data/redirects/verify-failures.csv
  *
+ * A target on a brand origin is fetched on the site under test for that brand.
  * A Vercel preview serves every domain on one host, so each request also sends
- * the `brand` cookie for its row's domain; known hosts ignore it. A protected
- * preview needs `VERCEL_AUTOMATION_BYPASS_SECRET` in the environment.
+ * the `brand` cookie for the brand it is meant for; known hosts ignore it. A
+ * protected preview needs `VERCEL_AUTOMATION_BYPASS_SECRET` in the environment.
  *
  * Exits 1 when any row fails.
  */
@@ -36,7 +46,11 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
-const LEGACY_DOMAINS = ['wealthbriefing.com', 'wealthbriefingasia.com', 'familywealthreport.com']
+import { BRANDS, EDITORIAL_BRAND_KEYS } from '../src/brands.ts'
+
+/** Legacy apex domain -> editorial brand key. */
+const DOMAIN_BRAND = new Map(EDITORIAL_BRAND_KEYS.map((key) => [BRANDS[key].domain, key]))
+const LEGACY_DOMAINS = [...DOMAIN_BRAND.keys()]
 const PROGRESS_EVERY = 5000
 const ATTEMPTS = 3
 
@@ -46,6 +60,7 @@ const { values } = parseArgs({
   options: {
     map: { type: 'string', default: path.join(homedir(), 'wb-archive-data/redirects/redirects.csv') },
     site: { type: 'string', default: 'local' },
+    env: { type: 'string' },
     status: { type: 'string', default: '302' },
     sample: { type: 'string' },
     'redirects-only': { type: 'boolean', default: false },
@@ -61,14 +76,13 @@ const concurrency = Number(values.concurrency)
 /** Legacy domain -> origin of the site under test. */
 function siteOrigins(mode) {
   if (mode === 'live') {
-    return new Map(LEGACY_DOMAINS.map((domain) => [domain, `https://${domain}`]))
+    return new Map(LEGACY_DOMAINS.map((domain) => [domain, `https://${BRANDS[DOMAIN_BRAND.get(domain)].host}`]))
   }
 
   if (mode === 'local' || mode.startsWith('local:')) {
     const port = mode.split(':')[1] ?? '3000'
 
-    // Brand keys are the domains without `.com`, see src/brands.ts.
-    return new Map(LEGACY_DOMAINS.map((domain) => [domain, `http://${domain.replace(/\.com$/, '')}.localhost:${port}`]))
+    return new Map(LEGACY_DOMAINS.map((domain) => [domain, `http://${DOMAIN_BRAND.get(domain)}.localhost:${port}`]))
   }
 
   const origins = new Map(
@@ -89,14 +103,25 @@ function siteOrigins(mode) {
 }
 
 const origins = siteOrigins(values.site)
+const siteEnv =
+  values.env ?? (values.site === 'live' ? 'production' : values.site.startsWith('local') ? 'development' : 'staging')
 
-// A canonical may name the www host or the apex, and locally the dev port; compared by hostname without www.
-// On a preview it names the brand's staging host, `{key}.vercel.app` in src/brands.ts.
-const bareHostname = (url) => new URL(url).hostname.replace(/^www\./, '')
-const editorialHostnames = new Set([
-  ...[...origins.values()].map(bareHostname),
-  ...LEGACY_DOMAINS.map((domain) => domain.replace(/\.com$/, '.vercel.app')),
-])
+if (!['production', 'staging', 'development'].includes(siteEnv)) {
+  throw new Error(`--env ${siteEnv}: expected production, staging or development`)
+}
+
+/** brandOrigin from src/brands.ts for the site's environment. */
+function brandOrigin(key) {
+  if (siteEnv === 'production') {
+    return `https://${BRANDS[key].host}`
+  }
+
+  if (siteEnv === 'staging') {
+    return `https://${BRANDS[key].stagingHost}`
+  }
+
+  return `${process.env.NEXT_PUBLIC_DEV_HTTPS === 'true' ? 'https' : 'http'}://${key}.localhost:3000`
+}
 
 function csvCells(line) {
   const result = []
@@ -134,9 +159,8 @@ const csvCell = (value) => (/[",\n]/.test(value) ? `"${value.replaceAll('"', '""
 
 const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
 
-function requestHeaders(domain) {
-  // Brand keys are the domains without `.com`, see src/brands.ts.
-  const headers = { cookie: `brand=${domain.replace(/\.com$/, '')}` }
+function requestHeaders(brand) {
+  const headers = { cookie: `brand=${brand}` }
 
   if (bypassSecret) {
     headers['x-vercel-protection-bypass'] = bypassSecret
@@ -145,10 +169,10 @@ function requestHeaders(domain) {
   return headers
 }
 
-async function request(url, domain) {
+async function request(url, brand) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const response = await fetch(url, { redirect: 'manual', headers: requestHeaders(domain) })
+      const response = await fetch(url, { redirect: 'manual', headers: requestHeaders(brand) })
       const body = response.status === 200 ? await response.text() : (await response.arrayBuffer(), '')
 
       return { status: response.status, headers: response.headers, body }
@@ -177,7 +201,13 @@ const column = Object.fromEntries(csvCells(lines[0]).map((name, index) => [name,
 let rows = lines.slice(1).map((line) => {
   const cells = csvCells(line)
 
-  return { legacy: cells[column.legacy_url], domain: cells[column.domain], target: cells[column.target_url] }
+  return {
+    legacy: cells[column.legacy_url],
+    domain: cells[column.domain],
+    target: cells[column.target_url],
+    // An older map has no brand column: every target on the legacy URL's own brand.
+    brand: 'brand' in column ? cells[column.brand] : DOMAIN_BRAND.get(cells[column.domain]),
+  }
 })
 
 if (values.sample) {
@@ -195,16 +225,16 @@ if (values.sample) {
 /** Step 2, once per distinct target URL. Resolves to null when the page passes, else the reason. */
 const targetChecks = new Map()
 
-function checkTarget(url, domain) {
+function checkTarget(url, brand, canonicalUrl) {
   if (!targetChecks.has(url)) {
-    targetChecks.set(url, checkTargetOnce(url, domain))
+    targetChecks.set(url, checkTargetOnce(url, brand, canonicalUrl))
   }
 
   return targetChecks.get(url)
 }
 
-async function checkTargetOnce(url, domain) {
-  const response = await request(url, domain)
+async function checkTargetOnce(url, brand, canonicalUrl) {
+  const response = await request(url, brand)
 
   if (response.error) {
     return `target: ${response.error}`
@@ -221,19 +251,13 @@ async function checkTargetOnce(url, domain) {
     return 'target: noindex'
   }
 
-  const { pathname } = new URL(url)
-
-  if (!pathname.startsWith('/archive/')) {
-    return null
-  }
-
-  const canonical = response.body.match(/<link[^>]+rel="canonical"[^>]*href="([^"]+)"/i)?.[1]
+  const canonical = response.body.match(/<link[^>]+rel="canonical"[^>]*href="([^"]+)"/i)?.[1]?.replace(/&(amp|#x27|#39|quot);/g, (_, name) => ({ amp: '&', '#x27': "'", '#39': "'", quot: '"' })[name])
 
   if (!canonical) {
     return 'target: no canonical'
   }
 
-  if (!editorialHostnames.has(bareHostname(canonical)) || new URL(canonical).pathname !== pathname) {
+  if (canonical !== canonicalUrl) {
     return `target: canonical ${canonical}`
   }
 
@@ -243,9 +267,30 @@ async function checkTargetOnce(url, domain) {
 async function checkRow(row) {
   const legacy = new URL(row.legacy)
   const target = new URL(row.target)
-  const origin = origins.get(row.domain)
-  const expectedLocation = `${origin}${target.pathname}${target.search}`
-  const response = await request(`${origin}${legacy.pathname}${legacy.search}`, row.domain)
+  const own = DOMAIN_BRAND.get(row.domain)
+  const brand = row.brand
+
+  if (!BRANDS[brand]?.host || ![BRANDS[brand].host, BRANDS[brand].domain].includes(target.hostname)) {
+    return `map: target off its brand ${brand}`
+  }
+
+  const archive = target.pathname.startsWith('/archive/')
+
+  if (!archive && brand !== own) {
+    return `map: non-archive target on another brand ${brand}`
+  }
+
+  const path = `${target.pathname}${target.search}`
+  // The page's canonical names the brand's origin for this environment; in production, the map's target itself.
+  const canonicalUrl = `${brandOrigin(brand)}${path}`
+  // An archive target leaves for its canonical brand's origin; any other stays on the host requested.
+  const expectedLocation = archive ? canonicalUrl : `${origins.get(row.domain)}${path}`
+
+  if (siteEnv === 'production' && archive && canonicalUrl !== row.target) {
+    return `map: target not on its brand's primary host`
+  }
+
+  const response = await request(`${origins.get(row.domain)}${legacy.pathname}${legacy.search}`, own)
 
   if (response.error) {
     return `legacy: ${response.error}`
@@ -261,7 +306,8 @@ async function checkRow(row) {
     return `legacy: location ${location}`
   }
 
-  return values['redirects-only'] ? null : checkTarget(expectedLocation, row.domain)
+  // Fetched on the site under test for the target's brand, which is the Location itself on `live`.
+  return values['redirects-only'] ? null : checkTarget(`${origins.get(BRANDS[brand].domain)}${path}`, brand, canonicalUrl)
 }
 
 const started = Date.now()
