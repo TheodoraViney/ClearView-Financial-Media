@@ -148,7 +148,9 @@ export async function archiveRequest(
 
   try {
     record = await getArchiveRecord(id)
-  } catch {
+  } catch (error) {
+    console.warn(`archive: record ${id} unavailable in the proxy, the page decides`, error)
+
     return null
   }
 
