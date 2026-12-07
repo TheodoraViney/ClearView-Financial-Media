@@ -73,31 +73,37 @@ export function legacyArticleId(search: string): number | null {
 }
 
 /**
- * Map keys to try for a legacy article URL, in order: the key as the map is built (`legacyKey`), the same without a
- * trailing slash, then, when a `?` in the title came unencoded, the path and query read back as one path with any
- * closing `?id=N` kept as the id. The map's key for such a title holds the `?` as text, as the sitemap encoded it.
+ * Map keys to try for a legacy article URL, in order. First, when a `?` in the title came unencoded, the path and
+ * query read back as one path with any closing `?id=N` kept as the id: the map's key for such a title holds the `?`
+ * as text, as the sitemap encoded it. Then the key as the map is built (`legacyKey`) and the same without a trailing
+ * slash, except when the query holds an id that URLSearchParams missed: that path is cut short at the `?` and may
+ * name another article, so the id decides instead.
  */
 export function legacyKeyCandidates(pathname: string, search: string): string[] {
-  const keys = [legacyKey(pathname, new URLSearchParams(search))]
-  const bare = pathname.replace(/\/+$/, '')
-
-  if (bare !== pathname && bare !== '') {
-    keys.push(legacyKey(bare, new URLSearchParams(search)))
-  }
+  const params = new URLSearchParams(search)
+  const keys: string[] = []
 
   if (search.length > 1) {
     const whole = pathname + search
     const withId = TRAILING_LEGACY_ID.exec(whole)
-    const key = withId
-      ? legacyKey(withId[1], new URLSearchParams({ id: withId[2] }))
-      : legacyKey(whole, new URLSearchParams())
 
-    if (!keys.includes(key)) {
-      keys.push(key)
+    keys.push(withId ? legacyKey(withId[1], new URLSearchParams({ id: withId[2] })) : legacyKey(whole, new URLSearchParams()))
+  }
+
+  const key = legacyKey(pathname, params)
+  const cutShort = legacyArticleId(search) !== null && !key.includes('?id=')
+
+  if (!cutShort) {
+    keys.push(key)
+
+    const bare = pathname.replace(/\/+$/, '')
+
+    if (bare !== pathname && bare !== '') {
+      keys.push(legacyKey(bare, params))
     }
   }
 
-  return keys
+  return [...new Set(keys)]
 }
 
 /** The archive id a map value leads to, or null for any other target. */

@@ -45,6 +45,19 @@ import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib
 // Shards never change within a deployment. Kept per instance, so repeat hits skip the disk.
 const shards = new Map<string, Promise<Record<string, string>>>()
 
+/** A failed read of a map shard or of the archive: the handler answers 503, a temporary failure, not 404. */
+class UnavailableError extends Error {}
+
+/** Runs a read of a shard or of the archive; a failure is logged and becomes an UnavailableError. */
+async function read<T>(what: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    console.error(`legacy redirect: ${what} unavailable`, error)
+    throw new UnavailableError(what)
+  }
+}
+
 function loadShard(name: string): Promise<Record<string, string>> {
   let shard = shards.get(name)
 
@@ -65,7 +78,8 @@ function loadShard(name: string): Promise<Record<string, string>> {
 /** The map value for the first of the keys the map holds. */
 async function lookupLegacyTarget(keys: readonly string[]): Promise<string | undefined> {
   for (const key of keys) {
-    const value = (await loadShard(legacyShard(key)))[key]
+    const shard = legacyShard(key)
+    const value = (await read(`shard ${shard}`, () => loadShard(shard)))[key]
 
     if (value !== undefined) {
       return value
@@ -79,7 +93,7 @@ type Target = { brand: EditorialBrandKey | null; path: string }
 
 /** Archive article `id` on its canonical brand, or undefined when the archive has no such article. Throws when the archive cannot answer. */
 async function archiveTarget(id: number, brand: EditorialBrandKey): Promise<Target | undefined> {
-  const record = await getArchiveRecord(id)
+  const record = await read(`archive record ${id}`, () => getArchiveRecord(id))
   const home = record && canonicalBrand(record.publications, brand)
 
   return record && home && isEditorialBrandKey(home) ? { brand: home, path: archiveArticlePath(record) } : undefined
@@ -140,9 +154,13 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
 
       target ??= mapTarget(await lookupLegacyTarget(keys.map((key) => key.toLowerCase())))
     }
-  } catch {
-    // The archive or a map shard is unreachable, or the archive is too slow.
-    return unavailable()
+  } catch (error) {
+    // A shard or the archive could not be read (logged in `read`). Any other error is a bug: let it surface as a 500.
+    if (error instanceof UnavailableError) {
+      return unavailable()
+    }
+
+    throw error
   }
 
   if (target === undefined) {
