@@ -11,9 +11,10 @@ const CLOSE_PROFILE_LABEL = 'Close company profile'
 const openProfileLabel = (name: string) => `Open company profile: ${name}`
 const siteLinkLabel = (label: string, name: string) => `${label}: ${name} (opens in a new tab)`
 
-// Logo heights (shared-shell event-partner-card `logo-size`): wide wordmarks small, squarer marks large, so the
-// logos look about the same size on a row of cards.
-const LOGO_HEIGHTS = { small: 'h-6', medium: 'h-9', large: 'h-16' }
+// Logo heights by shape (shared-shell event-partner-card `logo-size`): wide wordmarks lower, squarer marks taller, so
+// the logos look about the same size on a row of cards. 36 / 56 / 96, half as large again as the design's 24 / 36 / 64:
+// the client asked for bigger sponsor logos (feedback 2026-12-07).
+const LOGO_HEIGHTS = { small: 'h-9', medium: 'h-14', large: 'h-24' }
 
 function logoSize({ width, height }: MediaImage): keyof typeof LOGO_HEIGHTS {
   const ratio = height > 0 ? width / height : 1

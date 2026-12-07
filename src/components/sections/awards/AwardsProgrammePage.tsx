@@ -14,6 +14,7 @@ import { Heading } from '@/components/ui/Heading'
 import { LinkRow } from '@/components/ui/LinkRow'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
+import { PartnerCard } from '@/components/ui/PartnerCard'
 import { SectionNav } from '@/components/ui/SectionNav.client'
 import { trackAttributes } from '@/lib/analytics'
 import type {
@@ -197,7 +198,12 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                   {heading}
                   <div className="flex flex-col gap-10">
                     {sponsors.tiers.map((tier) => (
-                      <SponsorTier key={tier.key} tier={tier} />
+                      <SponsorTier
+                        key={tier.key}
+                        tier={tier}
+                        siteLabel={sponsors.siteLabel}
+                        dialogLinkLabel={sponsors.dialogLinkLabel}
+                      />
                     ))}
                   </div>
                 </>
@@ -453,33 +459,37 @@ function Section({
 }
 
 /**
- * One sponsor tier: its name (16/20.8 500, not in the design, which shows one grid), then the logos 2 / 3 / 4 a row
- * (gap 16 / 24 / 32) on white 3:2 tiles with a `border` rule, padded 16 / 24, each logo 60% of the tile wide (as the
- * design), contained so a tall logo stays inside the tile. A company without a logo shows its name.
+ * One sponsor tier: its name (16/20.8 500), then the event page's sponsor cards (PartnerCard with the pop-up) 1 / 2 / 3
+ * a row (gap 32), as the event page: from the header breakpoint on a device that hovers, hover swaps the logo for the
+ * name, the About and the "Sponsor Site" link; a click opens the pop-up with the full About and the site link.
  */
-function SponsorTier({ tier }: { tier: SponsorTierView }) {
+function SponsorTier({
+  tier,
+  siteLabel,
+  dialogLinkLabel,
+}: {
+  tier: SponsorTierView
+  siteLabel: string
+  dialogLinkLabel: string
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {tier.name && <h3 className={GROUP_HEADING}>{tier.name}</h3>}
-      <ul className={cx('grid grid-cols-2 md:grid-cols-3 header:grid-cols-4', CARD_GAP)}>
+      <ul className="grid gap-8 md:grid-cols-2 header:grid-cols-3">
         {tier.sponsors.map((sponsor) => (
-          <li
-            key={sponsor.key}
-            className="flex aspect-3/2 min-w-0 items-center justify-center rounded-sm border border-border bg-white p-4 md:p-6"
-          >
-            {sponsor.logo ? (
-              <Media
-                image={{ ...sponsor.logo, alt: stegaClean(sponsor.name) }}
-                // 3/5 of a card: 2 across (at most ~195) below 768, 3 (at most ~187) to 1199, 4 (at most ~98) from 1200.
-                sizes="(min-width: 75rem) 100px, (min-width: 48rem) 20vw, 30vw"
-                fit="contain-center"
-                className="h-full w-3/5"
-              />
-            ) : (
-              <span className="text-center text-base leading-title font-medium text-balance wrap-anywhere text-foreground">
-                {sponsor.name}
-              </span>
-            )}
+          <li key={sponsor.key} className="flex min-w-0 flex-col">
+            <PartnerCard
+              name={sponsor.name}
+              label={sponsor.label}
+              logo={sponsor.logo}
+              description={sponsor.description}
+              href={sponsor.href}
+              hoverFrom="header"
+              action="modal"
+              about={sponsor.about && <RichText value={sponsor.about} size="loose" spacing="tight" under="h2" />}
+              siteLabel={siteLabel}
+              dialogLinkLabel={dialogLinkLabel}
+            />
           </li>
         ))}
       </ul>

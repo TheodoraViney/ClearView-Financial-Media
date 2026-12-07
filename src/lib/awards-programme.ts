@@ -6,6 +6,7 @@ import type { MediaImage } from '@/components/ui/Media'
 
 import type { OtherProgrammeView } from './award-category'
 
+import type { EventPartnerView } from './event-page'
 import type { AdUnits } from './gam'
 import type { HeadingLevel } from './headings'
 import type { PersonView } from './person'
@@ -42,7 +43,8 @@ export type JudgesPanelView = {
   people: JudgeView[]
 }
 
-export type SponsorView = { key: string; name: string; logo: MediaImage | null }
+/** A sponsor card, the same as the event page's (PartnerCard with the pop-up). */
+export type SponsorView = EventPartnerView
 
 /** One sponsor tier (a companyGroup of `sponsorTypes`): its name above its logos. */
 export type SponsorTierView = { key: string; name: string | null; sponsors: SponsorView[] }
@@ -127,7 +129,14 @@ export type AwardsProgrammeView = {
     intro: string
     steps: { key: string; text: RichTextValue }[]
   } | null
-  sponsors: { heading: HeadingView; tiers: SponsorTierView[] } | null
+  sponsors: {
+    heading: HeadingView
+    tiers: SponsorTierView[]
+    /** The card's site link label ("Sponsor Site"). */
+    siteLabel: string
+    /** The pop-up's site link label ("Go to Sponsor Site"). */
+    dialogLinkLabel: string
+  } | null
   judges: { heading: HeadingView; intro: RichTextValue | null; panels: JudgesPanelView[] } | null
   /**
    * The intro (text, image or video above the lists) and the finalists by category group, with "All" for the group
