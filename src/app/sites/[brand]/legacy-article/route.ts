@@ -33,8 +33,9 @@ import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib
  * next.config). The map holds the URLs of the legacy sitemaps. Search engines
  * also know other spellings of the same articles: `?id=N` alone, `?id=N&page=2`,
  * a retitled path with the same id, a title in another case. A URL the map
- * misses is tried, in order, with an unencoded `?` read back into the title,
- * then by its id in the archive (as a print view), then in lower case. What is
+ * misses is tried with an unencoded `?` read back into the title, each key as
+ * spelled and then in lower case (the map stores keys in lower case), then by
+ * its id in the archive (as a print view). What is
  * still missing is a 404, not a redirect to the home page, which search
  * engines would treat as a soft 404.
  *
@@ -143,16 +144,15 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
         target = page ? { brand: null, path: page.path } : undefined
       }
     } else {
+      // As spelled first: only spellings that differ just in case from another article's are stored that way.
       const keys = legacyKeyCandidates(legacy.pathname, legacy.search)
-      target = mapTarget(await lookupLegacyTarget(keys))
+      target = mapTarget(await lookupLegacyTarget([...keys, ...keys.map((key) => key.toLowerCase())]))
 
       const id = target ? null : legacyArticleId(legacy.search)
 
       if (id !== null) {
         target = await archiveTarget(id, brand)
       }
-
-      target ??= mapTarget(await lookupLegacyTarget(keys.map((key) => key.toLowerCase())))
     }
   } catch (error) {
     // A shard or the archive could not be read (logged in `read`). Any other error is a bug: let it surface as a 500.

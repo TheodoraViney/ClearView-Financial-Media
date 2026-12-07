@@ -114,32 +114,55 @@ function targetArchiveId(value: string): number | null {
 }
 
 /**
- * Lower-case keys for the map, for a legacy URL whose title differs from the sitemap's only in case
- * (`ousted-tiedemann-…` for `Ousted-Tiedemann-…`). Only keys without an id: a URL with an id is found by its id.
- * A lower-case key never replaces one the map holds as it is. When several keys meet in one lower-case key, the
- * most recent article wins (ids are sequential), the rule the map applies to a reused legacy address.
+ * The map with its keys in lower case, so a legacy URL whose title differs from the sitemap's only in case
+ * (`ousted-tiedemann-…` for `Ousted-Tiedemann-…`) finds its article: the handler looks a key up as it is, then in
+ * lower case. Keys that meet in one lower-case key but lead to different articles (a title reused with another
+ * case, each spelling its own article) also stay as they are, and their lower-case key leads to the spelling that is
+ * already lower case, else to the most recent article (ids are sequential), the rule for a reused legacy address.
  */
-export function lowercaseLegacyKeys(map: ReadonlyMap<string, string>): Map<string, string> {
-  const lower = new Map<string, string>()
+export function foldLegacyKeyCase(map: ReadonlyMap<string, string>): { map: Map<string, string>; exceptions: number } {
+  const groups = new Map<string, [string, string][]>()
 
-  for (const [key, value] of map) {
-    const lowered = key.toLowerCase()
+  for (const entry of map) {
+    const lowered = entry[0].toLowerCase()
+    const group = groups.get(lowered)
 
-    if (lowered === key || map.has(lowered) || key.includes('?id=')) {
-      continue
-    }
-
-    const held = lower.get(lowered)
-    const rank = targetArchiveId(value) ?? -1
-    const heldRank = held === undefined ? -2 : (targetArchiveId(held) ?? -1)
-
-    // Ties (the same article, or two non-archive targets) keep the lesser value, so the result is independent of order.
-    if (rank > heldRank || (rank === heldRank && held !== undefined && value < held)) {
-      lower.set(lowered, value)
+    if (group) {
+      group.push(entry)
+    } else {
+      groups.set(lowered, [entry])
     }
   }
 
-  return lower
+  const folded = new Map<string, string>()
+  let exceptions = 0
+
+  for (const [lowered, group] of groups) {
+    if (new Set(group.map(([, value]) => value)).size === 1) {
+      folded.set(lowered, group[0][1])
+      continue
+    }
+
+    exceptions++
+
+    for (const [key, value] of group) {
+      folded.set(key, value)
+    }
+
+    if (!folded.has(lowered)) {
+      // Most recent article first; ties (two non-archive targets) take the lesser value, independent of order.
+      const [, latest] = group.reduce((best, entry) => {
+        const rank = targetArchiveId(entry[1]) ?? -1
+        const bestRank = targetArchiveId(best[1]) ?? -1
+
+        return rank > bestRank || (rank === bestRank && entry[1] < best[1]) ? entry : best
+      })
+
+      folded.set(lowered, latest)
+    }
+  }
+
+  return { map: folded, exceptions }
 }
 
 /** Shard file name for a key: the first byte of its SHA-256, so 256 shards. */

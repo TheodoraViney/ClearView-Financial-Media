@@ -16,8 +16,9 @@
  *
  * The bare article script with a trailing slash (`/html/article.php/`,
  * `/article.php/`) is also stored without it, so either spelling resolves.
- * Keys without an id are also stored in lower case (lowercaseLegacyKeys), for
- * a legacy URL whose title differs from the sitemap's only in case.
+ * Keys are stored in lower case (foldLegacyKeyCase), so a URL whose title
+ * differs from the sitemap's only in case resolves; spellings that differ only
+ * in case but lead to different articles also keep their own keys.
  *
  * Fails, writing nothing, on a target off its brand's host, a non-archive
  * target off the legacy URL's own brand, or one key with two different targets.
@@ -34,7 +35,7 @@ import {
   legacyKey,
   legacyShard,
   legacyTargetValue,
-  lowercaseLegacyKeys,
+  foldLegacyKeyCase,
 } from '../src/lib/legacy-redirects.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -156,13 +157,6 @@ for (const line of lines.slice(1)) {
   }
 }
 
-const exact = new Map([...shards.values()].flatMap((map) => Object.entries(map)))
-const lowercase = lowercaseLegacyKeys(exact)
-
-for (const [key, value] of lowercase) {
-  add(key, value)
-}
-
 if (errors.length > 0) {
   for (const error of errors.slice(0, 20)) {
     console.error(error)
@@ -171,13 +165,25 @@ if (errors.length > 0) {
   throw new Error(`${errors.length} bad rows, nothing written`)
 }
 
+const exact = new Map([...shards.values()].flatMap((map) => Object.entries(map)))
+const { map: folded, exceptions } = foldLegacyKeyCase(exact)
+const written = new Map()
+
+for (const [key, value] of folded) {
+  const shard = legacyShard(key)
+  const map = written.get(shard) ?? {}
+
+  map[key] = value
+  written.set(shard, map)
+}
+
 const out = path.join(ROOT, LEGACY_REDIRECTS_DIR)
 
 await rm(out, { recursive: true, force: true })
 await mkdir(out, { recursive: true })
 
 // One entry per line and sorted keys, so a rebuild diffs line by line.
-for (const [shard, map] of shards) {
+for (const [shard, map] of written) {
   const body = Object.keys(map)
     .sort()
     .map((key) => `${JSON.stringify(key)}:${JSON.stringify(map[key])}`)
@@ -187,5 +193,5 @@ for (const [shard, map] of shards) {
 }
 
 console.log(
-  `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths (${lowercase.size} lower-case) in ${shards.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
+  `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths, ${folded.size} keys in lower case, ${exceptions} case groups also as spelled, in ${written.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
 )
