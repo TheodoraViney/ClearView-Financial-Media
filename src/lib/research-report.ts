@@ -11,6 +11,7 @@ import type { ArticleCardView } from './article'
 import type { HeadingView } from './awards-programme'
 import type { AdUnitView } from './gam'
 import type { PersonView } from './person'
+import type { ReportChapter } from './research-report-body'
 
 /*
  * The research report page (/resource/{slug}) and its Executive Summary page (/resource/{slug}/{summary slug}) on
@@ -154,9 +155,14 @@ export type ResearchReportBody = ResearchReportBodyBlock[]
 /** The report itself under the landing sections, its gate form and its PDF. Null while the body has no content. */
 export type ResearchReportBodyView = {
   body: ResearchReportBody
+  /** The body's h2 headings, in the section navigation after the landing sections. */
+  chapters: ReportChapter[]
   contentsHeading: HeadingView
   gate: {
-    /** Lead capture, not protection: the locked part is everything after the first `reportGate` block, else all of it. */
+    /**
+     * Lead capture, not protection: the locked part is everything after the first `reportGate` block, else all of it.
+     * Off while any form label is empty, so a form with blank labels never shows.
+     */
     enabled: boolean
     heading: HeadingView
     text: string
@@ -180,6 +186,8 @@ export type ResearchReportBodyView = {
 /** The research report page (/resource/{slug}) as plain props. A section without content is null, its nav link too. */
 export type ResearchReportView = {
   title: string
+  /** Stega-cleaned: the key of the report's unlock flag. */
+  slug: string
   breadcrumb: BreadcrumbItem[]
   typeLabel: string
   edition: string | null
@@ -189,7 +197,8 @@ export type ResearchReportView = {
   /** The download form or Issuu link, else the PDF; null without either. */
   download: LinkView | null
   cover: MediaImage | null
-  nav: { id: ResearchReportSectionId; label: string }[]
+  /** The landing sections' ids, with the report's chapters before Related research. */
+  nav: { id: string; label: string }[]
   summary: { heading: HeadingView; text: RichTextValue | null; fullSummary: LinkView | null } | null
   keyFindings: { heading: HeadingView; items: { key: string; value: string; text: string; note: string | null }[] } | null
   methodology: {

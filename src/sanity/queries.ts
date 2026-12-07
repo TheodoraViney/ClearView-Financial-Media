@@ -1247,3 +1247,12 @@ export const LLMS_QUERY = defineQuery(`
     ] | order(publishedAt desc)[0...5]{ _type, title, "slug": slug.current }
   }
 `)
+
+// The research report PDF's publication (`$id` is brandDocumentId of the report's `publication`): its title and logo
+// for the title page and the running header. The logo is usually an SVG; the PDF asks the CDN for a PNG of it.
+export const REPORT_PDF_BRAND_QUERY = defineQuery(`
+  *[_id == $id && _type == "brand"][0]{
+    title,
+    "logo": logo.asset->{ url, "width": metadata.dimensions.width, "height": metadata.dimensions.height }
+  }
+`)

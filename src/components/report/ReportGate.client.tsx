@@ -36,6 +36,8 @@ export type ReportGateView = ResearchReportBodyView['gate']
 // Hover and focus rings as the subscribe pop-up: 180ms ease-out.
 const MOTION = 'out'
 
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 // ---------------------------------------------------------------------------------------------------------------
 // The unlock flag: localStorage per report, mirrored in memory so an unlock holds for this page even where storage
 // throws (blocked site data), and broadcast so every gate and PDF button of the report updates in the same tab.
@@ -140,6 +142,7 @@ export function ReportGate({
   const textId = `${id}-text`
   const fieldErrorId = `${id}-field-error`
   const contentRef = useRef<HTMLDivElement>(null)
+  const formRef = useRef<HTMLDivElement>(null)
   const sending = useRef(false)
   const focusOnUnlock = useRef(false)
   const [pending, setPending] = useState(false)
@@ -151,6 +154,61 @@ export function ReportGate({
       focusOnUnlock.current = false
       contentRef.current?.focus()
     }
+  }, [locked])
+
+  // A heading inside the locked part (a section nav or contents link, or the address's hash) would scroll the clipped
+  // box and land on blurred text: the reader is taken to the form instead.
+  useEffect(() => {
+    const content = contentRef.current
+
+    if (!locked || !content) {
+      return
+    }
+
+    const lockedTarget = (hash: string | null | undefined) => {
+      let id = ''
+
+      try {
+        id = hash?.startsWith('#') ? decodeURIComponent(hash.slice(1)) : ''
+      } catch {
+        return null
+      }
+
+      const target = id ? document.getElementById(id) : null
+
+      return target && content.contains(target) ? target : null
+    }
+
+    const goToForm = (focus: boolean) => {
+      content.parentElement?.scrollTo({ top: 0 })
+      formRef.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' })
+
+      if (focus) {
+        formRef.current?.querySelector<HTMLInputElement>('input:not([tabindex="-1"])')?.focus({ preventScroll: true })
+      }
+    }
+
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return
+      }
+
+      const link = (event.target as Element | null)?.closest?.('a[href^="#"]')
+
+      if (link && lockedTarget(link.getAttribute('href'))) {
+        event.preventDefault()
+        event.stopPropagation()
+        goToForm(true)
+      }
+    }
+
+    if (lockedTarget(window.location.hash)) {
+      goToForm(false)
+    }
+
+    document.addEventListener('click', onClick, true)
+
+    return () => document.removeEventListener('click', onClick, true)
   }, [locked])
 
   const validate = (data: FormData): FieldErrors<ReportAccessField> => ({
@@ -239,7 +297,7 @@ export function ReportGate({
       </div>
 
       {locked && (
-        <div className="relative -mt-40 flex flex-col gap-6 rounded-sm bg-white p-6 shadow-modal inset-ring inset-ring-border md:mx-auto md:max-w-2xl md:p-8">
+        <div ref={formRef} className="relative -mt-40 flex flex-col gap-6 rounded-sm bg-white p-6 shadow-modal inset-ring inset-ring-border md:mx-auto md:max-w-2xl md:p-8">
           <div className="flex flex-col gap-3">
             {gate.heading && (
               <Heading as={gate.heading.as} id={headingId} className="text-title-xl font-medium text-foreground">

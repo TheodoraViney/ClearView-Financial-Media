@@ -1,4 +1,10 @@
-import { PortableText, stegaClean, type PortableTextComponents, type PortableTextProps } from 'next-sanity'
+import {
+  PortableText,
+  stegaClean,
+  type PortableTextBlock,
+  type PortableTextComponents,
+  type PortableTextProps,
+} from 'next-sanity'
 
 import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { ConsentEmbed, type EmbedConsentCopy } from '@/components/ui/ConsentEmbed.client'
@@ -71,6 +77,65 @@ const blocks = {
     <blockquote className="m-0 border-l-2 border-border pl-4 text-base leading-copy text-grey">{children}</blockquote>
   ),
 } satisfies PortableTextComponents['block']
+
+// Screen-reader-only name of a table's sideways-scrolling region.
+const TABLE_REGION_LABEL = 'Table'
+
+type TableValue = {
+  headerRows?: number | null
+  rows?: { _key: string; cells?: { _key: string; value?: PortableTextBlock[] | null }[] | null }[] | null
+}
+
+/**
+ * A Portable Text table: 14/19.6, the first `headerRows` rows as column headers over a rule, a rule between body rows.
+ * Columns keep at least 128px, so a wide table scrolls sideways inside a focusable region instead of squeezing.
+ */
+function Table({ value }: { value: TableValue }) {
+  const rows = (value.rows ?? []).filter((row) => (row.cells ?? []).length > 0)
+  const headerCount = Math.min(Math.max(Math.trunc(value.headerRows ?? 0), 0), rows.length)
+
+  if (rows.length === 0) {
+    return null
+  }
+
+  const cells = (row: (typeof rows)[number], header: boolean) =>
+    (row.cells ?? []).map((cell) => {
+      const content = <PortableText value={cell.value ?? []} components={cellComponents} />
+
+      return header ? (
+        <th key={cell._key} scope="col" className="min-w-32 py-3 pr-6 align-bottom font-medium last:pr-0">
+          {content}
+        </th>
+      ) : (
+        <td key={cell._key} className="min-w-32 py-3 pr-6 align-top last:pr-0">
+          {content}
+        </td>
+      )
+    })
+
+  return (
+    <div data-flow="block" role="region" aria-label={TABLE_REGION_LABEL} tabIndex={0} className="min-w-0 overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm leading-copy text-foreground">
+        {headerCount > 0 && (
+          <thead>
+            {rows.slice(0, headerCount).map((row) => (
+              <tr key={row._key} className="border-b border-foreground">
+                {cells(row, true)}
+              </tr>
+            ))}
+          </thead>
+        )}
+        <tbody>
+          {rows.slice(headerCount).map((row) => (
+            <tr key={row._key} className="border-b border-border last:border-b-0">
+              {cells(row, false)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 const components: PortableTextComponents = {
   block: blocks,
@@ -145,7 +210,17 @@ const components: PortableTextComponents = {
         narrow={value.narrow}
       />
     ),
+    table: Table,
+    // The research report's gate marker: the page splits the body at it, so it draws nothing itself.
+    reportGate: () => null,
   },
+}
+
+// A table cell holds plain paragraphs with links.
+const cellComponents: PortableTextComponents = {
+  block: { normal: ({ children }) => <p className="text-pretty">{children}</p> },
+  marks: components.marks,
+  unknownType: () => null,
 }
 
 type Embed = { provider?: string; id?: string; hash?: string; caption?: string }
@@ -439,6 +514,26 @@ function withHeadingTags(
   return { ...base, block: { ...(base.block as Record<string, unknown>), ...shifted } as PortableTextComponents['block'] }
 }
 
+/**
+ * `components` with each stored h2 that has an id in `anchors` (by block key) carrying it as a target of the page's
+ * section navigation (`data-section-anchor` lands it below the sticky nav).
+ */
+function withSectionAnchors(base: PortableTextComponents, anchors: Record<string, string>): PortableTextComponents {
+  const h2: NonNullable<PortableTextComponents['block']> = {
+    h2: ({ children, value }) => {
+      const id = value._key ? anchors[value._key] : undefined
+
+      return (
+        <h2 id={id} data-section-anchor={id ? '' : undefined} className={HEADING_CLASS.h2}>
+          {children}
+        </h2>
+      )
+    },
+  }
+
+  return { ...base, block: { ...(base.block as Record<string, unknown>), ...h2 } as PortableTextComponents['block'] }
+}
+
 /** A Portable Text value for `RichText`. */
 export type RichTextValue = PortableTextProps['value']
 
@@ -453,6 +548,7 @@ export function RichText({
   spacing = 'default',
   variant = 'default',
   anchors,
+  types,
   embedCopy,
   under,
   className,
@@ -463,8 +559,10 @@ export function RichText({
   spacing?: 'default' | 'tight'
   /** Opt-in `legal`: the legal page body (`legalComponents`, `.legal-flow`); `size` and `spacing` do not apply. */
   variant?: 'default' | 'legal'
-  /** `legal` only: H2 and H3 anchor ids by block key. */
+  /** `legal`: H2 and H3 anchor ids by block key. Otherwise H2 ids by block key, section navigation targets. */
   anchors?: Record<string, string>
+  /** Members added to or replacing the body members (a research report's charts). */
+  types?: PortableTextComponents['types']
   /** Renders embedded players, with this text shown until the reader allows them; without it embeds are skipped. */
   embedCopy?: EmbedConsentCopy
   /**
@@ -483,11 +581,13 @@ export function RichText({
   }
 
   const sized = embedCopy ? withEmbeds(SIZE_COMPONENTS[size], embedCopy) : SIZE_COMPONENTS[size]
+  const members = types ? { ...sized, types: { ...sized.types, ...types } } : sized
+  const anchored = anchors ? withSectionAnchors(members, anchors) : members
   const tags = under ? headingTags(value, under) : null
 
   return (
     <div className={cx('article-flow min-w-0', spacing === 'tight' && 'article-flow-tight', className)}>
-      <PortableText value={value} components={tags ? withHeadingTags(sized, tags) : sized} />
+      <PortableText value={value} components={tags ? withHeadingTags(anchored, tags) : anchored} />
     </div>
   )
 }

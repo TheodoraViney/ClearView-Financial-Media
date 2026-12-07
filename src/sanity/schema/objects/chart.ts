@@ -3,6 +3,7 @@ import { type Path, defineArrayMember, defineField, defineType } from 'sanity'
 
 import { checkChart } from '@/lib/charts/check'
 import { CHART_TYPE_LABELS, CHART_TYPE_NAMES, isChartTypeName } from '@/lib/charts/types'
+import { ChartInput } from '@/sanity/components/chart-input'
 
 type ChartValue = {
   chartType?: string
@@ -69,6 +70,7 @@ export const chart = defineType({
   title: 'Chart',
   type: 'object',
   icon: BarChartIcon,
+  components: { input: ChartInput },
   fields: [
     defineField({
       name: 'chartType',

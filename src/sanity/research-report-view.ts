@@ -27,6 +27,7 @@ import {
   type ResearchReportSectionId,
   type ResearchReportView,
 } from '@/lib/research-report'
+import { reportChapters } from '@/lib/research-report-body'
 import { RESEARCH_REPORT_PAGE_COPY_KEYS, type ResearchReportPageCopy, type ResearchReportPageCopyKey } from '@/lib/research-report-copy'
 
 import { clipDescription, sectionHeading } from './awards-programme-view'
@@ -157,24 +158,26 @@ function toReportBody(report: ResearchReportData, copy: ResearchReportPageCopy):
     return { ...block, chartType: isChartTypeName(chartType) ? chartType : null }
   })
   const publication = stegaClean(report.publication)
+  const labels = {
+    firstName: copy.gateFirstNameLabel,
+    lastName: copy.gateLastNameLabel,
+    company: copy.gateCompanyLabel,
+    email: copy.gateEmailLabel,
+    consent: copy.gateConsentText,
+    submit: copy.gateSubmitLabel,
+    fieldError: copy.gateFieldErrorText,
+    error: copy.gateErrorText,
+  }
 
   return {
     body,
+    chapters: reportChapters(body),
     contentsHeading: sectionHeading(copy.contentsHeading),
     gate: {
-      enabled: report.gateEnabled === true,
+      enabled: report.gateEnabled === true && Object.values(labels).every(filled),
       heading: sectionHeading(copy.gateHeading),
       text: copy.gateText,
-      labels: {
-        firstName: copy.gateFirstNameLabel,
-        lastName: copy.gateLastNameLabel,
-        company: copy.gateCompanyLabel,
-        email: copy.gateEmailLabel,
-        consent: copy.gateConsentText,
-        submit: copy.gateSubmitLabel,
-        fieldError: copy.gateFieldErrorText,
-        error: copy.gateErrorText,
-      },
+      labels,
     },
     publication: publication && isEditorialBrandKey(publication) ? publication : null,
     pdfHref: researchPdfHref(report.slug),
@@ -249,6 +252,7 @@ export function toResearchReportView({
 
   const view: Omit<ResearchReportView, 'nav'> = {
     title: report.title ?? '',
+    slug: stegaClean(report.slug) ?? '',
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
       { label: copy.breadcrumbResearchLabel, href: RESEARCH_LISTING_PATH },
@@ -300,7 +304,7 @@ export function toResearchReportView({
     ads: { top: ads.top, side: ads.side },
   }
 
-  // One link per section that has content, in page order.
+  // One link per section that has content, in page order; the report body sits between the partner and related research.
   const sections: [ResearchReportSectionId, unknown, ResearchReportPageCopyKey][] = [
     ['executive-summary', view.summary, 'navExecutiveSummaryLabel'],
     ['key-findings', view.keyFindings, 'navKeyFindingsLabel'],
@@ -309,8 +313,12 @@ export function toResearchReportView({
     ['research-partner', view.researchPartner, 'navResearchPartnerLabel'],
     ['related-research', view.relatedResearch, 'navRelatedResearchLabel'],
   ]
+  const links = sections.flatMap(([id, section, label]) => (section ? [{ id, label: copy[label] }] : []))
+  const chapters = (view.report?.chapters ?? []).map(({ id, label }) => ({ id, label }))
+  const relatedLink = links.findIndex((link) => link.id === 'related-research')
+  const at = relatedLink < 0 ? links.length : relatedLink
 
-  return { ...view, nav: sections.flatMap(([id, section, label]) => (section ? [{ id, label: copy[label] }] : [])) }
+  return { ...view, nav: [...links.slice(0, at), ...chapters, ...links.slice(at)] }
 }
 
 /** The Executive Summary page as plain props. Call it only when executiveSummaryPagePath(report) is set. */
