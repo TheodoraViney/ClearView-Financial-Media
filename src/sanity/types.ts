@@ -28,9 +28,31 @@ export type PageReference = {
   [internalGroqTypeReferenceTo]?: "page";
 };
 
+export type CategoryReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "category";
+};
+
+export type TopicReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "topic";
+};
+
+export type RegionReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "region";
+};
+
 export type Link = {
   kind?: "internal" | "external" | "hub";
-  internal?: PageReference;
+  internal?:
+    PageReference | CategoryReference | TopicReference | RegionReference;
   external?: string;
   hub?: "awards" | "events" | "research";
 };
@@ -69,27 +91,6 @@ export type ResourceReference = {
   _type: "reference";
   _weak?: boolean;
   [internalGroqTypeReferenceTo]?: "resource";
-};
-
-export type CategoryReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "category";
-};
-
-export type TopicReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "topic";
-};
-
-export type RegionReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "region";
 };
 
 export type PostCardsLink = {
@@ -4231,15 +4232,15 @@ export type Geopoint = {
 
 export type AllSanitySchemaTypes =
   | PageReference
+  | CategoryReference
+  | TopicReference
+  | RegionReference
   | Link
   | SearchLabels
   | PostReference
   | ConferenceEventReference
   | AwardsProgrammeReference
   | ResourceReference
-  | CategoryReference
-  | TopicReference
-  | RegionReference
   | PostCardsLink
   | PostBriefsLink
   | Button
@@ -4397,17 +4398,37 @@ export type SHELL_QUERY_RESULT = {
                   kind: "external" | "hub" | "internal" | null;
                   external: string | null;
                   hub: "awards" | "events" | "research" | null;
-                  internal: {
-                    _type: "page";
-                    slug: string | null;
-                    brand:
-                      | "clearview"
-                      | "familywealthreport"
-                      | "wealthbriefing"
-                      | "wealthbriefingasia"
-                      | null;
-                    brands: null;
-                  } | null;
+                  internal:
+                    | {
+                        _type: "category";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "page";
+                        slug: string | null;
+                        brand:
+                          | "clearview"
+                          | "familywealthreport"
+                          | "wealthbriefing"
+                          | "wealthbriefingasia"
+                          | null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "region";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | {
+                        _type: "topic";
+                        slug: string | null;
+                        brand: null;
+                        brands: null;
+                      }
+                    | null;
                 } | null;
               }> | null;
             }
@@ -4419,17 +4440,37 @@ export type SHELL_QUERY_RESULT = {
                 kind: "external" | "hub" | "internal" | null;
                 external: string | null;
                 hub: "awards" | "events" | "research" | null;
-                internal: {
-                  _type: "page";
-                  slug: string | null;
-                  brand:
-                    | "clearview"
-                    | "familywealthreport"
-                    | "wealthbriefing"
-                    | "wealthbriefingasia"
-                    | null;
-                  brands: null;
-                } | null;
+                internal:
+                  | {
+                      _type: "category";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "page";
+                      slug: string | null;
+                      brand:
+                        | "clearview"
+                        | "familywealthreport"
+                        | "wealthbriefing"
+                        | "wealthbriefingasia"
+                        | null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "region";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | {
+                      _type: "topic";
+                      slug: string | null;
+                      brand: null;
+                      brands: null;
+                    }
+                  | null;
               } | null;
               links: null;
             }
@@ -4449,17 +4490,37 @@ export type SHELL_QUERY_RESULT = {
             kind: "external" | "hub" | "internal" | null;
             external: string | null;
             hub: "awards" | "events" | "research" | null;
-            internal: {
-              _type: "page";
-              slug: string | null;
-              brand:
-                | "clearview"
-                | "familywealthreport"
-                | "wealthbriefing"
-                | "wealthbriefingasia"
-                | null;
-              brands: null;
-            } | null;
+            internal:
+              | {
+                  _type: "category";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "page";
+                  slug: string | null;
+                  brand:
+                    | "clearview"
+                    | "familywealthreport"
+                    | "wealthbriefing"
+                    | "wealthbriefingasia"
+                    | null;
+                  brands: null;
+                }
+              | {
+                  _type: "region";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | {
+                  _type: "topic";
+                  slug: string | null;
+                  brand: null;
+                  brands: null;
+                }
+              | null;
           } | null;
           links: null;
         }> | null;
@@ -4544,17 +4605,37 @@ export type SHELL_QUERY_RESULT = {
               kind: "external" | "hub" | "internal" | null;
               external: string | null;
               hub: "awards" | "events" | "research" | null;
-              internal: {
-                _type: "page";
-                slug: string | null;
-                brand:
-                  | "clearview"
-                  | "familywealthreport"
-                  | "wealthbriefing"
-                  | "wealthbriefingasia"
-                  | null;
-                brands: null;
-              } | null;
+              internal:
+                | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "page";
+                    slug: string | null;
+                    brand:
+                      | "clearview"
+                      | "familywealthreport"
+                      | "wealthbriefing"
+                      | "wealthbriefingasia"
+                      | null;
+                    brands: null;
+                  }
+                | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | null;
             } | null;
           }> | null;
         }> | null;
@@ -4586,17 +4667,37 @@ export type SHELL_QUERY_RESULT = {
               kind: "external" | "hub" | "internal" | null;
               external: string | null;
               hub: "awards" | "events" | "research" | null;
-              internal: {
-                _type: "page";
-                slug: string | null;
-                brand:
-                  | "clearview"
-                  | "familywealthreport"
-                  | "wealthbriefing"
-                  | "wealthbriefingasia"
-                  | null;
-                brands: null;
-              } | null;
+              internal:
+                | {
+                    _type: "category";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "page";
+                    slug: string | null;
+                    brand:
+                      | "clearview"
+                      | "familywealthreport"
+                      | "wealthbriefing"
+                      | "wealthbriefingasia"
+                      | null;
+                    brands: null;
+                  }
+                | {
+                    _type: "region";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | {
+                    _type: "topic";
+                    slug: string | null;
+                    brand: null;
+                    brands: null;
+                  }
+                | null;
             } | null;
           }> | null;
         }> | null;

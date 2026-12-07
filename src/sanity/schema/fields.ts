@@ -2,6 +2,7 @@ import {
   type ConditionalProperty,
   type FieldDefinition,
   type Path,
+  type ReferenceFilterResolver,
   type SlugIsUniqueValidator,
   type StringRule,
   type ValidationContext,
@@ -251,6 +252,8 @@ export const linkField = (
     allowAnchor?: boolean
     /** The document types the link may point at; every routable type (`LINKABLE_TYPES`) when left out. */
     documentTypes?: readonly string[]
+    /** Narrows the document search, e.g. to the pages of the brand the link belongs to. */
+    filter?: ReferenceFilterResolver
     hidden?: ConditionalProperty
   } = {},
 ) => {
@@ -265,6 +268,7 @@ export const linkField = (
     labelRequired = false,
     allowAnchor = false,
     documentTypes = LINKABLE_TYPES,
+    filter,
     hidden,
   } = options
   const kindOf = (parent: unknown): LinkKind | undefined => (parent as LinkValue | undefined)?.kind
@@ -311,6 +315,7 @@ export const linkField = (
         title: 'Document',
         type: 'reference',
         to: documentTypes.map((type) => ({ type })),
+        options: filter ? { filter, disableNew: true } : undefined,
         hidden: ({ parent }) => kindOf(parent) !== 'internal',
         validation: (Rule) =>
           Rule.custom((value, context) => {
