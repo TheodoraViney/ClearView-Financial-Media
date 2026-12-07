@@ -78,6 +78,13 @@ export function researchDownloadHref(report: {
   return safeHref(report.downloadUrl) ?? safeHref(report.downloadFileUrl)
 }
 
+/** A research report's generated PDF, /resource/{slug}/pdf on ClearView: null without a slug. */
+export function researchPdfHref(slug: string | null | undefined): string | null {
+  const path = sharedRecordHref('resource', slug, 'clearview')
+
+  return path ? `${path}/pdf` : null
+}
+
 /** The shape the LINK GROQ fragment returns. */
 export type ResolvableLink = {
   kind?: string | null

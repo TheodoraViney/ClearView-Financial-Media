@@ -1,10 +1,18 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
-import { isBrandKey } from '@/brands'
+import { isBrandKey, isEditorialBrandKey } from '@/brands'
 import type { ArticleCardView } from '@/lib/article'
+import { isChartTypeName } from '@/lib/charts/types'
 import { formatLongDate } from '@/lib/dates'
 import type { AdUnits } from '@/lib/gam'
-import { RESEARCH_LISTING_PATH, researchDownloadHref, resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
+import {
+  RESEARCH_LISTING_PATH,
+  researchDownloadHref,
+  researchPdfHref,
+  resolveHref,
+  safeHref,
+  sharedRecordHref,
+} from '@/lib/links'
 import type { ResearchChart } from '@/components/ui/ResearchChartCard'
 import {
   RESEARCH_CHART_GAUGES_MAX,
@@ -14,6 +22,8 @@ import {
   hasExecutiveSummary,
   relatedResearchItems,
   type ExecutiveSummaryView,
+  type ResearchReportBody,
+  type ResearchReportBodyView,
   type ResearchReportSectionId,
   type ResearchReportView,
 } from '@/lib/research-report'
@@ -117,6 +127,59 @@ function charts(report: ResearchReportData): ResearchChart[] {
       ? [{ key: chart._key, title: chart.title, note: filled(chart.note) ? chart.note : null, gauges }]
       : []
   })
+}
+
+/** Whether the body has something to show: a block with text, or any chart, table or media. The gate marker alone is not. */
+function hasReportContent(body: NonNullable<ResearchReportData['body']>): boolean {
+  return body.some((block) =>
+    block._type === 'block'
+      ? (block.children ?? []).some((child) => filled(child.text))
+      : block._type !== 'reportGate',
+  )
+}
+
+/**
+ * The report body under the landing sections, its gate and its PDF: null unless `showReport` is on and the body has
+ * content, so the migrated reports, whose body holds their hidden WordPress text, render as before. A chart's type is stega-cleaned, as the renderer picks a component by it.
+ */
+function toReportBody(report: ResearchReportData, copy: ResearchReportPageCopy): ResearchReportBodyView | null {
+  if (report.showReport !== true || !report.body || !hasReportContent(report.body)) {
+    return null
+  }
+
+  const body: ResearchReportBody = report.body.map((block) => {
+    if (block._type !== 'chart') {
+      return block
+    }
+
+    const chartType = stegaClean(block.chartType)
+
+    return { ...block, chartType: isChartTypeName(chartType) ? chartType : null }
+  })
+  const publication = stegaClean(report.publication)
+
+  return {
+    body,
+    contentsHeading: sectionHeading(copy.contentsHeading),
+    gate: {
+      enabled: report.gateEnabled === true,
+      heading: sectionHeading(copy.gateHeading),
+      text: copy.gateText,
+      labels: {
+        firstName: copy.gateFirstNameLabel,
+        lastName: copy.gateLastNameLabel,
+        company: copy.gateCompanyLabel,
+        email: copy.gateEmailLabel,
+        consent: copy.gateConsentText,
+        submit: copy.gateSubmitLabel,
+        fieldError: copy.gateFieldErrorText,
+        error: copy.gateErrorText,
+      },
+    },
+    publication: publication && isEditorialBrandKey(publication) ? publication : null,
+    pdfHref: researchPdfHref(report.slug),
+    pdfLabel: copy.pdfDownloadLabel,
+  }
 }
 
 function toReportCard(report: RelatedReport) {
@@ -232,6 +295,7 @@ export function toResearchReportView({
           }
         : null,
     relatedResearch: related.length > 0 ? { heading: sectionHeading(rawCopy.relatedResearchHeading), items: related } : null,
+    report: toReportBody(report, copy),
     mostRead: mostReadItems.length > 0 ? { heading: sectionHeading(rawCopy.mostReadHeading), items: mostReadItems } : null,
     ads: { top: ads.top, side: ads.side },
   }

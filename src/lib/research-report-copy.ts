@@ -26,6 +26,18 @@ export const RESEARCH_REPORT_PAGE_COPY_KEYS = [
   'summaryDateLabel',
   'summaryPartnerLabel',
   'backToReportLabel',
+  'contentsHeading',
+  'pdfDownloadLabel',
+  'gateHeading',
+  'gateText',
+  'gateFirstNameLabel',
+  'gateLastNameLabel',
+  'gateCompanyLabel',
+  'gateEmailLabel',
+  'gateConsentText',
+  'gateSubmitLabel',
+  'gateFieldErrorText',
+  'gateErrorText',
 ] as const
 
 export type ResearchReportPageCopyKey = (typeof RESEARCH_REPORT_PAGE_COPY_KEYS)[number]

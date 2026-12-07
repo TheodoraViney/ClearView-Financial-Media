@@ -880,8 +880,9 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
 `)
 
 // A research report at /resource/{slug} and its Executive Summary page (/resource/{slug}/executive-summary), ClearView
-// only. Everything both pages show: the legacy `body` has no place in the design (wb-g-research-report v1.1) and only
-// feeds the metadata description as plain text, as do the rich text summary, lead and introduction (pt::text). A field
+// only. Everything both pages show. `body` is the report itself (reportBody), rendered under the landing sections:
+// text through the article body projection, charts without their `sourceText`, tables and the gate marker as stored. It
+// also feeds the metadata description as plain text, as do the rich text summary, lead and introduction (pt::text). A field
 // still holding a plain string from before the rich text change reads as null. Authors and the partner company
 // dereference in the request's perspective, so a person or company unpublished after picking drops out (null) on the
 // live site. The related research picks and fill go through relatedResearchItems (src/lib/research-report.ts), shared
@@ -901,6 +902,13 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
     summary[]{ ${ARTICLE_BODY} },
     "summaryText": pt::text(summary),
     "bodyText": pt::text(body),
+    body[]{
+      _type == "chart" => { _key, _type, chartType, title, takeaway, source, prefix, suffix, max, series, rows[]{ _key, label, values } },
+      _type != "chart" => { ${ARTICLE_BODY} }
+    },
+    showReport,
+    gateEnabled,
+    publication,
     "downloadThumbnail": downloadThumbnail{ ${IMAGE} },
     downloadUrl,
     "downloadFileUrl": downloadFile.asset->url,
@@ -952,6 +960,19 @@ export const RESEARCH_REPORT_PAGE_QUERY = defineQuery(`
     summaryDateLabel,
     summaryPartnerLabel,
     backToReportLabel,
+    contentsHeading,
+    pdfDownloadLabel,
+    gateHeading,
+    gateText,
+    gateFirstNameLabel,
+    gateLastNameLabel,
+    gateCompanyLabel,
+    gateEmailLabel,
+    gateConsentText,
+    gateSubmitLabel,
+    gateFieldErrorText,
+    gateErrorText,
+    "gateList": gateList{ id, name },
     executiveSummaryHeading,
     keyFindingsHeading,
     methodologyHeading,

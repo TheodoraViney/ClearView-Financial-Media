@@ -1,8 +1,11 @@
-import type { PortableTextProps } from 'next-sanity'
+import type { PortableTextProps, StegaBranded } from 'next-sanity'
 
+import type { EditorialBrandKey } from '@/brands'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import type { MediaImage } from '@/components/ui/Media'
 import type { ResearchChart } from '@/components/ui/ResearchChartCard'
+import type { ChartTypeName } from '@/lib/charts/types'
+import type { RESEARCH_REPORT_QUERY_RESULT } from '@/sanity/types'
 
 import type { ArticleCardView } from './article'
 import type { HeadingView } from './awards-programme'
@@ -137,6 +140,43 @@ export type ResearchReportCardView = {
   cover: MediaImage | null
 }
 
+type QueriedBodyBlock = NonNullable<NonNullable<StegaBranded<RESEARCH_REPORT_QUERY_RESULT>>['body']>[number]
+
+/** A report body block as RESEARCH_REPORT_QUERY returns it, stega kept for click-to-edit; a chart's type is cleaned. */
+export type ResearchReportBodyBlock = QueriedBodyBlock extends infer Block
+  ? Block extends { _type: 'chart' }
+    ? Omit<Block, 'chartType'> & { chartType: ChartTypeName | null }
+    : Block
+  : never
+
+export type ResearchReportBody = ResearchReportBodyBlock[]
+
+/** The report itself under the landing sections, its gate form and its PDF. Null while the body has no content. */
+export type ResearchReportBodyView = {
+  body: ResearchReportBody
+  contentsHeading: HeadingView
+  gate: {
+    /** Lead capture, not protection: the locked part is everything after the first `reportGate` block, else all of it. */
+    enabled: boolean
+    heading: HeadingView
+    text: string
+    labels: {
+      firstName: string
+      lastName: string
+      company: string
+      email: string
+      consent: string
+      submit: string
+      fieldError: string
+      error: string
+    }
+  }
+  /** The publication whose logo heads the PDF. */
+  publication: EditorialBrandKey | null
+  pdfHref: string | null
+  pdfLabel: string
+}
+
 /** The research report page (/resource/{slug}) as plain props. A section without content is null, its nav link too. */
 export type ResearchReportView = {
   title: string
@@ -169,6 +209,7 @@ export type ResearchReportView = {
     profile: LinkView | null
   } | null
   relatedResearch: { heading: HeadingView; items: ResearchReportCardView[] } | null
+  report: ResearchReportBodyView | null
   mostRead: { heading: HeadingView; items: ArticleCardView[] } | null
   ads: { top: AdUnitView | null; side: AdUnitView | null }
 }

@@ -1,6 +1,7 @@
 import { DocumentPdfIcon } from '@sanity/icons/DocumentPdf'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
+import { BRANDS, EDITORIAL_BRAND_KEYS } from '@/brands'
 import {
   KEY_FINDINGS_MAX,
   RELATED_RESEARCH_COUNT,
@@ -35,6 +36,10 @@ import { seoField } from '../objects/seo'
  * are optional: the page hides a section, and its tab, while the section is
  * empty. The pages' labels live on the "Resource page texts" document
  * (RESEARCH_REPORT_PAGE_ID).
+ *
+ * `body` is the report itself (`reportBody`: text, charts, tables and the gate marker), shown under the landing
+ * sections when `showReport` is on and it has content (every migrated report holds its WordPress text there, which
+ * stays hidden). `gateEnabled` turns on lead capture for it; `publication` picks the PDF logo.
  *
  * Three source fields are empty on all 12 records and are not carried over:
  * `make_author_company`, `cyph_author_company` and `resource_running_time`.
@@ -143,6 +148,17 @@ export const resource = defineType({
       group: 'details',
     }),
     defineField({
+      name: 'publication',
+      title: 'Publication',
+      type: 'string',
+      group: 'details',
+      description: 'The publication whose logo heads the PDF.',
+      options: {
+        list: EDITORIAL_BRAND_KEYS.map((key) => ({ title: BRANDS[key].title, value: key })),
+        layout: 'radio',
+      },
+    }),
+    defineField({
       name: 'downloadThumbnail',
       title: 'Download thumbnail',
       type: 'image',
@@ -165,14 +181,33 @@ export const resource = defineType({
       group: 'download',
       validation: (Rule) => Rule.uri({ scheme: ['http', 'https'] }),
     }),
+    defineField({
+      name: 'gateEnabled',
+      title: 'Gate the report',
+      type: 'boolean',
+      group: 'download',
+      initialValue: false,
+      description:
+        'Lead capture, not protection: readers fill a short form to read the report below its Gate block (the whole report without one) and to download the PDF. The text stays readable to anyone through the public content API.',
+    }),
+    defineField({
+      name: 'showReport',
+      title: 'Show the report on the page',
+      type: 'boolean',
+      group: 'page',
+      initialValue: false,
+      description:
+        'Off: the Report below only feeds site search and Generate, as on the reports migrated from WordPress. On: it is published under the page sections and as a PDF.',
+    }),
     // The AI source: first in Page content, so the Generate panel (research-generate-input.tsx) sits right under it
     // and above every field it fills.
     defineField({
       name: 'body',
-      title: 'Report text',
-      type: 'richText',
+      title: 'Report',
+      type: 'reportBody',
       group: 'page',
-      description: 'Not shown on the page: feeds site search and the Generate from report text button.',
+      description:
+        'The report itself, shown under the sections below when it has content. Also feeds site search and the Generate from report text button.',
     }),
     defineField({
       name: 'summary',
