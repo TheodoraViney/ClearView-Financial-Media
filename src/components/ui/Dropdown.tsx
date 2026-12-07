@@ -4,7 +4,8 @@ import { cx } from './cx'
 import { DropdownDisclosure } from './Dropdown.client'
 import { Icon } from './Icon'
 
-export type DropdownOption = { value: string; label: string; selected: boolean }
+/** `disabled` (single only): shown greyed, cannot be chosen; arrow keys skip it, as they skip any disabled radio. */
+export type DropdownOption = { value: string; label: string; selected: boolean; disabled?: boolean }
 
 // Option rows: 44px on touch layouts, 36px from the header breakpoint (select-dropdown `touch` / `default`).
 const ROW = 'flex min-h-11 cursor-pointer items-center text-sm leading-none whitespace-nowrap header:min-h-9 noscript:whitespace-normal noscript:leading-snug'
@@ -136,7 +137,8 @@ export function Dropdown({
                 className={cx(
                   ROW,
                   ROW_FOCUS,
-                  'group justify-between gap-4 text-foreground transition-colors duration-180 ease-out hover:text-accent has-checked:text-accent',
+                  'group justify-between gap-4 transition-colors duration-180 ease-out has-checked:text-accent',
+                  option.disabled ? 'cursor-default text-icon-muted' : 'text-foreground hover:text-accent',
                 )}
               >
                 <input
@@ -144,6 +146,7 @@ export function Dropdown({
                   name={name}
                   value={option.value}
                   defaultChecked={option.selected}
+                  disabled={option.disabled}
                   // An empty value ("All") is left out of the URL when JavaScript submits the form.
                   data-omit-empty={option.value === '' || undefined}
                   className="sr-only"

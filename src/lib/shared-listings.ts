@@ -311,7 +311,8 @@ export type ListingFilterView = {
   label: string
   /** The first option, which clears the filter, e.g. "All regions". */
   allLabel: string
-  options: { value: string; label: string }[]
+  /** `disabled`: chosen together with the other filters, the option would list nothing. */
+  options: { value: string; label: string; disabled: boolean }[]
   /** The selected option's value; null selects All. */
   selected: string | null
 }
