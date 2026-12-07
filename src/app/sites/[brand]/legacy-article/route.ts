@@ -199,8 +199,10 @@ const BRAND_NOT_FOUND_TIMEOUT_MS = 3000
  * handler cannot render the not-found page itself. Should the fetch fail, the plain page below.
  */
 async function brandNotFound(origin: string): Promise<Response> {
+  const url = new URL(BRAND_NOT_FOUND_PATH, origin)
+
   try {
-    const page = await fetch(new URL(BRAND_NOT_FOUND_PATH, origin), {
+    const page = await fetch(url, {
       cache: 'no-store',
       headers: { Accept: 'text/html' },
       signal: AbortSignal.timeout(BRAND_NOT_FOUND_TIMEOUT_MS),
@@ -214,8 +216,9 @@ async function brandNotFound(origin: string): Promise<Response> {
     }
 
     await page.body?.cancel()
-  } catch {
-    // Unreachable or too slow: the plain page.
+    console.error(`legacy redirect: ${url} answered ${page.status} ${page.headers.get('content-type')}, plain 404 sent`)
+  } catch (error) {
+    console.error(`legacy redirect: ${url} unavailable, plain 404 sent`, error)
   }
 
   return notFound()
