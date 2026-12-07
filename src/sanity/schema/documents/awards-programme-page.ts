@@ -115,6 +115,8 @@ export const awardsProgrammePage = defineType({
     }),
 
     ...section('sponsors', 'sponsorsHeading', 'Sponsors', 'navSponsorsLabel', 'Sponsors'),
+    label('sponsorSiteLabel', 'Card site link', 'Sponsor Site', { fieldset: 'sponsors' }),
+    label('sponsorDialogLinkLabel', 'Pop-up site link', 'Go to Sponsor Site', { fieldset: 'sponsors' }),
     ...section('judges', 'judgesHeading', 'Judging panel', 'navJudgesLabel', 'Judging Panel'),
     ...section('finalists', 'finalistsHeading', 'Finalists', 'navFinalistsLabel', 'Finalists'),
 

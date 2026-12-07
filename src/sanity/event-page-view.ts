@@ -19,10 +19,11 @@ import {
 import { EVENT_PAGE_COPY_KEYS, type EventPageCopy, type EventPageCopyKey } from '@/lib/event-page-copy'
 import type { AdUnits } from '@/lib/gam'
 import type { PersonView } from '@/lib/person'
-import { EVENT_LISTING_PATHS, isEventType, resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
+import { EVENT_LISTING_PATHS, isEventType, resolveHref, sharedRecordHref } from '@/lib/links'
 
 import { clipDescription, plainText, sectionHeading } from './awards-programme-view'
 import { toImage } from './image'
+import { toPartners } from './partner-view'
 import { toPerson } from './person-view'
 import type { AWARDS_PROGRAMME_QUERY_RESULT, EVENT_PAGE_QUERY_RESULT, RELATED_EVENTS_QUERY_RESULT } from './types'
 
@@ -167,26 +168,7 @@ function toPartnerGroups(event: ConferenceEventData): EventPartnerGroupView[] {
   const groups = (event.sponsorTypes ?? []).map((group) => ({
     key: group._key,
     name: group.name,
-    partners: (group.companies ?? []).flatMap((company) => {
-      if (!company?.title) {
-        return []
-      }
-
-      const website = safeHref(company.websiteUrl)
-
-      return [
-        {
-          key: company._id,
-          name: company.title,
-          label: stegaClean(company.title),
-          logo: toImage(company.logo),
-          description: filled(company.aboutText) ? company.aboutText.trim() : null,
-          about: richText(company.about),
-          // The website only: a site-relative or mailto value is not a partner's site.
-          href: website && /^https?:\/\//i.test(website) ? website : null,
-        },
-      ]
-    }),
+    partners: toPartners(group.companies),
   }))
   const shown = groups.filter((group) => group.partners.length > 0)
 

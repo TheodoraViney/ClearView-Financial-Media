@@ -635,7 +635,14 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       sponsorTypes[]{
         _key,
         name,
-        "companies": companies[]->{ _id, title, "logo": logo{ ${IMAGE} } }
+        "companies": companies[]->{
+          _id,
+          title,
+          "logo": logo{ ${IMAGE} },
+          websiteUrl,
+          about[]{ ${ARTICLE_BODY} },
+          "aboutText": pt::text(about)
+        }
       },
       faq[]{ _key, question, answer[]{ ${ARTICLE_BODY} } },
       "acclaimLink": acclaim->link,
@@ -732,6 +739,8 @@ export const AWARDS_PROGRAMME_PAGE_QUERY = defineQuery(`
     navVideoLabel,
     navCategoriesLabel,
     navSponsorsLabel,
+    sponsorSiteLabel,
+    sponsorDialogLinkLabel,
     navJudgesLabel,
     navFinalistsLabel,
     navWinnersLabel,

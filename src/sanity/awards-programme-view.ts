@@ -27,6 +27,7 @@ import { acclaimHref, AWARDS_LISTING_PATH, awardCategoryHref, sharedRecordHref }
 
 import { toStatuses } from './award-category-view'
 import { toImage } from './image'
+import { toPartners } from './partner-view'
 import { toPerson } from './person-view'
 import type { AWARDS_PROGRAMME_PAGE_QUERY_RESULT, AWARDS_PROGRAMME_QUERY_RESULT, OPEN_AWARDS_QUERY_RESULT } from './types'
 import { clipDescription } from './seo'
@@ -184,15 +185,13 @@ function toFinalistGroups(edition: EditionData): FinalistsGroupView[] {
   return [...groups.values()]
 }
 
-/** The sponsor tiers in their stored order; a company unpublished or deleted after picking is dropped, then an empty tier. */
+/** The sponsor tiers in their stored order, as the event page's sponsor cards; an empty tier is dropped. */
 function toSponsorTiers(edition: EditionData): SponsorTierView[] {
   return (edition.sponsorTypes ?? [])
     .map((tier) => ({
       key: tier._key,
       name: filled(tier.name) ? tier.name : null,
-      sponsors: (tier.companies ?? []).flatMap((company) =>
-        company?.title ? [{ key: company._id, name: company.title, logo: toImage(company.logo) }] : [],
-      ),
+      sponsors: toPartners(tier.companies),
     }))
     .filter((tier) => tier.sponsors.length > 0)
 }
@@ -334,7 +333,15 @@ export function toAwardsProgrammeView({
             steps,
           }
         : null,
-    sponsors: sponsorTiers.length > 0 ? { heading: sectionHeading(rawCopy.sponsorsHeading), tiers: sponsorTiers } : null,
+    sponsors:
+      sponsorTiers.length > 0
+        ? {
+            heading: sectionHeading(rawCopy.sponsorsHeading),
+            tiers: sponsorTiers,
+            siteLabel: copy.sponsorSiteLabel,
+            dialogLinkLabel: copy.sponsorDialogLinkLabel,
+          }
+        : null,
     judges:
       panels.length > 0 ? { heading: sectionHeading(rawCopy.judgesHeading), intro: richText(edition.judgesIntro), panels } : null,
     finalists:
