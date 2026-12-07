@@ -141,22 +141,6 @@ export type Button = {
   label?: string;
 };
 
-export type HighlightsButton = {
-  kind?: "internal" | "external" | "hub";
-  internal?:
-    | PageReference
-    | PostReference
-    | ConferenceEventReference
-    | AwardsProgrammeReference
-    | ResourceReference
-    | CategoryReference
-    | TopicReference
-    | RegionReference;
-  external?: string;
-  hub?: "awards" | "events" | "research";
-  label?: string;
-};
-
 export type Promo = {
   resource?: ResourceReference;
   title?: string;
@@ -1154,7 +1138,6 @@ export type WeeklyRoundup = {
   label?: string;
   title?: string;
   summary?: string;
-  button?: Button;
   listLabel?: string;
   posts?: Array<
     {
@@ -1332,7 +1315,7 @@ export type Highlights = {
     AwardsProgrammeReference | ConferenceEventReference | ResourceReference
   >;
   deadlineLabel?: string;
-  button?: HighlightsButton;
+  button?: Button;
   promo?: Promo;
 };
 
@@ -4244,7 +4227,6 @@ export type AllSanitySchemaTypes =
   | PostCardsLink
   | PostBriefsLink
   | Button
-  | HighlightsButton
   | Promo
   | TopPicksLink
   | ExploreCardButton
@@ -9072,67 +9054,7 @@ export type HOME_PAGE_QUERY_RESULT = {
               label: string | null;
               title: string | null;
               summary: string | null;
-              button: {
-                label: string | null;
-                kind: "external" | "hub" | "internal" | null;
-                external: string | null;
-                hub: "awards" | "events" | "research" | null;
-                internal:
-                  | {
-                      _type: "awardsProgramme";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "category";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "conferenceEvent";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "page";
-                      slug: string | null;
-                      brand:
-                        | "clearview"
-                        | "familywealthreport"
-                        | "wealthbriefing"
-                        | "wealthbriefingasia"
-                        | null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "post";
-                      slug: string | null;
-                      brand: null;
-                      brands: Array<string> | null;
-                    }
-                  | {
-                      _type: "region";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "resource";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "topic";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | null;
-              } | null;
+              button: null;
               listLabel: string | null;
               posts: Array<{
                 _id: string;
@@ -10774,67 +10696,7 @@ export type HOME_PAGE_QUERY_RESULT = {
         label: string | null;
         title: string | null;
         summary: string | null;
-        button: {
-          label: string | null;
-          kind: "external" | "hub" | "internal" | null;
-          external: string | null;
-          hub: "awards" | "events" | "research" | null;
-          internal:
-            | {
-                _type: "awardsProgramme";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "category";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "conferenceEvent";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "page";
-                slug: string | null;
-                brand:
-                  | "clearview"
-                  | "familywealthreport"
-                  | "wealthbriefing"
-                  | "wealthbriefingasia"
-                  | null;
-                brands: null;
-              }
-            | {
-                _type: "post";
-                slug: string | null;
-                brand: null;
-                brands: Array<string> | null;
-              }
-            | {
-                _type: "region";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "resource";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "topic";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | null;
-        } | null;
+        button: null;
         listLabel: string | null;
         posts: Array<{
           _id: string;
@@ -15056,67 +14918,7 @@ export type HOME_PAGE_QUERY_RESULT = {
               label: string | null;
               title: string | null;
               summary: string | null;
-              button: {
-                label: string | null;
-                kind: "external" | "hub" | "internal" | null;
-                external: string | null;
-                hub: "awards" | "events" | "research" | null;
-                internal:
-                  | {
-                      _type: "awardsProgramme";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "category";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "conferenceEvent";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "page";
-                      slug: string | null;
-                      brand:
-                        | "clearview"
-                        | "familywealthreport"
-                        | "wealthbriefing"
-                        | "wealthbriefingasia"
-                        | null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "post";
-                      slug: string | null;
-                      brand: null;
-                      brands: Array<string> | null;
-                    }
-                  | {
-                      _type: "region";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "resource";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "topic";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | null;
-              } | null;
+              button: null;
               listLabel: string | null;
               posts: Array<{
                 _id: string;
@@ -16758,67 +16560,7 @@ export type HOME_PAGE_QUERY_RESULT = {
         label: string | null;
         title: string | null;
         summary: string | null;
-        button: {
-          label: string | null;
-          kind: "external" | "hub" | "internal" | null;
-          external: string | null;
-          hub: "awards" | "events" | "research" | null;
-          internal:
-            | {
-                _type: "awardsProgramme";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "category";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "conferenceEvent";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "page";
-                slug: string | null;
-                brand:
-                  | "clearview"
-                  | "familywealthreport"
-                  | "wealthbriefing"
-                  | "wealthbriefingasia"
-                  | null;
-                brands: null;
-              }
-            | {
-                _type: "post";
-                slug: string | null;
-                brand: null;
-                brands: Array<string> | null;
-              }
-            | {
-                _type: "region";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "resource";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "topic";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | null;
-        } | null;
+        button: null;
         listLabel: string | null;
         posts: Array<{
           _id: string;
@@ -21040,67 +20782,7 @@ export type HOME_PAGE_QUERY_RESULT = {
               label: string | null;
               title: string | null;
               summary: string | null;
-              button: {
-                label: string | null;
-                kind: "external" | "hub" | "internal" | null;
-                external: string | null;
-                hub: "awards" | "events" | "research" | null;
-                internal:
-                  | {
-                      _type: "awardsProgramme";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "category";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "conferenceEvent";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "page";
-                      slug: string | null;
-                      brand:
-                        | "clearview"
-                        | "familywealthreport"
-                        | "wealthbriefing"
-                        | "wealthbriefingasia"
-                        | null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "post";
-                      slug: string | null;
-                      brand: null;
-                      brands: Array<string> | null;
-                    }
-                  | {
-                      _type: "region";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "resource";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "topic";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | null;
-              } | null;
+              button: null;
               listLabel: string | null;
               posts: Array<{
                 _id: string;
@@ -22742,67 +22424,7 @@ export type HOME_PAGE_QUERY_RESULT = {
         label: string | null;
         title: string | null;
         summary: string | null;
-        button: {
-          label: string | null;
-          kind: "external" | "hub" | "internal" | null;
-          external: string | null;
-          hub: "awards" | "events" | "research" | null;
-          internal:
-            | {
-                _type: "awardsProgramme";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "category";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "conferenceEvent";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "page";
-                slug: string | null;
-                brand:
-                  | "clearview"
-                  | "familywealthreport"
-                  | "wealthbriefing"
-                  | "wealthbriefingasia"
-                  | null;
-                brands: null;
-              }
-            | {
-                _type: "post";
-                slug: string | null;
-                brand: null;
-                brands: Array<string> | null;
-              }
-            | {
-                _type: "region";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "resource";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "topic";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | null;
-        } | null;
+        button: null;
         listLabel: string | null;
         posts: Array<{
           _id: string;
@@ -27051,67 +26673,7 @@ export type PAGE_QUERY_RESULT = {
               label: string | null;
               title: string | null;
               summary: string | null;
-              button: {
-                label: string | null;
-                kind: "external" | "hub" | "internal" | null;
-                external: string | null;
-                hub: "awards" | "events" | "research" | null;
-                internal:
-                  | {
-                      _type: "awardsProgramme";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "category";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "conferenceEvent";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "page";
-                      slug: string | null;
-                      brand:
-                        | "clearview"
-                        | "familywealthreport"
-                        | "wealthbriefing"
-                        | "wealthbriefingasia"
-                        | null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "post";
-                      slug: string | null;
-                      brand: null;
-                      brands: Array<string> | null;
-                    }
-                  | {
-                      _type: "region";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "resource";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "topic";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | null;
-              } | null;
+              button: null;
               listLabel: string | null;
               posts: Array<{
                 _id: string;
@@ -28753,67 +28315,7 @@ export type PAGE_QUERY_RESULT = {
         label: string | null;
         title: string | null;
         summary: string | null;
-        button: {
-          label: string | null;
-          kind: "external" | "hub" | "internal" | null;
-          external: string | null;
-          hub: "awards" | "events" | "research" | null;
-          internal:
-            | {
-                _type: "awardsProgramme";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "category";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "conferenceEvent";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "page";
-                slug: string | null;
-                brand:
-                  | "clearview"
-                  | "familywealthreport"
-                  | "wealthbriefing"
-                  | "wealthbriefingasia"
-                  | null;
-                brands: null;
-              }
-            | {
-                _type: "post";
-                slug: string | null;
-                brand: null;
-                brands: Array<string> | null;
-              }
-            | {
-                _type: "region";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "resource";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "topic";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | null;
-        } | null;
+        button: null;
         listLabel: string | null;
         posts: Array<{
           _id: string;
@@ -33428,67 +32930,7 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
                 label: string | null;
                 title: string | null;
                 summary: string | null;
-                button: {
-                  label: string | null;
-                  kind: "external" | "hub" | "internal" | null;
-                  external: string | null;
-                  hub: "awards" | "events" | "research" | null;
-                  internal:
-                    | {
-                        _type: "awardsProgramme";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "category";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "conferenceEvent";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "page";
-                        slug: string | null;
-                        brand:
-                          | "clearview"
-                          | "familywealthreport"
-                          | "wealthbriefing"
-                          | "wealthbriefingasia"
-                          | null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "post";
-                        slug: string | null;
-                        brand: null;
-                        brands: Array<string> | null;
-                      }
-                    | {
-                        _type: "region";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "resource";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "topic";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | null;
-                } | null;
+                button: null;
                 listLabel: string | null;
                 posts: Array<{
                   _id: string;
@@ -35130,67 +34572,7 @@ export type CATEGORIES_PAGE_QUERY_RESULT = {
           label: string | null;
           title: string | null;
           summary: string | null;
-          button: {
-            label: string | null;
-            kind: "external" | "hub" | "internal" | null;
-            external: string | null;
-            hub: "awards" | "events" | "research" | null;
-            internal:
-              | {
-                  _type: "awardsProgramme";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "category";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "conferenceEvent";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "page";
-                  slug: string | null;
-                  brand:
-                    | "clearview"
-                    | "familywealthreport"
-                    | "wealthbriefing"
-                    | "wealthbriefingasia"
-                    | null;
-                  brands: null;
-                }
-              | {
-                  _type: "post";
-                  slug: string | null;
-                  brand: null;
-                  brands: Array<string> | null;
-                }
-              | {
-                  _type: "region";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "resource";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "topic";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | null;
-          } | null;
+          button: null;
           listLabel: string | null;
           posts: Array<{
             _id: string;
@@ -43764,67 +43146,7 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
                 label: string | null;
                 title: string | null;
                 summary: string | null;
-                button: {
-                  label: string | null;
-                  kind: "external" | "hub" | "internal" | null;
-                  external: string | null;
-                  hub: "awards" | "events" | "research" | null;
-                  internal:
-                    | {
-                        _type: "awardsProgramme";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "category";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "conferenceEvent";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "page";
-                        slug: string | null;
-                        brand:
-                          | "clearview"
-                          | "familywealthreport"
-                          | "wealthbriefing"
-                          | "wealthbriefingasia"
-                          | null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "post";
-                        slug: string | null;
-                        brand: null;
-                        brands: Array<string> | null;
-                      }
-                    | {
-                        _type: "region";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "resource";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | {
-                        _type: "topic";
-                        slug: string | null;
-                        brand: null;
-                        brands: null;
-                      }
-                    | null;
-                } | null;
+                button: null;
                 listLabel: string | null;
                 posts: Array<{
                   _id: string;
@@ -45466,67 +44788,7 @@ export type SHARED_LISTINGS_PAGE_QUERY_RESULT = {
           label: string | null;
           title: string | null;
           summary: string | null;
-          button: {
-            label: string | null;
-            kind: "external" | "hub" | "internal" | null;
-            external: string | null;
-            hub: "awards" | "events" | "research" | null;
-            internal:
-              | {
-                  _type: "awardsProgramme";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "category";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "conferenceEvent";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "page";
-                  slug: string | null;
-                  brand:
-                    | "clearview"
-                    | "familywealthreport"
-                    | "wealthbriefing"
-                    | "wealthbriefingasia"
-                    | null;
-                  brands: null;
-                }
-              | {
-                  _type: "post";
-                  slug: string | null;
-                  brand: null;
-                  brands: Array<string> | null;
-                }
-              | {
-                  _type: "region";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "resource";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | {
-                  _type: "topic";
-                  slug: string | null;
-                  brand: null;
-                  brands: null;
-                }
-              | null;
-          } | null;
+          button: null;
           listLabel: string | null;
           posts: Array<{
             _id: string;
@@ -51085,67 +50347,7 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
               label: string | null;
               title: string | null;
               summary: string | null;
-              button: {
-                label: string | null;
-                kind: "external" | "hub" | "internal" | null;
-                external: string | null;
-                hub: "awards" | "events" | "research" | null;
-                internal:
-                  | {
-                      _type: "awardsProgramme";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "category";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "conferenceEvent";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "page";
-                      slug: string | null;
-                      brand:
-                        | "clearview"
-                        | "familywealthreport"
-                        | "wealthbriefing"
-                        | "wealthbriefingasia"
-                        | null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "post";
-                      slug: string | null;
-                      brand: null;
-                      brands: Array<string> | null;
-                    }
-                  | {
-                      _type: "region";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "resource";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | {
-                      _type: "topic";
-                      slug: string | null;
-                      brand: null;
-                      brands: null;
-                    }
-                  | null;
-              } | null;
+              button: null;
               listLabel: string | null;
               posts: Array<{
                 _id: string;
@@ -52787,67 +51989,7 @@ export type COMPANY_ENGAGEMENT_PAGE_QUERY_RESULT = {
         label: string | null;
         title: string | null;
         summary: string | null;
-        button: {
-          label: string | null;
-          kind: "external" | "hub" | "internal" | null;
-          external: string | null;
-          hub: "awards" | "events" | "research" | null;
-          internal:
-            | {
-                _type: "awardsProgramme";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "category";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "conferenceEvent";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "page";
-                slug: string | null;
-                brand:
-                  | "clearview"
-                  | "familywealthreport"
-                  | "wealthbriefing"
-                  | "wealthbriefingasia"
-                  | null;
-                brands: null;
-              }
-            | {
-                _type: "post";
-                slug: string | null;
-                brand: null;
-                brands: Array<string> | null;
-              }
-            | {
-                _type: "region";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "resource";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | {
-                _type: "topic";
-                slug: string | null;
-                brand: null;
-                brands: null;
-              }
-            | null;
-        } | null;
+        button: null;
         listLabel: string | null;
         posts: Array<{
           _id: string;

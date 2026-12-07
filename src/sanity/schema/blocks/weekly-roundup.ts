@@ -1,7 +1,7 @@
 import { CalendarIcon } from '@sanity/icons/Calendar'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
-import { adminLabelField, headingField, headingText, linkField } from '../fields'
+import { adminLabelField, headingField, headingText } from '../fields'
 import { WEEKLY_ROUNDUP_POST_COUNT, postsOfPageBrand } from './shared'
 
 import { AutoFillPicksInput } from '@/sanity/components/auto-fill-picks-input'
@@ -10,7 +10,7 @@ export { WEEKLY_ROUNDUP_POST_COUNT }
 
 
 /**
- * The weekly edition card: a static title, summary and button typed by the editor, and an "In this edition" list of
+ * The weekly edition card: a static title and summary typed by the editor, and an "In this edition" list of
  * four posts. Picks come first; the page query fills the empty places with the brand's latest posts. The edition
  * date is not a field: the site shows the last Friday (UK).
  */
@@ -51,10 +51,6 @@ export const weeklyRoundup = defineType({
         Rule.required(),
         Rule.max(240).warning('Longer than 240 characters; the card will grow taller'),
       ],
-    }),
-    defineField({
-      ...linkField({ name: 'button', title: 'Button', required: true, labelRequired: true }),
-      initialValue: { kind: 'internal', label: 'View Weekly Roundup' },
     }),
     defineField({
       name: 'listLabel',
