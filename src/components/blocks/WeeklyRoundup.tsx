@@ -2,7 +2,7 @@ import { WeeklyRoundup as WeeklyRoundupSection } from '@/components/sections/Wee
 import { formatDay, lastFriday } from '@/lib/dates'
 import { toHeading } from '@/sanity/heading'
 
-import { cardMeta, picksThenFill, postHref, toLinkProps } from './post-card'
+import { cardMeta, picksThenFill, postHref } from './post-card'
 import type { BlockProps } from './types'
 
 /** "In this edition" lists four posts (design). */
@@ -27,7 +27,6 @@ export function WeeklyRoundup({ block, brand, today }: BlockProps<'weeklyRoundup
       date={formatDay(lastFriday(today))}
       title={block.title ?? null}
       summary={block.summary ?? null}
-      button={toLinkProps(block.button, brand)}
       listLabel={block.listLabel ?? null}
       items={items}
     />
