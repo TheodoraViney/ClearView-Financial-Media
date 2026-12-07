@@ -77,6 +77,7 @@ export function parseNumber(raw: string, commaDecimalFirst = false): number | nu
   return Number.isFinite(value) ? (parenthesised || sign === '-' ? -value : value) : null
 }
 
+/** Drops empty rows and columns, keeping the 1-based row and column numbers of what is left. */
 function dropEmpty(lines: string[][]) {
   const rowIndexes = lines.flatMap((cells, index) => (cells.some(Boolean) ? [index] : []))
   const width = Math.max(0, ...rowIndexes.map((index) => lines[index].length))
@@ -94,14 +95,12 @@ function dropEmpty(lines: string[][]) {
 const quote = (value: string) => (value ? ` ("${value}")` : '')
 
 /**
- * Reads a range pasted from Excel or Google Sheets, or CSV. The first row is the series names unless it looks like
+ * Reads a grid of cells, already split into rows and columns. The first row is the series names unless it looks like
  * data: its first cell is filled and every other cell is a number that is not a whole year from 1900 to 2099. That
  * lets "label, value" pairs paste without a header, while a header of years stays a header.
  */
-export function parseTable(text: string): TableParse {
-  const delimiter = detectDelimiter(text)
-  const commaDecimal = delimiter === ';'
-  const { cells, rowNumbers, columnNumbers } = dropEmpty(splitCells(text.replace(/^﻿/, ''), delimiter))
+export function parseCells(lines: string[][], commaDecimal = false): TableParse {
+  const { cells, rowNumbers, columnNumbers } = dropEmpty(lines.map((cells) => cells.map((cell) => cell.trim())))
 
   if (!cells.length) return { ok: false, errors: [{ path: 'rows', message: 'Paste a table first.' }] }
   if (cells[0].length < 2)
@@ -137,6 +136,13 @@ export function parseTable(text: string): TableParse {
   }))
 
   return errors.length ? { ok: false, errors } : { ok: true, table: { series, rows } }
+}
+
+/** Reads a range pasted from Excel or Google Sheets, or text separated by commas or semicolons (`parseCells`). */
+export function parseTable(text: string): TableParse {
+  const delimiter = detectDelimiter(text)
+
+  return parseCells(splitCells(text.replace(/^\uFEFF/, ''), delimiter), delimiter === ';')
 }
 
 const tsvCell = (value: string) => (/[\t\r\n"]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)

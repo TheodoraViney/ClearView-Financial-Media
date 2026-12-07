@@ -258,7 +258,7 @@ export function parseChartDataResponse(
   series.forEach((name, column) => {
     const missing = missingNumbers(name, index)
 
-    if (missing.length) errors.push({ path: `series[${column}]`, message: `Series ${quoted(name)}: ${notInText(missing)}` })
+    if (missing.length) errors.push({ path: `series[${column}]`, message: `Column ${quoted(name)}: ${notInText(missing)}` })
   })
 
   table.rows.forEach((row, rowIndex) => {
@@ -270,7 +270,7 @@ export function parseChartDataResponse(
     list(row.values).forEach((value, column) => {
       if (typeof value !== 'number' || !Number.isFinite(value) || valueKeys(value).some((key) => vouched.has(key))) return
 
-      const name = series[column] ? `, series ${quoted(series[column])}` : ''
+      const name = series[column] ? `, column ${quoted(series[column])}` : ''
 
       errors.push({ path: `rows[${rowIndex}].values[${column}]`, message: `${where}${name}: ${notInText([String(value)])}` })
     })

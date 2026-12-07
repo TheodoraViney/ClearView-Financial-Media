@@ -903,10 +903,10 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
     "summaryText": pt::text(summary),
     "bodyText": pt::text(body),
     body[]{
-      _type == "chart" => { _key, _type, chartType, title, takeaway, source, prefix, suffix, max, series, rows[]{ _key, label, values } },
+      _type == "chart" => { _key, _type, chartType, title, takeaway, source, prefix, suffix, max, data },
       _type != "chart" => { ${ARTICLE_BODY} }
     },
-    showReport,
+    format,
     gateEnabled,
     publication,
     "downloadThumbnail": downloadThumbnail{ ${IMAGE} },
@@ -938,10 +938,10 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
 `)
 
 // What POST /api/report-access checks an unlock against, read uncached and published (src/lib/report-access-server.ts):
-// the report by slug, whether its body and gate are on, and the Brevo list of the gate form.
+// the report by slug, whether it is a web report with its gate on, and the Brevo list of the gate form.
 export const REPORT_ACCESS_QUERY = defineQuery(`
   {
-    "report": *[_type == "resource" && slug.current == $slug][0]{ title, showReport, gateEnabled },
+    "report": *[_type == "resource" && slug.current == $slug][0]{ title, format, gateEnabled },
     "listId": *[_id == $researchReportPageId && _type == "researchReportPage"][0].gateList.id
   }
 `)
@@ -1186,7 +1186,7 @@ export const SITEMAP_QUERY = defineQuery(`
         ${SITEMAP_SEO},
         "summarySeo": summarySeo{ canonical, noIndex },
         "summary": {
-          "slug": coalesce(summarySlug.current, "executive-summary"),
+          "slug": select(format == "web" => null, coalesce(summarySlug.current, "executive-summary")),
           "lead": summaryLead[]{ _key },
           "intro": summaryIntro[]{ _key },
           "sections": summarySections[]{ heading, "body": body[]{ _key } }

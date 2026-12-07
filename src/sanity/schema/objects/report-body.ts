@@ -17,7 +17,7 @@ export const reportGate = defineType({
   preview: {
     prepare: () => ({
       title: 'Gate: readers fill the form to read below this line',
-      subtitle: 'Works only while "Gate the report" is on, in the Download tab.',
+      subtitle: 'Works only while "Ask for details before the report" is on, under the Report.',
       media: LockIcon,
     }),
   },

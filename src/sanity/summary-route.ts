@@ -33,7 +33,7 @@ export async function isMissingExecutiveSummary(pathname: string, isClearView: b
 
   try {
     const found = await client.fetch<boolean>(
-      `count(*[_type == "resource" && slug.current == $slug && coalesce(summarySlug.current, "executive-summary") == $summary]) > 0`,
+      `count(*[_type == "resource" && slug.current == $slug && format != "web" && coalesce(summarySlug.current, "executive-summary") == $summary]) > 0`,
       { slug, summary },
       { perspective: 'published', stega: false, useCdn: true },
     )

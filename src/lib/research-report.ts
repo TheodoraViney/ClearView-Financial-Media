@@ -4,7 +4,7 @@ import type { EditorialBrandKey } from '@/brands'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import type { MediaImage } from '@/components/ui/Media'
 import type { ResearchChart } from '@/components/ui/ResearchChartCard'
-import type { ChartTypeName } from '@/lib/charts/types'
+import type { ChartTable, ChartTypeName } from '@/lib/charts/types'
 import type { RESEARCH_REPORT_QUERY_RESULT } from '@/sanity/types'
 
 import type { ArticleCardView } from './article'
@@ -17,6 +17,15 @@ import type { ReportChapter } from './research-report-body'
  * The research report page (/resource/{slug}) and its Executive Summary page (/resource/{slug}/{summary slug}) on
  * ClearView Publishing. Pure: type imports only, so the Studio panel and the site share it.
  */
+
+/**
+ * How a report is published. `web`: the report is written in `body`, published on the page and as a generated PDF.
+ * `pdf`: the page is a landing page for a designed PDF file, as every report migrated from WordPress is.
+ */
+export type ResearchReportFormat = 'web' | 'pdf'
+
+/** The format a stored value means: anything but `web`, a missing value included, is a PDF landing page. */
+export const researchReportFormat = (value: unknown): ResearchReportFormat => (value === 'web' ? 'web' : 'pdf')
 
 /** Reports in the "Related research" list: the editor's picks, then the automatic fill. */
 export const RELATED_RESEARCH_COUNT = 3
@@ -143,10 +152,17 @@ export type ResearchReportCardView = {
 
 type QueriedBodyBlock = NonNullable<NonNullable<StegaBranded<RESEARCH_REPORT_QUERY_RESULT>>['body']>[number]
 
-/** A report body block as RESEARCH_REPORT_QUERY returns it, stega kept for click-to-edit; a chart's type is cleaned. */
+/**
+ * A report body block as RESEARCH_REPORT_QUERY returns it, stega kept for click-to-edit. A chart's type is cleaned and
+ * its `data` text is read into `series` and `rows` (both null when it does not read), the table the renderers draw.
+ */
 export type ResearchReportBodyBlock = QueriedBodyBlock extends infer Block
   ? Block extends { _type: 'chart' }
-    ? Omit<Block, 'chartType'> & { chartType: ChartTypeName | null }
+    ? Omit<Block, 'chartType' | 'data'> & {
+        chartType: ChartTypeName | null
+        series: ChartTable['series'] | null
+        rows: ChartTable['rows'] | null
+      }
     : Block
   : never
 

@@ -15,17 +15,17 @@ import {
   resourceToResearchSource,
 } from '@/lib/research-generation-prompt'
 import { RESEARCH_GENERATION_INSTRUCTIONS_DEFAULT } from '@/lib/research-generation-instructions'
-import { hasExecutiveSummary } from '@/lib/research-report'
+import { hasExecutiveSummary, researchReportFormat } from '@/lib/research-report'
 import { apiVersion } from '@/sanity/env'
 
 /**
- * The research report's form with a "Generate from report text" panel right under the Report text (`body`), the first
- * field of the Page content group, so the source sits above the panel and every field it fills sits below it.
+ * The research report's form with a "Generate from report text" panel at the top of the Landing sections tab, right
+ * above the first field it fills. It reads the report (`body`) from the Report tab.
  *
  * It is the document's own input, not a field's: the panel writes several report fields at once, and only the
  * document input's `onChange` can patch them, through the form like any edit, so they land in the draft and document
- * history can undo them. The panel is placed by wrapping `renderField`: it renders after the Report text field, so no
- * placeholder field is stored.
+ * history can undo them. The panel is placed by wrapping `renderField`: it renders before the Short summary field, so
+ * no placeholder field is stored.
  *
  * Generate reads the report's title and `body` ("Report text") from the form and the published "Research generation
  * instructions" document, and calls the Agent Actions Prompt action as the signed-in user: one request, one AI credit.
@@ -33,17 +33,19 @@ import { apiVersion } from '@/sanity/env'
  * A preview then lists what each part will get; a part that already has content is filled only when the editor ticks
  * it. Every part, the Executive Summary page included, is a field of this report (the page's are `summaryLead`,
  * `summaryIntro` and `summarySections` in the "Executive summary page" tab), so all of them are written by one
- * `onChange` and published with the report.
+ * `onChange` and published with the report. A web report hides the Executive Summary page and the gauge charts, so
+ * Generate offers neither there.
  */
 
-/** The panel renders right after this field: the report text it reads. */
-const SOURCE_FIELD = 'body'
+/** The panel renders right before this field: the first one it fills. */
+const PANEL_BEFORE_FIELD = 'summary'
 
 type Block = { _type?: string; children?: { text?: string }[] }
 
 type Resource = {
   _id?: string
   _type?: string
+  format?: string | null
   title?: string | null
   body?: Parameters<typeof resourceToResearchSource>[0]['body']
   summary?: Block[] | null
@@ -63,12 +65,18 @@ const PART_LABELS: Record<PartKey, string> = {
   summary: 'Short summary',
   executiveSummary: 'Executive Summary page',
   keyFindings: 'Key findings',
-  charts: 'Charts',
+  charts: 'Gauge charts',
   insights: 'Selected insights',
   methodology: 'Methodology',
 }
 
 const PART_ORDER: readonly PartKey[] = ['summary', 'executiveSummary', 'keyFindings', 'charts', 'insights', 'methodology']
+
+/** The parts a report's format shows: a web report has no Executive Summary page and no gauge charts. */
+const partsFor = (resource: Resource): readonly PartKey[] =>
+  researchReportFormat(resource.format) === 'web'
+    ? PART_ORDER.filter((part) => part !== 'executiveSummary' && part !== 'charts')
+    : PART_ORDER
 
 type Settings = { kind: 'loading' } | { kind: 'ready'; instructions: string }
 
@@ -207,7 +215,7 @@ export function ResearchGenerateInput(props: ObjectInputProps) {
     const source = resourceToResearchSource(latest.current)
 
     if (source.text.length < MIN_RESEARCH_SOURCE_CHARS) {
-      setStatus({ kind: 'error', message: 'Paste the report’s text into Report text (Details tab) first: the AI drafts from it.' })
+      setStatus({ kind: 'error', message: 'Write or paste the report in the Report tab first: the AI drafts from it.' })
       return
     }
 
@@ -239,7 +247,7 @@ export function ResearchGenerateInput(props: ObjectInputProps) {
       // Ticked at first: every part the answer fills that is empty now. A part with content waits for a tick.
       setChosen(
         new Set(
-          PART_ORDER.filter(
+          partsFor(report).filter(
             (part) => generatedLines(result.value, part).length > 0 && currentContent(part, report) === null,
           ),
         ),
@@ -259,7 +267,7 @@ export function ResearchGenerateInput(props: ObjectInputProps) {
   }, [agent, loadSettings])
 
   const start = useCallback(() => {
-    const filled = PART_ORDER.filter((part) => currentContent(part, latest.current) !== null)
+    const filled = partsFor(latest.current).filter((part) => currentContent(part, latest.current) !== null)
 
     if (filled.length > 0) {
       setAsking(filled.map((part) => PART_LABELS[part]))
@@ -324,9 +332,10 @@ export function ResearchGenerateInput(props: ObjectInputProps) {
           />
         </Box>
         <Text size={1} muted>
-          Drafts the short summary, the Executive Summary page, key findings, charts, selected insights and methodology
-          from the Report text above. You choose what to fill before anything is written. Uses one AI credit and can
-          take a minute.
+          {researchReportFormat(resource.format) === 'web'
+            ? 'Drafts the short summary, key findings, selected insights and methodology below from the report in the Report tab.'
+            : 'Drafts the short summary, the Executive Summary page, key findings, gauge charts, selected insights and methodology from the report text in the Report tab.'}{' '}
+          You choose what to fill before anything is written. Uses one AI credit and can take a minute.
         </Text>
 
         {status.kind === 'error' ? (
@@ -348,10 +357,10 @@ export function ResearchGenerateInput(props: ObjectInputProps) {
     (fieldProps) => {
       const rendered = props.renderField(fieldProps)
 
-      return fieldProps.path.length === 1 && fieldProps.name === SOURCE_FIELD ? (
+      return fieldProps.path.length === 1 && fieldProps.name === PANEL_BEFORE_FIELD ? (
         <Stack gap={5}>
-          {rendered}
           {panel}
+          {rendered}
         </Stack>
       ) : (
         rendered
@@ -359,7 +368,7 @@ export function ResearchGenerateInput(props: ObjectInputProps) {
     },
     // `panel` is rebuilt with the state it shows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [props.renderField, settings, status, running, readOnly],
+    [props.renderField, settings, status, running, readOnly, resource.format],
   )
 
   return (
@@ -415,7 +424,7 @@ export function ResearchGenerateInput(props: ObjectInputProps) {
                 : ''}
             </Text>
 
-            {PART_ORDER.map((part) => {
+            {partsFor(resource).map((part) => {
               const lines = generatedLines(preview.generation, part)
               const existing = currentContent(part, resource)
 

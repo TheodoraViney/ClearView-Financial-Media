@@ -18,10 +18,10 @@ export type ChartTypeDefinition = {
 
 export const GAUGE_DEFAULT_MAX = 100
 
-const exactlyOneSeries = (noun: string) => z.array(z.string()).length(1, `A ${noun} takes exactly 1 series.`)
+const exactlyOneSeries = (noun: string) => z.array(z.string()).length(1, `A ${noun} takes one column of values.`)
 
 const atLeastSeries = (noun: string, count: number) =>
-  z.array(z.string()).min(count, `A ${noun} takes at least ${count} series.`)
+  z.array(z.string()).min(count, `A ${noun} takes at least ${count} columns of values.`)
 
 const rowsOf = (value: z.ZodNumber = z.number()) => z.array(z.object({ label: z.string(), values: z.array(value) }))
 

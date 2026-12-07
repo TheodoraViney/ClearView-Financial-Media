@@ -4,7 +4,7 @@ import { defineDocuments, defineLocations, presentationTool } from 'sanity/prese
 import { BRAND_KEYS, BRANDS, brandOrigin } from '@/brands'
 import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, isCompanyEngagementPageId } from '@/lib/company-engagement'
 import { COMPANY_ENGAGEMENT_PATH, HOME_PAGE_SLUG } from '@/lib/links'
-import { RESEARCH_SUMMARY_DEFAULT_SLUG } from '@/lib/research-report'
+import { RESEARCH_SUMMARY_DEFAULT_SLUG, researchReportFormat } from '@/lib/research-report'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
 
 // An awards edition or a conference event: both are served at /events/{slug} on ClearView.
@@ -14,20 +14,24 @@ const eventLocations = defineLocations({
     doc?.slug ? { locations: [{ title: doc.title ?? 'Untitled', href: `/events/${doc.slug}` }] } : null,
 })
 
-// A research report: its page and its Executive Summary page (/resource/{slug}/{summarySlug}) on ClearView. The
-// summary page exists only while it has content, but the location is always listed, so the editor can open it once it
-// is filled.
+// A research report: its page and, for a PDF landing page, its Executive Summary page (/resource/{slug}/{summarySlug})
+// on ClearView. The summary page exists only while it has content, but the location is always listed, so the editor
+// can open it once it is filled. A web report has no summary page.
 const resourceLocations = defineLocations({
-  select: { title: 'title', slug: 'slug.current', summarySlug: 'summarySlug.current' },
+  select: { title: 'title', slug: 'slug.current', summarySlug: 'summarySlug.current', format: 'format' },
   resolve: (doc) =>
     doc?.slug
       ? {
           locations: [
             { title: doc.title ?? 'Untitled', href: `/resource/${doc.slug}` },
-            {
-              title: 'Executive Summary',
-              href: `/resource/${doc.slug}/${encodeURIComponent(doc.summarySlug || RESEARCH_SUMMARY_DEFAULT_SLUG)}`,
-            },
+            ...(researchReportFormat(doc.format) === 'web'
+              ? []
+              : [
+                  {
+                    title: 'Executive Summary',
+                    href: `/resource/${doc.slug}/${encodeURIComponent(doc.summarySlug || RESEARCH_SUMMARY_DEFAULT_SLUG)}`,
+                  },
+                ]),
           ],
         }
       : null,

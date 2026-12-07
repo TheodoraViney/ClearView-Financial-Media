@@ -23,6 +23,8 @@ const PREVIEW_STYLE = {
   background: '#ffffff',
   textAlign: 'left',
   minWidth: 0,
+  padding: 16,
+  borderRadius: 4,
 } as CSSProperties
 
 class PreviewBoundary extends Component<{ resetKey: string; children: ReactNode }, { failed: boolean }> {

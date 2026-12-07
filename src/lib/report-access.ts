@@ -1,6 +1,7 @@
 import type { BrevoAttributes, BrevoContact } from './brevo'
 import { ENQUIRY_FORM_FIELDS, readFormField, type EnquiryFormField } from './enquiry-form'
 import { HONEYPOT_FIELD } from './honeypot'
+import { researchReportFormat } from './research-report'
 import { ATTRIBUTE, isEmailAddress } from './subscribe'
 
 /**
@@ -106,10 +107,10 @@ export function parseReportAccess(
   return { access, invalid }
 }
 
-/** Why a report takes no unlock, or null when it does: it exists, its body is shown and its gate is on. */
-export function reportGateRefusal(report: { showReport: boolean | null; gateEnabled: boolean | null } | null) {
+/** Why a report takes no unlock, or null when it does: it exists, it is a web report and its gate is on. */
+export function reportGateRefusal(report: { format: string | null; gateEnabled: boolean | null } | null) {
   if (!report) return 'no such report'
-  if (report.showReport !== true) return 'report body not shown'
+  if (researchReportFormat(report.format) !== 'web') return 'not a web report'
   if (report.gateEnabled !== true) return 'gate off'
 
   return null

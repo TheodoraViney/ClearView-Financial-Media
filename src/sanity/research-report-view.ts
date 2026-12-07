@@ -2,6 +2,7 @@ import { stegaClean, type StegaBranded } from 'next-sanity'
 
 import { isBrandKey, isEditorialBrandKey } from '@/brands'
 import type { ArticleCardView } from '@/lib/article'
+import { parseChartData } from '@/lib/charts/data'
 import { isChartTypeName } from '@/lib/charts/types'
 import { formatLongDate } from '@/lib/dates'
 import type { AdUnits } from '@/lib/gam'
@@ -21,6 +22,7 @@ import {
   executiveSummaryPath,
   hasExecutiveSummary,
   relatedResearchItems,
+  researchReportFormat,
   type ExecutiveSummaryView,
   type ResearchReportBody,
   type ResearchReportBodyView,
@@ -51,11 +53,17 @@ function toCopy(copy: CopyData): ResearchReportPageCopy {
 export const reportPath = (report: Pick<ResearchReportData, 'slug'>): string | null =>
   sharedRecordHref('resource', report.slug, 'clearview')
 
+/** Whether the report is a web report: written in `body` and published from it. Every other report is a PDF landing page. */
+const isWebReport = (report: Pick<ResearchReportData, 'format'>) => researchReportFormat(stegaClean(report.format)) === 'web'
+
 /**
- * The report's Executive Summary page path, /resource/{slug}/{summary slug}: null unless the report has a slug and its
- * Executive Summary fields have a slug and content (stega-clean checks, so it holds in draft mode too).
+ * The report's Executive Summary page path, /resource/{slug}/{summary slug}: null unless the report is a PDF landing
+ * page with a slug and its Executive Summary fields have a slug and content (stega-clean checks, so it holds in draft
+ * mode too). A web report hides those fields in the Studio, so whatever they still hold is not published.
  */
 export function executiveSummaryPagePath(report: ResearchReportData): string | null {
+  if (isWebReport(report)) return null
+
   const path = reportPath(report)
   const summary = report.executiveSummary
   const slug = stegaClean(summary?.slug)?.trim()
@@ -140,11 +148,13 @@ function hasReportContent(body: NonNullable<ResearchReportData['body']>): boolea
 }
 
 /**
- * The report body under the landing sections, its gate and its PDF: null unless `showReport` is on and the body has
- * content, so the migrated reports, whose body holds their hidden WordPress text, render as before. A chart's type is stega-cleaned, as the renderer picks a component by it.
+ * The report body under the landing sections, its gate and its PDF: null unless the report is a web report and the
+ * body has content, so the PDF landing pages, whose body holds their hidden WordPress text, render as before. A
+ * chart's type is stega-cleaned, as the renderer picks a component by it, and its `data` text is read once into the
+ * table both renderers draw; a chart whose data does not read gets none, fails `checkChart` and is not drawn.
  */
 function toReportBody(report: ResearchReportData, copy: ResearchReportPageCopy): ResearchReportBodyView | null {
-  if (report.showReport !== true || !report.body || !hasReportContent(report.body)) {
+  if (!isWebReport(report) || !report.body || !hasReportContent(report.body)) {
     return null
   }
 
@@ -153,9 +163,16 @@ function toReportBody(report: ResearchReportData, copy: ResearchReportPageCopy):
       return block
     }
 
-    const chartType = stegaClean(block.chartType)
+    const { data, ...chart } = block
+    const chartType = stegaClean(chart.chartType)
+    const parsed = parseChartData(stegaClean(data))
 
-    return { ...block, chartType: isChartTypeName(chartType) ? chartType : null }
+    return {
+      ...chart,
+      chartType: isChartTypeName(chartType) ? chartType : null,
+      series: parsed.ok ? parsed.table.series : null,
+      rows: parsed.ok ? parsed.table.rows : null,
+    }
   })
   const publication = stegaClean(report.publication)
   const labels = {
@@ -232,7 +249,10 @@ export function toResearchReportView({
   const copy = toCopy(rawCopy)
   const summaryPath = executiveSummaryPagePath(report)
   const summaryText = blocksOrNull(report.summary)
-  const href = researchDownloadHref(report)
+  // A web report's PDF is generated and its charts sit in the body: its download fields and gauge charts are hidden
+  // in the Studio, and whatever they still hold is not shown.
+  const web = isWebReport(report)
+  const href = web ? null : researchDownloadHref(report)
   const publishedAt = stegaClean(report.publishedAt) ?? null
   const findings = keyFindings(report)
   const rows = (report.methodology ?? []).flatMap((row) =>
@@ -241,7 +261,7 @@ export function toResearchReportView({
   const contributors = (report.authors ?? []).flatMap((person) => toPerson(person) ?? [])
   const methodologyIntro = blocksOrNull(report.methodologyIntro)
   const insights = (report.insights ?? []).filter(filled)
-  const chartCards = charts(report)
+  const chartCards = web ? [] : charts(report)
   const company = report.researchPartner?.company
   const website = safeHref(company?.websiteUrl)
   const related = relatedResearchItems(report.relatedResearch, report.relatedResearchFill, {

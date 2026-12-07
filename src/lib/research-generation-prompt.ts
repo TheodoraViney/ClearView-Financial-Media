@@ -1,3 +1,4 @@
+import { parseChartData } from './charts/data'
 import { type PlainBlock, portableTextToPlain } from './portable-text-plain'
 import {
   KEY_FINDINGS_MAX,
@@ -81,35 +82,36 @@ Before answering, check every number you wrote against the report text: it must 
 /** The report as the model reads it: the title and the report text, already cut to the length it is sent at. */
 export type ResearchSource = { title: string; text: string; truncated: boolean }
 
-/** A `reportBody` member as the source reads it: a text block, or a chart or table with its data. */
+/** A `reportBody` member as the source reads it: a text block, or a chart (its `data` text) or table with its data. */
 type ReportSourceBlock = PlainBlock & {
   title?: string | null
   prefix?: string | null
   suffix?: string | null
-  series?: readonly (string | null)[] | null
-  rows?:
-    | readonly ({
-        label?: string | null
-        values?: readonly (number | null)[] | null
-        cells?: readonly ({ value?: readonly PlainBlock[] | null } | null)[] | null
-      } | null)[]
-    | null
+  data?: string | null
+  rows?: readonly ({ cells?: readonly ({ value?: readonly PlainBlock[] | null } | null)[] | null } | null)[] | null
 }
 
-/** A chart as readable lines, so the model and the number check see its figures: "- Europe: 72% (2024), 65% (2025)". */
+/**
+ * A chart as readable lines, so the model and the number check see its figures: "- Europe: 72% (2024), 65% (2025)".
+ * Data that does not read as a table goes in as the editor typed it, figures included.
+ */
 function chartToPlain(chart: ReportSourceBlock): string {
-  const series = (chart.series ?? []).map((name) => name?.trim() ?? '')
-  const rows = (chart.rows ?? []).map((row) => {
-    const values = (row?.values ?? []).map((value, index) => {
-      const figure = `${chart.prefix ?? ''}${value ?? ''}${chart.suffix ?? ''}`
+  const parsed = parseChartData(chart.data)
+
+  if (!parsed.ok) return [`Chart: ${chart.title?.trim() ?? ''}`, chart.data?.trim() ?? ''].filter(Boolean).join('\n')
+
+  const { series, rows } = parsed.table
+  const lines = rows.map((row) => {
+    const values = row.values.map((value, index) => {
+      const figure = `${chart.prefix ?? ''}${value}${chart.suffix ?? ''}`
 
       return series.length > 1 && series[index] ? `${figure} (${series[index]})` : figure
     })
 
-    return `- ${row?.label?.trim() ?? ''}: ${values.join(', ')}`
+    return `- ${row.label}: ${values.join(', ')}`
   })
 
-  return [`Chart: ${chart.title?.trim() ?? ''}`, `Series: ${series.join(', ')}`, ...rows].join('\n')
+  return [`Chart: ${chart.title?.trim() ?? ''}`, `Series: ${series.join(', ')}`, ...lines].join('\n')
 }
 
 function tableToPlain(table: ReportSourceBlock): string {

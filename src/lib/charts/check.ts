@@ -22,8 +22,8 @@ const tableSchema = z
     (value) => value ?? {},
     z.object(
       {
-        series: list(name('Every series needs a name.'), 'The series list is not valid.').pipe(
-          z.array(z.string()).min(1, 'Add at least one series.'),
+        series: list(name('Every column needs a name in the first row.'), 'The column names are not valid.').pipe(
+          z.array(z.string()).min(1, 'Add at least one column of values.'),
         ),
         rows: list(
           z.object(
@@ -45,7 +45,7 @@ const tableSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['series', index],
-          message: `There are two series called "${value}". Give each a different name.`,
+          message: `There are two columns called "${value}". Give each a different name.`,
         })
     })
     rows.forEach((row, index) => {
@@ -53,7 +53,7 @@ const tableSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['rows', index, 'values'],
-          message: `Row ${index + 1} ("${row.label}") has ${plural(row.values.length, 'value')}. It needs ${series.length}, one per series.`,
+          message: `Row ${index + 1} ("${row.label}") has ${plural(row.values.length, 'value')}. It needs ${series.length}, one per column.`,
         })
       if (rows.findIndex((other) => other.label === row.label) !== index)
         ctx.addIssue({

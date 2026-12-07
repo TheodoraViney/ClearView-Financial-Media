@@ -50,7 +50,7 @@ export const researchReportPage = defineType({
     { name: 'researchPartner', title: 'Research partner', options: { columns: 2 } },
     { name: 'relatedResearch', title: 'Related research', options: { columns: 2 } },
     { name: 'report', title: 'Report', options: { columns: 2 } },
-    { name: 'gate', title: 'Gate form', description: 'Shown over the report when its "Gate the report" is on.' },
+    { name: 'gate', title: 'Gate form', description: 'Shown over a web report while its "Ask for details before the report" is on.' },
     { name: 'gateFields', title: 'Form field labels', options: { columns: 2 } },
     { name: 'gateMessages', title: 'Error messages', options: { columns: 2 } },
     { name: 'summaryHeader', title: 'Header', options: { columns: 2 } },
@@ -66,7 +66,7 @@ export const researchReportPage = defineType({
     }),
     label('downloadLabel', 'Download button', 'Download report', {
       group: 'header',
-      description: 'Opens the download form, else the PDF. Hidden when the report has neither.',
+      description: 'PDF landing pages: opens the download form, else the PDF file. Hidden when the report has neither.',
     }),
 
     // Sections, in page order. A menu link is hidden while its section is empty.
@@ -99,7 +99,7 @@ export const researchReportPage = defineType({
     label('pdfDownloadLabel', 'PDF button', 'Download PDF', {
       group: 'report',
       fieldset: 'report',
-      description: 'Shown when the report has a body; behind the gate while the gate is on.',
+      description: 'Web reports: downloads the generated PDF. Behind the gate while the gate is on.',
     }),
     label('gateHeading', 'Heading', 'Read the full report', { group: 'report', fieldset: 'gate' }),
     label('gateText', 'Text', 'Tell us who you are to read the rest of the report and download the PDF.', {

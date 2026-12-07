@@ -17,10 +17,16 @@ The page now is the report, so the report gets a body.
 ## 2. The idea
 
 - The landing fields stay as they are (summary, key findings, gauges, insights, methodology, partner). They are the open teaser.
-- `resource.body` becomes the report itself: Portable Text with chapters and blocks. It is rendered under the landing sections only when `showReport` is on and it has content. Every migrated report already holds its WordPress text in `body`, hidden, so the switch is off by default.
+- A report has a format, `resource.format`.
+  `web`: the report is written in `body` and published on the page and as a generated PDF.
+  `pdf`: the page is a landing page for a designed PDF file.
+  A report without a value is `pdf`, so the migrated reports need no migration and render as before.
+- `resource.body` becomes the report itself: Portable Text with chapters and blocks.
+  It is rendered under the landing sections only for a `web` report with content.
+  Every migrated report already holds its WordPress text in `body`, hidden, where it feeds search and Generate.
 - The gate is a boundary in the text, not a pixel position.
 - The PDF is a title page plus the body.
-- A chart stores one table of data for every chart type, in native Sanity fields.
+- A chart stores one table of data for every chart type, as text in one field.
 
 ## 3. Layers
 
@@ -35,6 +41,7 @@ type ChartTable = {
 }
 ```
 
+The editor stores it as text in `chart.data` and every reader parses it once with `parseChartData`.
 Pasting a range from Excel fills it without AI.
 Changing the chart type never loses data.
 Chart types that do not fit a table (hierarchies, flows, maps) are out of scope.
@@ -47,7 +54,12 @@ Structure taken from the GLAS recipe (registry, one check, editor-worded errors 
 - `types.ts`: `ChartTable`, `ChartTypeName`, `ChartCheck`.
 - `registry.ts`: `CHART_TYPES` with `bar`, `barGrouped`, `barStacked`, `line`, `pie`, `gauge`. Each entry: `label`, `check(table, options)`, `example`.
 - `check.ts`: `checkChart(type, table, options) -> { ok: true; table } | { ok: false; errors: { path: string; message: string }[] }`. Validation with `zod`. Minimums only.
-- `tsv.ts`: `parseTable(text) -> ChartTable | errors`. Tab, comma or semicolon separated, first row is the series names, first column the labels, thousands separators and `%` tolerated.
+- `tsv.ts`: `parseTable(text) -> ChartTable | errors`. Tab, comma or semicolon separated, first row is the series names, first column the labels, thousands separators and `%` tolerated. `parseCells` does the same for a grid already split into cells.
+- `data.ts`: `parseChartData(text)`, the one reader of a stored chart.
+  It detects the format: a pasted range or separated text through `parseTable`, or JSON in three shapes.
+  The JSON shapes are `{"series": [...], "rows": [{"label": ..., "values": [...]}]}`, a list of row objects whose first key is the label (`[{"label": "Equities", "2025": 42}]`), and a list of lists with the column names first.
+  `formatChartData(table)` writes a table back as comma separated text, `chartIssueText` turns an issue into a sentence such as "Row 3 (Cash): ...".
+  The editor's words are "column" and "row", not "series".
 - `suggest.ts`: `suggestChartType(table) -> ChartTypeName`, a deterministic rule on the table shape.
 - `format.ts`: `formatChartValue(value, { prefix, suffix })`.
 - Tests with `bun test` beside the code: each example passes, data one below each minimum fails with the expected path and message, the TSV parser cases.
@@ -66,10 +78,29 @@ Object type `chart` (schema file `src/sanity/schema/objects/chart.ts`):
 | `takeaway` | text | optional, one sentence |
 | `source` | string | optional, the source line |
 | `prefix`, `suffix` | string | units, for example `%` or `US$bn` |
-| `max` | number | optional scale maximum, used by gauge |
-| `series` | array of string | column names |
-| `rows` | array of `chartRow` `{ label: string, values: number[] }` | |
-| `sourceText` | text | raw input the data came from, not shown on the site |
+| `max` | number | optional scale maximum, gauge only |
+| `data` | text | the table as the editor pasted or typed it, see `parseChartData` |
+| `sourceText` | text | read only: the paragraph an AI table was built from, not shown on the site |
+
+Stored shape:
+
+```json
+{
+  "_type": "chart",
+  "_key": "k0005",
+  "chartType": "barGrouped",
+  "title": "Portfolio allocation, 2025 against 2026",
+  "takeaway": "Equities gain share.",
+  "data": ",2025,2026\nEquities,42,44\nFixed income,28,25",
+  "prefix": "",
+  "suffix": "%",
+  "source": "ClearView survey of 214 firms, 2026",
+  "sourceText": "Optional: the paragraph the table was built from by AI."
+}
+```
+
+`max` is set only on a gauge.
+A chart whose `data` does not parse or fails `checkChart` is not drawn and takes no figure number.
 
 Object type `reportGate`: no content fields, a marker block.
 
@@ -78,22 +109,44 @@ A table that proves unstable in Studio 6.13 is dropped from v1, not worked aroun
 
 New fields on `resource`:
 
-- `showReport`: boolean, initial value false. Publishes the body on the page and as a PDF.
-- `gateEnabled`: boolean, initial value false. In the Download group.
-- `publication`: string, one of the three editorial brand keys, for the PDF logo. In the Header group.
+- `format`: string, radio, `web` ("Web report") or `pdf` ("PDF landing page"), initial value `web`, the first field. No value means `pdf`.
+- `gateEnabled`: boolean, initial value false, title "Ask for details before the report". In the Report tab under the body, `web` only.
+- `publication`: string, one of the three editorial brand keys, for the PDF logo. In the Header tab, `web` only.
+
+Studio tabs, in the order an editor works:
+
+- Header: format, title, slug, date and edition side by side, publication (`web`), standfirst, cover image.
+- Download (`pdf` only): download link or form, PDF file.
+- Report: the body ("Report" for `web`, "Report text, not shown on the page" for `pdf`), then the gate switch (`web`).
+- Landing sections: the Generate from report text panel, then summary, key findings, methodology, gauge charts (`pdf`), insights, partner, related research.
+- Executive summary page (`pdf` only).
+- SEO: the page SEO, and the Executive Summary page SEO (`pdf`).
+
+A tab is hidden when its format hides all its fields.
+A hidden field keeps its value; the site ignores, for a `web` report, the download fields, the gauge charts and the Executive Summary page.
+The cover image stays in both formats, as research lists and the hero use it.
 
 New fields on `researchReportPage` (labels, required, no defaults in code): gate heading, gate text, field labels, consent text, submit label, error text, PDF button label, contents heading, and `gateList` (`brevoList`).
 
-Queries: `RESEARCH_REPORT_QUERY` returns `body` with its blocks, `gateEnabled`, `publication`.
+Queries: `RESEARCH_REPORT_QUERY` returns `format`, `body` with its blocks (a chart with its `data`, not `sourceText`), `gateEnabled`, `publication`.
+The view model (`toReportBody`) parses each chart's `data` once and hands `series` and `rows` to the web and PDF renderers.
 Run `pnpm typegen` after schema and query changes.
 
 ### 3.4 Input
 
-1. By hand or by paste: the chart's Studio input has a paste box that runs `parseTable`, shows errors by path and a live preview of the chart.
-2. Text to table: a button in the same input calls Agent Actions Prompt with the pasted text and returns a table. Every number in the answer must occur in the pasted text, the same rule the page-level Generate already applies. A failed answer shows its errors and writes nothing.
-3. Type suggestion: only when `chartType` is empty, from `suggestChartType`.
+The chart form, in order: chart type (radio) and title, key message, data, units (text before and after each value side by side, the scale maximum for a gauge), source line, original text when there is one, then a live preview drawn by the site's `Chart`.
 
-The page-level "Generate from report text" keeps drafting the landing fields from `body`.
+1. By hand or by paste: the Data field is a monospace box, read as the editor types.
+   Under it a status line says what it holds: "4 rows, 2 columns: 2025, 2026", or the first errors in the editor's words.
+   An empty box offers "Insert example" for the chosen chart type.
+   Schema validation shows the same errors on the field.
+2. Text to table: when the box holds a paragraph rather than a table, the input offers "Build the table from this text".
+   It calls Agent Actions Prompt; every number in the answer must occur in the text, the same rule the page-level Generate applies.
+   Success replaces `data` with the table as comma separated text, keeps the paragraph in `sourceText`, and fills chart type, title, key message and units only where they are empty.
+   A failed answer shows its errors and writes nothing.
+3. Type suggestion: only when `chartType` is empty, from `suggestChartType`, as a "Use grouped bar" button under the data.
+
+The page-level "Generate from report text" keeps drafting the landing fields from `body`; its panel sits at the top of the Landing sections tab, and for a `web` report it leaves out the Executive Summary page and the gauge charts.
 Its source text now includes the chart tables, so its number check sees the figures.
 
 Claude through the Sanity MCP writes the same fields.

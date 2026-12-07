@@ -1,19 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
 import { checkChart } from '@/lib/charts/check'
+import { parseChartData } from '@/lib/charts/data'
 import { CHART_SOURCE_MAX_CHARS, CHART_SOURCE_MIN_CHARS } from '@/lib/charts/generation'
-import { parseTable } from '@/lib/charts/tsv'
+import { CHART_TYPE_NAMES } from '@/lib/charts/types'
 
-import {
-  describeIssuePath,
-  hasData,
-  isBlank,
-  planDataWrite,
-  randomKey,
-  sourceTextState,
-  storedTable,
-  storedTableText,
-} from './chart-input-model'
+import { dataState, exampleData, isBlank, planDataWrite, sourceTextState, typeSuggestion } from './chart-input-model'
 
 const table = {
   series: ['2024', '2025'],
@@ -23,59 +15,46 @@ const table = {
   ],
 }
 
-const keys = () => {
-  let next = 0
-
-  return () => `k${next++}`
-}
+const PARAGRAPH = 'Europe grew from 12% in 2024 to 15% in 2025, Asia from 8% to 11%.'
 
 describe('planDataWrite', () => {
-  test('writes series and keyed chartRow rows', () => {
-    const { values } = planDataWrite({ chartType: 'bar' }, table, {}, keys())
+  test('writes the table as comma separated text and keeps the paragraph', () => {
+    const { values } = planDataWrite({ chartType: 'bar' }, table, PARAGRAPH)
 
-    expect(values.series).toEqual(['2024', '2025'])
-    expect(values.rows).toEqual([
-      { _type: 'chartRow', _key: 'k0', label: 'Europe', values: [12, 15] },
-      { _type: 'chartRow', _key: 'k1', label: 'Asia', values: [8, 11] },
-    ])
-  })
-
-  test('does not share arrays with the table it was given', () => {
-    const { values } = planDataWrite({}, table, {}, keys())
-
-    expect(values.series).not.toBe(table.series)
-    expect(values.rows[0].values).not.toBe(table.rows[0].values)
+    expect(values.data).toBe(',2024,2025\nEurope,12,15\nAsia,8,11')
+    expect(values.sourceText).toBe(PARAGRAPH)
+    expect(parseChartData(values.data)).toEqual({ ok: true, table })
   })
 
   test('suggests the chart type from the shape when the type is empty', () => {
-    const { values, filled } = planDataWrite({}, table, {}, keys())
+    const { values, filled } = planDataWrite({}, table, PARAGRAPH)
 
     expect(values.chartType).toBe('barGrouped')
     expect(filled).toEqual(['chartType'])
   })
 
   test('treats a blank chart type as empty', () => {
-    expect(planDataWrite({ chartType: '  ' }, table, {}, keys()).values.chartType).toBe('barGrouped')
-    expect(planDataWrite({ chartType: null }, table, {}, keys()).values.chartType).toBe('barGrouped')
+    expect(planDataWrite({ chartType: '  ' }, table, PARAGRAPH).values.chartType).toBe('barGrouped')
+    expect(planDataWrite({ chartType: null }, table, PARAGRAPH).values.chartType).toBe('barGrouped')
   })
 
   test('never changes a chart type the editor chose', () => {
-    const { values, filled } = planDataWrite({ chartType: 'line' }, table, { chartType: 'pie' }, keys())
+    const { values, filled } = planDataWrite({ chartType: 'line' }, table, PARAGRAPH, { chartType: 'pie' })
 
     expect('chartType' in values).toBe(false)
     expect(filled).toEqual([])
   })
 
   test('prefers the given chart type over the shape when the type is empty', () => {
-    expect(planDataWrite({}, table, { chartType: 'barStacked' }, keys()).values.chartType).toBe('barStacked')
+    expect(planDataWrite({}, table, PARAGRAPH, { chartType: 'barStacked' }).values.chartType).toBe('barStacked')
   })
 
   test('fills only the empty suggested fields', () => {
     const { values, filled } = planDataWrite(
       { chartType: 'bar', title: 'Kept title', prefix: '', suffix: null },
       table,
+      PARAGRAPH,
       { chartType: 'pie', title: 'New title', takeaway: 'Asia grew.', prefix: 'US$', suffix: 'bn' },
-      keys(),
     )
 
     expect(values).toMatchObject({ takeaway: 'Asia grew.', prefix: 'US$', suffix: 'bn' })
@@ -85,73 +64,86 @@ describe('planDataWrite', () => {
   })
 
   test('skips empty or missing suggestions', () => {
-    const { values, filled } = planDataWrite({ chartType: 'bar' }, table, { title: null, takeaway: ' ' }, keys())
+    const { values, filled } = planDataWrite({ chartType: 'bar' }, table, PARAGRAPH, { title: null, takeaway: ' ' })
 
-    expect(Object.keys(values).sort()).toEqual(['rows', 'series'])
+    expect(Object.keys(values).sort()).toEqual(['data', 'sourceText'])
     expect(filled).toEqual([])
   })
-
-  test('a written chart passes checkChart', () => {
-    const parsed = parseTable('Region\tShare\nEurope\t60\nAsia\t40')
-
-    if (!parsed.ok) throw new Error('fixture does not parse')
-
-    const { values } = planDataWrite({}, parsed.table, {}, keys())
-
-    expect(values.chartType).toBe('pie')
-    expect(checkChart(values.chartType, storedTable(values)).ok).toBe(true)
-  })
 })
 
-describe('storedTableText', () => {
-  test('round-trips through parseTable', () => {
-    const text = storedTableText({
-      series: table.series,
-      rows: table.rows.map((row, index) => ({ _key: `r${index}`, ...row })),
+describe('dataState', () => {
+  test('an empty or blank field is empty', () => {
+    expect(dataState(undefined)).toEqual({ kind: 'empty' })
+    expect(dataState({ data: ' \n ' })).toEqual({ kind: 'empty' })
+  })
+
+  test('a table that passes its chart type has no problems', () => {
+    expect(dataState({ chartType: 'barGrouped', data: ',2024,2025\nEurope,12,15\nAsia,8,11' })).toEqual({
+      kind: 'table',
+      table,
+      problems: [],
     })
-
-    expect(text).toBe('\t2024\t2025\nEurope\t12\t15\nAsia\t8\t11')
-    expect(parseTable(text)).toEqual({ ok: true, table })
   })
 
-  test('writes a missing value as an empty cell, which parseTable names', () => {
-    const text = storedTableText({ series: ['A', 'B'], rows: [{ label: 'One', values: [1, null] }, null] })
+  test('a table the chart type refuses lists the problems', () => {
+    const state = dataState({ chartType: 'pie', data: ',2024,2025\nEurope,12,15\nAsia,8,11' })
 
-    expect(text).toBe('\tA\tB\nOne\t1\t\n')
-
-    const parsed = parseTable(text)
-
-    expect(parsed.ok).toBe(false)
-    if (!parsed.ok) expect(parsed.errors[0].path).toBe('rows[0].values[1]')
+    expect(state.kind).toBe('table')
+    if (state.kind === 'table') expect(state.problems).toEqual([{ path: 'series', message: 'A pie chart takes one column of values.' }])
   })
 
-  test('an empty chart is an empty corner cell', () => {
-    expect(storedTableText(undefined)).toBe('')
+  test('a paragraph is text, offered to the AI', () => {
+    const state = dataState({ data: PARAGRAPH })
+
+    expect(state.kind).toBe('text')
+    if (state.kind === 'text') expect(state.text).toBe(PARAGRAPH)
+  })
+
+  test('a paragraph over several lines with a stray figure is text too', () => {
+    expect(dataState({ data: 'Equities 42\nBonds 28' }).kind).toBe('text')
+  })
+
+  test('a pasted range with an error is invalid, not text', () => {
+    const state = dataState({ data: '\t2025\nEquities\t42\nCash\t12a' })
+
+    expect(state.kind).toBe('invalid')
+    if (state.kind === 'invalid') expect(state.errors[0].message).toBe('Row 3 ("Cash"), column 2 ("2025"): "12a" is not a number.')
+  })
+
+  test('broken JSON is invalid, not text', () => {
+    expect(dataState({ data: '{"series": [' }).kind).toBe('invalid')
   })
 })
 
-describe('storedTable', () => {
-  test('keeps missing parts for checkChart to name', () => {
-    const result = checkChart('bar', storedTable({ series: ['Share'], rows: [{ label: 'One' }] }))
+describe('typeSuggestion', () => {
+  test('suggests from the shape only while the chart type is empty', () => {
+    const chart = { data: ',2024,2025\nEurope,12,15\nAsia,8,11' }
 
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.errors.map((error) => error.path)).toContain('rows[0].values')
+    expect(typeSuggestion(chart, dataState(chart))).toBe('barGrouped')
+    expect(typeSuggestion({ ...chart, chartType: 'line' }, dataState({ ...chart, chartType: 'line' }))).toBeNull()
+  })
+
+  test('suggests nothing without a table', () => {
+    expect(typeSuggestion({}, dataState({}))).toBeNull()
+    expect(typeSuggestion({ data: PARAGRAPH }, dataState({ data: PARAGRAPH }))).toBeNull()
+  })
+})
+
+describe('exampleData', () => {
+  test.each(CHART_TYPE_NAMES)('the %s example reads back and passes its check', (type) => {
+    const parsed = parseChartData(exampleData(type))
+
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) expect(checkChart(type, parsed.table).ok).toBe(true)
   })
 })
 
 describe('sourceTextState', () => {
-  test('asks for text when Source data is empty', () => {
-    expect(sourceTextState(undefined)).toEqual({
-      ok: false,
-      reason: 'Paste the paragraph that states the figures into Source data above first.',
-    })
-  })
-
   test('refuses text shorter than the minimum, trimmed', () => {
     const state = sourceTextState(`  ${'x'.repeat(CHART_SOURCE_MIN_CHARS - 1)}  `)
 
     expect(state.ok).toBe(false)
-    if (!state.ok) expect(state.reason).toContain(`${CHART_SOURCE_MIN_CHARS - 1} characters`)
+    if (!state.ok) expect(state.reason).toContain(`at least ${CHART_SOURCE_MIN_CHARS} characters`)
   })
 
   test('refuses text longer than the maximum', () => {
@@ -170,39 +162,7 @@ describe('sourceTextState', () => {
   })
 })
 
-describe('describeIssuePath', () => {
-  test.each([
-    ['rows[2].values[1]', 'Row 3, value 2'],
-    ['rows[0].values', 'Row 1, values'],
-    ['rows[4].label', 'Row 5, label'],
-    ['rows[1]', 'Row 2'],
-    ['rows', 'Rows'],
-    ['series[1]', 'Series 2'],
-    ['series', 'Series'],
-    ['chartType', 'Chart type'],
-    ['max', 'Scale maximum'],
-    ['prefix', 'Before each value'],
-    ['', 'Chart'],
-    ['something.else', 'something.else'],
-  ])('%s', (path, expected) => {
-    expect(describeIssuePath(path)).toBe(expected)
-  })
-})
-
-describe('helpers', () => {
-  test('isBlank', () => {
-    expect([undefined, null, '', '  '].every(isBlank)).toBe(true)
-    expect([0, 'a', false].some(isBlank)).toBe(false)
-  })
-
-  test('hasData', () => {
-    expect(hasData(undefined)).toBe(false)
-    expect(hasData({ series: [], rows: [] })).toBe(false)
-    expect(hasData({ series: ['A'] })).toBe(true)
-  })
-
-  test('randomKey is 12 hex characters and varies', () => {
-    expect(randomKey()).toMatch(/^[0-9a-f]{12}$/)
-    expect(randomKey()).not.toBe(randomKey())
-  })
+test('isBlank', () => {
+  expect([undefined, null, '', '  '].every(isBlank)).toBe(true)
+  expect([0, 'a', false].some(isBlank)).toBe(false)
 })

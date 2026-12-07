@@ -161,7 +161,7 @@ describe('parseChartDataResponse: the number rule', () => {
     expect(errorsOf(result)).toEqual([
       {
         path: 'rows[1].values[0]',
-        message: 'Row 2 ("Family offices"), series "Plan to outsource more (%)": 72 is not in the pasted text.',
+        message: 'Row 2 ("Family offices"), column "Plan to outsource more (%)": 72 is not in the pasted text.',
       },
     ])
   })
@@ -247,7 +247,7 @@ describe('parseChartDataResponse: the number rule', () => {
     )
 
     expect(errorsOf(result)).toEqual([
-      { path: 'series[0]', message: 'Series "Share 2025 (%)": 2025 is not in the pasted text.' },
+      { path: 'series[0]', message: 'Column "Share 2025 (%)": 2025 is not in the pasted text.' },
       { path: 'rows[0].label', message: 'Row 1 ("2022"), its label: 2022 is not in the pasted text.' },
     ])
   })
