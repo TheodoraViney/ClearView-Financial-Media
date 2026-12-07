@@ -96,9 +96,8 @@ function pageType(pathname: string): string {
 
 /**
  * The ad inside a reserved banner box. Covers the box (and the editor-only label) once a creative fills it. Requests
- * the largest of the unit's sizes the box fits (a leaderboard box under 728px wide asks for 468 × 60), measured once
- * when the slot registers; nothing when no size fits or the box is hidden (`AD_SLOT_FITS` hides a leaderboard box under
- * 468px). The box keeps its size either way, so nothing shifts.
+ * the largest of the unit's sizes the box fits, measured once when the slot registers; nothing when no size fits or
+ * the box is hidden (`AD_SLOT_FITS` hides a leaderboard box under 728px). The box keeps its size either way, so nothing shifts.
  */
 export function AdFill({ unit }: { unit: AdUnitView }) {
   const ref = useRef<HTMLDivElement>(null)

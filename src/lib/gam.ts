@@ -18,9 +18,9 @@ export const AD_PAGE_TYPE_TITLES = {
 export const AD_POSITIONS = {
   top: { title: 'Top banner', width: 728, height: 90, pages: ['home', 'other'] },
   side: { title: 'Side banner', width: 300, height: 250, pages: ['home', 'other'] },
-  publications: { title: 'Banner after Publications', width: 728, height: 90, pages: ['home', 'other'] },
+  publications: { title: 'Banner after Publications', width: 728, height: 90, pages: ['home'] },
   article: { title: 'Article banner', width: 728, height: 90, pages: ['other'] },
-  banner3: { title: 'Banner 3', width: 728, height: 90, pages: ['home', 'other'] },
+  banner3: { title: 'Banner 3', width: 728, height: 90, pages: ['home'] },
   banner4: { title: 'Banner 4', width: 728, height: 90, pages: ['home'] },
   awardsWinners: { title: 'Awards Winners MPU', width: 300, height: 250, pages: ['home', 'other'] },
 } as const satisfies Record<string, { title: string; width: number; height: number; pages: readonly AdPageType[] }>
@@ -28,22 +28,16 @@ export const AD_POSITIONS = {
 export type AdSize = readonly [width: number, height: number]
 
 /**
- * The sizes a position's unit can request, largest first. A 728 × 90 position falls back to the IAB full banner,
- * 468 × 60, where its box is narrower than 728: a tablet column (704) or the main column beside the right rail at
- * 1200–1355. The design keeps the 90px-high box there; 468 × 60 is the largest standard banner that fits it.
- * The box shows from 468px wide (`--container-leaderboard`); below that it is hidden, as before.
+ * The sizes a position's unit can request: the design size only. The client's units have no smaller sizes, so a
+ * leaderboard box narrower than 728 is hidden (`--container-leaderboard`) rather than left empty.
  */
-const FALLBACK_SIZES: Record<string, readonly AdSize[]> = {
-  '728x90': [[468, 60]],
-}
-
 export function adSizes(position: AdPosition): readonly AdSize[] {
   const { width, height } = AD_POSITIONS[position]
 
-  return [[width, height], ...(FALLBACK_SIZES[`${width}x${height}`] ?? [])]
+  return [[width, height]]
 }
 
-/** The Brand settings field title: every size the unit must accept in GAM, e.g. "728 × 90 or 468 × 60". */
+/** The Brand settings field title: the size the unit must accept in GAM, e.g. "728 × 90". */
 export function adSizesLabel(position: AdPosition): string {
   return adSizes(position)
     .map(([width, height]) => `${width} × ${height}`)

@@ -224,10 +224,10 @@ main [data-section-anchor] {
   /* Article infographic: from 560px the wide SVG variant shows, below it the narrow one */
   --container-infographic: 35rem;
   /*
-   * The narrowest leaderboard box: 468px, its 468 × 60 fallback size (src/lib/gam.ts). Between 468 and 727 the box
-   * requests 468 × 60; in a narrower container it is hidden, as the legacy sites hide the leaderboard on phones.
+   * The narrowest leaderboard box: 728px, its only size (src/lib/gam.ts). In a narrower container it is hidden, as the
+   * legacy sites hide the leaderboard on phones.
    */
-  --container-leaderboard: 29.25rem;
+  --container-leaderboard: 45.5rem;
 
   /* ClearView footer brand column basis on desktop (410.667px in the clearview-footer master) */
   --spacing-footer-brand: 25.6667rem;

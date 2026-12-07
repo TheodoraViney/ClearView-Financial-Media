@@ -49,10 +49,23 @@ const POSITION_DESCRIPTIONS: Record<AdPosition, string> = {
   side: 'Top of the right column.',
   publications: 'Under the cards of the Publications block.',
   article: 'Between "Text before the banner" and "Text after the banner".',
-  banner3: 'Home page: under the blocks above Banner 3. Other pages: in the Categories list, after the first row.',
+  banner3: 'Home page, under the blocks above Banner 3.',
   banner4: 'Home page, under the blocks between Banner 3 and Banner 4, when there are any.',
   awardsWinners: 'Inside the Awards Winners block in a sidebar.',
 }
+
+// ClearView has no articles, and its Awards Winners block has no units: the client's layout gives it landing units only.
+const PUBLICATION_ONLY_POSITIONS: readonly AdPosition[] = ['article', 'awardsWinners']
+
+// The Publications block is on the ClearView home page only.
+const CLEARVIEW_ONLY_POSITIONS: readonly AdPosition[] = ['publications']
+
+const positionHidden = (position: AdPosition) =>
+  PUBLICATION_ONLY_POSITIONS.includes(position)
+    ? ({ document }: { document?: { _id?: string } }) => !isPublication(document?._id)
+    : CLEARVIEW_ONLY_POSITIONS.includes(position)
+      ? ({ document }: { document?: { _id?: string } }) => isPublication(document?._id)
+      : undefined
 
 const PAGE_TYPE_NAMES: Record<AdPageType, string> = { home: 'the home page', other: 'other pages' }
 
@@ -392,7 +405,7 @@ export const brand = defineType({
           title: `${title}, ${adSizesLabel(position)}`,
           type: 'object',
           description: POSITION_DESCRIPTIONS[position],
-          hidden: position === 'article' ? ({ document }) => !isPublication(document?._id) : undefined,
+          hidden: positionHidden(position),
           options: { columns: pages.length },
           fields: pages.map((page) => adUnitCodeField(position, page)),
         })
