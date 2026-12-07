@@ -13,9 +13,11 @@ import { BRANDS, brandColorVars, type BrandKey } from '@/brands'
 const consentDefaults = (brand: BrandKey) => `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:2000});
 gtag('set','ads_data_redaction',true);gtag('set','url_passthrough',true);
-(function(d,s){s=d.createElement('script');s.id='cookieyes';s.async=true;s.src=${inlineJson(cookieYesSrc(brand))};d.head.appendChild(s)})(document);`
+(function(d,s){s=d.createElement('script');s.id='cookieyes';s.async=true;s.src=location.hostname===${inlineJson(BRANDS[brand].stagingHost)}?${inlineJson(cookieYesSrc(BRANDS[brand].stagingCookieYesId))}:${inlineJson(cookieYesSrc(BRANDS[brand].cookieYesId))};d.head.appendChild(s)})(document);`
 
-const cookieYesSrc = (brand: BrandKey) => `https://cdn-cookieyes.com/client_data/${BRANDS[brand].cookieYesId}/script.js`
+// The staging host loads the brand's CookieYes staging site, every other host the live one. Chosen in the browser, so
+// the cached HTML stays the same on every host of a brand.
+const cookieYesSrc = (id: string) => `https://cdn-cookieyes.com/client_data/${id}/script.js`
 
 // CookieYes appends its banner, preferences and revisit button to <body>, outside the brand shell that carries the
 // brand colours, so they get the same variables here. The rest of the restyle is in globals.css.
