@@ -16,6 +16,8 @@
  *
  * The bare article script with a trailing slash (`/html/article.php/`,
  * `/article.php/`) is also stored without it, so either spelling resolves.
+ * Keys without an id are also stored in lower case (lowercaseLegacyKeys), for
+ * a legacy URL whose title differs from the sitemap's only in case.
  *
  * Fails, writing nothing, on a target off its brand's host, a non-archive
  * target off the legacy URL's own brand, or one key with two different targets.
@@ -27,7 +29,13 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { BRANDS, EDITORIAL_BRAND_KEYS } from '../src/brands.ts'
-import { LEGACY_REDIRECTS_DIR, legacyKey, legacyShard, legacyTargetValue } from '../src/lib/legacy-redirects.ts'
+import {
+  LEGACY_REDIRECTS_DIR,
+  legacyKey,
+  legacyShard,
+  legacyTargetValue,
+  lowercaseLegacyKeys,
+} from '../src/lib/legacy-redirects.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /** Legacy apex domain -> editorial brand key. */
@@ -148,6 +156,13 @@ for (const line of lines.slice(1)) {
   }
 }
 
+const exact = new Map([...shards.values()].flatMap((map) => Object.entries(map)))
+const lowercase = lowercaseLegacyKeys(exact)
+
+for (const [key, value] of lowercase) {
+  add(key, value)
+}
+
 if (errors.length > 0) {
   for (const error of errors.slice(0, 20)) {
     console.error(error)
@@ -172,5 +187,5 @@ for (const [shard, map] of shards) {
 }
 
 console.log(
-  `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths in ${shards.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
+  `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths (${lowercase.size} lower-case) in ${shards.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
 )

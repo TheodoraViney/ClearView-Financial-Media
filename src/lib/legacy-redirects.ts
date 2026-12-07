@@ -55,6 +55,87 @@ export function legacyKey(pathname: string, searchParams: URLSearchParams): stri
   return id && LEGACY_ID.test(id) ? `${path}?id=${id}` : path
 }
 
+/** `id=N` as a parameter of a raw query string, wherever it sits. */
+const LEGACY_ID_PARAM = /(?:^|[?&])id=([1-9]\d{0,8})(?=&|$)/
+
+/** `…?id=N` or `…&id=N` closing a raw path and query. */
+const TRAILING_LEGACY_ID = /^(.*)[?&]id=([1-9]\d{0,8})$/
+
+/**
+ * The article id of a legacy URL, read from the raw query string (`?…` as requested). A `?` in a title sent
+ * unencoded ends the path early, so the query reads `-–-Bank-Of-Singapore?id=205494` and URLSearchParams finds no
+ * `id`; the pattern still does.
+ */
+export function legacyArticleId(search: string): number | null {
+  const match = LEGACY_ID_PARAM.exec(search)
+
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * Map keys to try for a legacy article URL, in order: the key as the map is built (`legacyKey`), the same without a
+ * trailing slash, then, when a `?` in the title came unencoded, the path and query read back as one path with any
+ * closing `?id=N` kept as the id. The map's key for such a title holds the `?` as text, as the sitemap encoded it.
+ */
+export function legacyKeyCandidates(pathname: string, search: string): string[] {
+  const keys = [legacyKey(pathname, new URLSearchParams(search))]
+  const bare = pathname.replace(/\/+$/, '')
+
+  if (bare !== pathname && bare !== '') {
+    keys.push(legacyKey(bare, new URLSearchParams(search)))
+  }
+
+  if (search.length > 1) {
+    const whole = pathname + search
+    const withId = TRAILING_LEGACY_ID.exec(whole)
+    const key = withId
+      ? legacyKey(withId[1], new URLSearchParams({ id: withId[2] }))
+      : legacyKey(whole, new URLSearchParams())
+
+    if (!keys.includes(key)) {
+      keys.push(key)
+    }
+  }
+
+  return keys
+}
+
+/** The archive id a map value leads to, or null for any other target. */
+function targetArchiveId(value: string): number | null {
+  const match = /\/archive\/(\d+)(?:\/|$)/.exec(parseLegacyTarget(value).path)
+
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * Lower-case keys for the map, for a legacy URL whose title differs from the sitemap's only in case
+ * (`ousted-tiedemann-…` for `Ousted-Tiedemann-…`). Only keys without an id: a URL with an id is found by its id.
+ * A lower-case key never replaces one the map holds as it is. When several keys meet in one lower-case key, the
+ * most recent article wins (ids are sequential), the rule the map applies to a reused legacy address.
+ */
+export function lowercaseLegacyKeys(map: ReadonlyMap<string, string>): Map<string, string> {
+  const lower = new Map<string, string>()
+
+  for (const [key, value] of map) {
+    const lowered = key.toLowerCase()
+
+    if (lowered === key || map.has(lowered) || key.includes('?id=')) {
+      continue
+    }
+
+    const held = lower.get(lowered)
+    const rank = targetArchiveId(value) ?? -1
+    const heldRank = held === undefined ? -2 : (targetArchiveId(held) ?? -1)
+
+    // Ties (the same article, or two non-archive targets) keep the lesser value, so the result is independent of order.
+    if (rank > heldRank || (rank === heldRank && held !== undefined && value < held)) {
+      lower.set(lowered, value)
+    }
+  }
+
+  return lower
+}
+
 /** Shard file name for a key: the first byte of its SHA-256, so 256 shards. */
 export function legacyShard(key: string): string {
   return `${createHash('sha256').update(key).digest('hex').slice(0, 2)}.json`

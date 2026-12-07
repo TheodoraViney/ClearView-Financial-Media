@@ -8,7 +8,8 @@ import { archiveArticlePath, getArchiveRecord } from '@/lib/archive'
 import {
   LEGACY_REDIRECTS_DIR,
   LEGACY_URL_HEADER,
-  legacyKey,
+  legacyArticleId,
+  legacyKeyCandidates,
   legacyShard,
   parseLegacyTarget,
   withoutLegacyPhpSuffix,
@@ -29,8 +30,13 @@ import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib
  *
  * The target comes from the generated map in `data/legacy-redirects/`, read
  * one shard at a time from the deployment (see `outputFileTracingIncludes` in
- * next.config). A path missing from the map is a 404, not a redirect to the
- * home page, which search engines would treat as a soft 404.
+ * next.config). The map holds the URLs of the legacy sitemaps. Search engines
+ * also know other spellings of the same articles: `?id=N` alone, `?id=N&page=2`,
+ * a retitled path with the same id, a title in another case. A URL the map
+ * misses is tried, in order, with an unencoded `?` read back into the title,
+ * then by its id in the archive (as a print view), then in lower case. What is
+ * still missing is a 404, not a redirect to the home page, which search
+ * engines would treat as a soft 404.
  *
  * `LEGACY_REDIRECT_STATUS` is 302 until destinations are confirmed under live
  * traffic, then 301.
@@ -56,22 +62,36 @@ function loadShard(name: string): Promise<Record<string, string>> {
   return shard
 }
 
-/**
- * The map value for a legacy article path: the path as requested first, then without its trailing slashes, since the
- * proxy hands the path over before its own trailing-slash redirect.
- */
-async function lookupLegacyTarget(pathname: string, searchParams: URLSearchParams): Promise<string | undefined> {
-  const key = legacyKey(pathname, searchParams)
-  const value = (await loadShard(legacyShard(key)))[key]
-  const bare = pathname.replace(/\/+$/, '')
+/** The map value for the first of the keys the map holds. */
+async function lookupLegacyTarget(keys: readonly string[]): Promise<string | undefined> {
+  for (const key of keys) {
+    const value = (await loadShard(legacyShard(key)))[key]
 
-  if (value !== undefined || bare === pathname || bare === '') {
-    return value
+    if (value !== undefined) {
+      return value
+    }
   }
 
-  const bareKey = legacyKey(bare, searchParams)
+  return undefined
+}
 
-  return (await loadShard(legacyShard(bareKey)))[bareKey]
+type Target = { brand: EditorialBrandKey | null; path: string }
+
+/** Archive article `id` on its canonical brand, or undefined when the archive has no such article. Throws when the archive cannot answer. */
+async function archiveTarget(id: number, brand: EditorialBrandKey): Promise<Target | undefined> {
+  const record = await getArchiveRecord(id)
+  const home = record && canonicalBrand(record.publications, brand)
+
+  return record && home && isEditorialBrandKey(home) ? { brand: home, path: archiveArticlePath(record) } : undefined
+}
+
+/** A map value as a target, if its brand is known. A value without a brand stays on the request's host. */
+function mapTarget(value: string | undefined): Target | undefined {
+  const parsed = value === undefined ? undefined : parseLegacyTarget(value)
+
+  return parsed && (parsed.brand === null || isEditorialBrandKey(parsed.brand))
+    ? { brand: parsed.brand, path: parsed.path }
+    : undefined
 }
 
 /** Not a 404, which would tell search engines the page is gone. */
@@ -96,33 +116,33 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
     legacy.pathname = unmarked
   }
   // A brand: the path on that brand's origin. Null: the path (or absolute URL) on the request's own host.
-  let target: { brand: EditorialBrandKey | null; path: string } | undefined
+  let target: Target | undefined
 
-  if (isLegacyPagePath(legacy.pathname)) {
-    const printId = legacyPrintArticleId(legacy.pathname, legacy.searchParams)
+  try {
+    if (isLegacyPagePath(legacy.pathname)) {
+      const printId = legacyPrintArticleId(legacy.pathname, legacy.searchParams)
 
-    if (printId !== null) {
-      try {
-        const record = await getArchiveRecord(printId)
-        const home = record && canonicalBrand(record.publications, brand)
-
-        target = record && home && isEditorialBrandKey(home) ? { brand: home, path: archiveArticlePath(record) } : undefined
-      } catch {
-        // The archive is unreachable or too slow.
-        return unavailable()
+      if (printId !== null) {
+        target = await archiveTarget(printId, brand)
+      } else {
+        const page = resolveLegacyPage(legacy.pathname, legacy.searchParams)
+        target = page ? { brand: null, path: page.path } : undefined
       }
     } else {
-      const page = resolveLegacyPage(legacy.pathname, legacy.searchParams)
-      target = page ? { brand: null, path: page.path } : undefined
-    }
-  } else {
-    const value = await lookupLegacyTarget(legacy.pathname, legacy.searchParams)
-    const parsed = value === undefined ? undefined : parseLegacyTarget(value)
+      const keys = legacyKeyCandidates(legacy.pathname, legacy.search)
+      target = mapTarget(await lookupLegacyTarget(keys))
 
-    // A value without a brand (a section target, or a map built before targets carried one) stays on the request's host.
-    if (parsed && (parsed.brand === null || isEditorialBrandKey(parsed.brand))) {
-      target = { brand: parsed.brand, path: parsed.path }
+      const id = target ? null : legacyArticleId(legacy.search)
+
+      if (id !== null) {
+        target = await archiveTarget(id, brand)
+      }
+
+      target ??= mapTarget(await lookupLegacyTarget(keys.map((key) => key.toLowerCase())))
     }
+  } catch {
+    // The archive or a map shard is unreachable, or the archive is too slow.
+    return unavailable()
   }
 
   if (target === undefined) {
