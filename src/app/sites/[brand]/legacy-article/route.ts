@@ -163,19 +163,21 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
     throw error
   }
 
+  // The request URL itself carries the server's own host, not the reader's.
+  const protocol = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(/:$/, '')
+  const readerOrigin = `${protocol}://${host}`
+
   if (target === undefined) {
     // Logged so misses under live traffic can be reviewed after cutover.
     console.warn(`legacy redirect miss: ${host} ${legacy.pathname}${legacy.search}`)
 
-    return notFound()
+    return brandNotFound(readerOrigin)
   }
 
   const status = process.env.LEGACY_REDIRECT_STATUS === '301' ? 301 : 302
   // A target with a brand goes to that brand's origin for this environment, the origin its canonical names. Otherwise
-  // the host the reader came in on; an absolute target (ClearView Publishing) keeps its own origin. The request URL
-  // itself carries the server's own host, not the reader's.
-  const protocol = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(/:$/, '')
-  const base = target.brand ? brandOrigin(target.brand) : `${protocol}://${host}`
+  // the host the reader came in on; an absolute target (ClearView Publishing) keeps its own origin.
+  const base = target.brand ? brandOrigin(target.brand) : readerOrigin
 
   return new Response(null, {
     status,
@@ -185,6 +187,38 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
       'Cache-Control': status === 301 ? 'public, max-age=86400' : 'no-store',
     },
   })
+}
+
+/** A path the proxy always serves as the brand's Page not found, with a 404 status (`archive/missing`). */
+const BRAND_NOT_FOUND_PATH = '/archive/missing'
+
+const BRAND_NOT_FOUND_TIMEOUT_MS = 3000
+
+/**
+ * The brand's own Page not found, with header, footer and search, fetched from the site on the reader's host. A route
+ * handler cannot render the not-found page itself. Should the fetch fail, the plain page below.
+ */
+async function brandNotFound(origin: string): Promise<Response> {
+  try {
+    const page = await fetch(new URL(BRAND_NOT_FOUND_PATH, origin), {
+      cache: 'no-store',
+      headers: { Accept: 'text/html' },
+      signal: AbortSignal.timeout(BRAND_NOT_FOUND_TIMEOUT_MS),
+    })
+
+    if (page.status === 404 && page.headers.get('content-type')?.startsWith('text/html')) {
+      return new Response(page.body, {
+        status: 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      })
+    }
+
+    await page.body?.cancel()
+  } catch {
+    // Unreachable or too slow: the plain page.
+  }
+
+  return notFound()
 }
 
 function notFound(): Response {
