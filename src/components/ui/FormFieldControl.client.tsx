@@ -112,7 +112,18 @@ export function useFieldValidation<N extends string>(order: readonly N[], valida
   /** Forgets every error, e.g. when the form is shown again empty. */
   const reset = () => setErrors({})
 
-  return { errors, onSubmit, onChange, reset }
+  /** Shows errors found elsewhere, e.g. in the server's answer, and focuses the first in `order` within `form`. */
+  const show = (form: HTMLFormElement, next: FieldErrors<N>) => {
+    setErrors(next)
+
+    const first = order.find((name) => next[name])
+
+    if (first) {
+      form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
+    }
+  }
+
+  return { errors, onSubmit, onChange, reset, show }
 }
 
 /**

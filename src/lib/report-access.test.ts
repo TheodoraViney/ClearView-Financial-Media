@@ -1,0 +1,320 @@
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+
+import {
+  parseReportAccess,
+  reportAccessContact,
+  reportGateRefusal,
+  reportSource,
+  reportUnlockKey,
+  type ReportAccess,
+} from './report-access'
+
+mock.module('server-only', () => ({}))
+mock.module('@/sanity/client', () => ({ client: {} }))
+
+const { NextRequest } = await import('next/server')
+const { grantReportAccess, handleReportAccess } = await import('./report-access-server')
+type Deps = Parameters<typeof grantReportAccess>[1]
+type GateRecord = Awaited<ReturnType<Deps['loadGate']>>
+
+const VALID = {
+  slug: 'family-office-fintech-2026',
+  firstName: 'Jane',
+  lastName: 'Doe',
+  company: 'Acme',
+  email: 'jane@example.com',
+  consent: true,
+}
+
+const ACCESS: ReportAccess = {
+  slug: VALID.slug,
+  firstName: 'Jane',
+  lastName: 'Doe',
+  company: 'Acme',
+  email: 'jane@example.com',
+}
+
+const OPEN_REPORT = { title: 'Family Office Fintech 2026', showReport: true, gateEnabled: true }
+
+const OPEN_GATE: GateRecord = { report: OPEN_REPORT, listId: 42 }
+
+describe('parseReportAccess', () => {
+  test('accepts a complete body, trimmed and without control characters', () => {
+    expect(parseReportAccess({ ...VALID, firstName: '  Ja\u0007ne ', email: ' jane@example.com ' })).toEqual({
+      access: ACCESS,
+      invalid: [],
+    })
+  })
+
+  test('lists every field a person got wrong, in form order', () => {
+    expect(parseReportAccess({ slug: VALID.slug, email: 'not-an-address', consent: false })?.invalid).toEqual([
+      'firstName',
+      'lastName',
+      'company',
+      'email',
+      'consent',
+    ])
+  })
+
+  test('a missing consent is a consent error', () => {
+    expect(parseReportAccess({ ...VALID, consent: undefined })?.invalid).toEqual(['consent'])
+  })
+
+  test.each([
+    ['no slug', { ...VALID, slug: '' }],
+    ['a slug that is not a string', { ...VALID, slug: 7 }],
+    ['an over-long slug', { ...VALID, slug: 'a'.repeat(201) }],
+    ['a field that is not a string', { ...VALID, firstName: ['Jane'] }],
+    ['a field over its limit', { ...VALID, company: 'x'.repeat(201) }],
+    ['a consent that is not a boolean', { ...VALID, consent: 'on' }],
+  ])('refuses %s as malformed', (_name, body) => {
+    expect(parseReportAccess(body)).toBeNull()
+  })
+})
+
+describe('reportGateRefusal', () => {
+  test.each([
+    [null, 'no such report'],
+    [{ showReport: null, gateEnabled: true }, 'report body not shown'],
+    [{ showReport: true, gateEnabled: false }, 'gate off'],
+    [{ showReport: true, gateEnabled: true }, null],
+  ])('%p -> %p', (report, refusal) => {
+    expect(reportGateRefusal(report)).toBe(refusal)
+  })
+})
+
+describe('reportAccessContact', () => {
+  const report = { title: '  Family Office\nFintech 2026 ', listId: 42 }
+
+  test('a new contact gets every attribute and joins the list', () => {
+    expect(reportAccessContact(ACCESS, report, null)).toEqual({
+      email: 'jane@example.com',
+      attributes: {
+        FIRSTNAME: 'Jane',
+        LASTNAME: 'Doe',
+        COMPANY_NAME: 'Acme',
+        SOURCE: ['Research report: Family Office Fintech 2026'],
+      },
+      listIds: [42],
+    })
+  })
+
+  test('an existing contact keeps every value it has and gets only what it lacks', () => {
+    const existing = {
+      attributes: { FIRSTNAME: 'Janet', LASTNAME: '', SOURCE: ['Newsletter Signup'] },
+      listIds: [7],
+      emailBlacklisted: false,
+      modifiedAt: null,
+    }
+
+    expect(reportAccessContact(ACCESS, report, existing).attributes).toEqual({ LASTNAME: 'Doe', COMPANY_NAME: 'Acme' })
+  })
+
+  test('no SOURCE without a title', () => {
+    expect(reportAccessContact(ACCESS, { title: ' ', listId: 42 }, null).attributes).not.toHaveProperty('SOURCE')
+  })
+})
+
+test('reportSource and reportUnlockKey', () => {
+  expect(reportSource('A'.repeat(300))).toBe(`Research report: ${'A'.repeat(200)}`)
+  expect(reportUnlockKey('my-report')).toBe('report-unlocked:my-report')
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// The Brevo call path, through the real Brevo client with `fetch` stubbed.
+
+type Call = { url: string; method: string; body: unknown; apiKey: string | null }
+
+const realFetch = globalThis.fetch
+const realConsoleError = console.error
+const savedEnv = { brevo: process.env.BREVO_API_KEY, turnstile: process.env.TURNSTILE_SECRET_KEY }
+let calls: Call[] = []
+
+function stubFetch(answer: (call: Call) => Response) {
+  calls = []
+  globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const call: Call = {
+      url: String(input),
+      method: init?.method ?? 'GET',
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      apiKey: new Headers(init?.headers).get('api-key'),
+    }
+
+    calls.push(call)
+    return answer(call)
+  }) as unknown as typeof fetch
+}
+
+const json = (status: number, body: unknown) => Response.json(body, { status })
+
+async function brevoDeps(gate: GateRecord = OPEN_GATE): Promise<Deps> {
+  const brevo = await import('./brevo')
+
+  return { loadGate: async () => gate, getContact: brevo.getContact, upsertContact: brevo.upsertContact }
+}
+
+beforeEach(() => {
+  process.env.BREVO_API_KEY = 'test-key'
+  delete process.env.TURNSTILE_SECRET_KEY
+  console.error = mock(() => undefined)
+})
+
+afterEach(() => {
+  globalThis.fetch = realFetch
+  console.error = realConsoleError
+  if (savedEnv.brevo === undefined) delete process.env.BREVO_API_KEY
+  else process.env.BREVO_API_KEY = savedEnv.brevo
+  if (savedEnv.turnstile !== undefined) process.env.TURNSTILE_SECRET_KEY = savedEnv.turnstile
+})
+
+describe('grantReportAccess', () => {
+  test('a new reader is created in the gate list with no double opt-in', async () => {
+    stubFetch((call) => (call.method === 'GET' ? json(404, { code: 'document_not_found' }) : new Response(null, { status: 201 })))
+
+    expect(await grantReportAccess(ACCESS, await brevoDeps())).toEqual({ status: 200, body: { status: 'success' } })
+    expect(calls).toEqual([
+      {
+        url: 'https://api.brevo.com/v3/contacts/jane%40example.com?identifierType=email_id',
+        method: 'GET',
+        body: undefined,
+        apiKey: 'test-key',
+      },
+      {
+        url: 'https://api.brevo.com/v3/contacts',
+        method: 'POST',
+        body: {
+          email: 'jane@example.com',
+          attributes: {
+            FIRSTNAME: 'Jane',
+            LASTNAME: 'Doe',
+            COMPANY_NAME: 'Acme',
+            SOURCE: ['Research report: Family Office Fintech 2026'],
+          },
+          listIds: [42],
+          updateEnabled: true,
+        },
+        apiKey: 'test-key',
+      },
+    ])
+    expect(calls.some((call) => call.url.includes('doubleOptin'))).toBe(false)
+  })
+
+  test('an existing reader joins the list without losing their values', async () => {
+    stubFetch((call) =>
+      call.method === 'GET'
+        ? json(200, { attributes: { FIRSTNAME: 'Janet', LASTNAME: 'Doe', SOURCE: ['Newsletter Signup'] }, listIds: [7] })
+        : new Response(null, { status: 204 }),
+    )
+
+    expect((await grantReportAccess(ACCESS, await brevoDeps())).status).toBe(200)
+    expect(calls[1].body).toEqual({
+      email: 'jane@example.com',
+      attributes: { COMPANY_NAME: 'Acme' },
+      listIds: [42],
+      updateEnabled: true,
+    })
+  })
+
+  test('without BREVO_API_KEY nothing is sent and the unlock fails', async () => {
+    delete process.env.BREVO_API_KEY
+    stubFetch(() => new Response(null, { status: 201 }))
+
+    expect(await grantReportAccess(ACCESS, await brevoDeps())).toEqual({
+      status: 502,
+      body: { status: 'error', reason: 'failed' },
+    })
+    expect(calls).toEqual([])
+  })
+
+  test('a Brevo failure fails the unlock', async () => {
+    stubFetch((call) => (call.method === 'GET' ? json(404, {}) : json(500, { code: 'internal', message: 'down' })))
+
+    expect((await grantReportAccess(ACCESS, await brevoDeps())).body).toEqual({ status: 'error', reason: 'failed' })
+  })
+
+  test('an address Brevo refuses is an email error', async () => {
+    stubFetch((call) =>
+      call.method === 'GET'
+        ? json(404, {})
+        : json(400, { code: 'invalid_parameter', message: 'Invalid email address' }),
+    )
+
+    expect((await grantReportAccess(ACCESS, await brevoDeps())).body).toEqual({ status: 'error', reason: 'invalid-email' })
+  })
+
+  test.each([
+    ['no such report', { report: null, listId: 42 }, 404],
+    ['report body off', { report: { ...OPEN_REPORT, showReport: false }, listId: 42 }, 404],
+    ['gate off', { report: { ...OPEN_REPORT, gateEnabled: null }, listId: 42 }, 404],
+    ['no gate list', { ...OPEN_GATE, listId: null }, 503],
+  ] as [string, GateRecord, number][])('refused without calling Brevo: %s', async (_name, gate, status) => {
+    stubFetch(() => new Response(null, { status: 201 }))
+
+    expect(await grantReportAccess(ACCESS, await brevoDeps(gate))).toEqual({
+      status,
+      body: { status: 'error', reason: 'failed' },
+    })
+    expect(calls).toEqual([])
+  })
+
+  test('a failed Sanity read fails the unlock', async () => {
+    const deps = { ...(await brevoDeps()), loadGate: async () => Promise.reject(new Error('down')) }
+
+    expect((await grantReportAccess(ACCESS, deps)).status).toBe(502)
+  })
+})
+
+describe('handleReportAccess', () => {
+  const post = (body: unknown, { host = 'clearview.localhost:3000', origin }: { host?: string; origin?: string } = {}) =>
+    new NextRequest(`http://${host}/api/report-access`, {
+      method: 'POST',
+      headers: { host, origin: origin ?? `http://${host}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+  const answer = async (response: Response) => ({ status: response.status, body: await response.json() })
+
+  test('a valid post on ClearView unlocks once Brevo took the contact', async () => {
+    stubFetch((call) => (call.method === 'GET' ? json(404, {}) : new Response(null, { status: 201 })))
+
+    const response = await handleReportAccess(post(VALID), await brevoDeps())
+
+    expect(await answer(response)).toEqual({ status: 200, body: { status: 'success' } })
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(calls).toHaveLength(2)
+  })
+
+  test('another publication has no reports', async () => {
+    stubFetch(() => new Response(null, { status: 201 }))
+
+    expect((await handleReportAccess(post(VALID, { host: 'wealthbriefing.localhost:3000' }), await brevoDeps())).status).toBe(404)
+    expect(calls).toEqual([])
+  })
+
+  test('a cross-site post is refused', async () => {
+    stubFetch(() => new Response(null, { status: 201 }))
+
+    expect((await handleReportAccess(post(VALID, { origin: 'https://evil.example' }), await brevoDeps())).status).toBe(403)
+    expect(calls).toEqual([])
+  })
+
+  test('a filled honeypot answers success and sends nothing', async () => {
+    stubFetch(() => new Response(null, { status: 201 }))
+
+    expect(await answer(await handleReportAccess(post({ ...VALID, company_website: 'x' }), await brevoDeps()))).toEqual({
+      status: 200,
+      body: { status: 'success' },
+    })
+    expect(calls).toEqual([])
+  })
+
+  test('invalid fields are named', async () => {
+    stubFetch(() => new Response(null, { status: 201 }))
+
+    expect(await answer(await handleReportAccess(post({ ...VALID, email: 'nope', consent: false }), await brevoDeps()))).toEqual({
+      status: 400,
+      body: { status: 'error', reason: 'invalid', fields: ['email', 'consent'] },
+    })
+    expect(calls).toEqual([])
+  })
+})

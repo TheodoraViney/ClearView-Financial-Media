@@ -937,6 +937,15 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
   }
 `)
 
+// What POST /api/report-access checks an unlock against, read uncached and published (src/lib/report-access-server.ts):
+// the report by slug, whether its body and gate are on, and the Brevo list of the gate form.
+export const REPORT_ACCESS_QUERY = defineQuery(`
+  {
+    "report": *[_type == "resource" && slug.current == $slug][0]{ title, showReport, gateEnabled },
+    "listId": *[_id == $researchReportPageId && _type == "researchReportPage"][0].gateList.id
+  }
+`)
+
 // The research report pages' labels and headings (`$id` is RESEARCH_REPORT_PAGE_ID), one cached result for every
 // report. The pages 404 until the document is published.
 export const RESEARCH_REPORT_PAGE_QUERY = defineQuery(`

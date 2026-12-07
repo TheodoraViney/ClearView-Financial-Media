@@ -8,6 +8,18 @@ import { HONEYPOT_FIELD } from './honeypot'
 /** The Brevo multiple-choice attributes whose options the pop-up offers, read from Brevo itself. Structure, not copy. */
 export const SUBSCRIBE_OPTION_ATTRIBUTES = { country: 'COUNTRY', industry: 'INDUSTRY_TYPE' } as const
 
+/** Brevo contact attribute names the servers set themselves (signup and report gate). Structure, not copy. */
+export const ATTRIBUTE = {
+  firstName: 'FIRSTNAME',
+  lastName: 'LASTNAME',
+  company: 'COMPANY_NAME',
+  jobTitle: 'JOB_TITLE',
+  ...SUBSCRIBE_OPTION_ATTRIBUTES,
+  consent: 'GDPR_CONSENT',
+  source: 'SOURCE',
+  doubleOptIn: 'DOUBLE_OPT-IN',
+} as const
+
 /** Most interests one pop-up can offer. */
 export const SUBSCRIBE_INTERESTS_MAX = 8
 

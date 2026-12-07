@@ -51,6 +51,31 @@ export const CONTACT_FORM_FIELDS = FORM_FIELD_SETS.contact
 
 export type ContactFormFieldName = FormFieldName<'contact'>
 
+// Control characters never belong in a form value; a message keeps its line breaks and tabs.
+const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/g
+const CONTROL_CHARACTERS_MULTILINE = /[\u0000-\u0008\u000B-\u001F\u007F]/g
+
+/**
+ * A posted field value as the routes read it: trimmed, without control characters; '' when absent; null when not a
+ * string or over the field's limit.
+ */
+export function readFormField(value: unknown, field: Pick<FormFieldSpec, 'type' | 'maxLength'>): string | null {
+  if (value === undefined || value === null) {
+    return ''
+  }
+
+  if (typeof value !== 'string') {
+    return null
+  }
+
+  const text =
+    field.type === 'textarea'
+      ? value.replace(/\r\n?/g, '\n').replace(CONTROL_CHARACTERS_MULTILINE, '').trim()
+      : value.replace(CONTROL_CHARACTERS, '').trim()
+
+  return text.length > field.maxLength ? null : text
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // The forms' request and answer, shared by the two browser forms and the `POST /api/enquiry` route.
 
