@@ -3,7 +3,6 @@ import type { ComponentType, ReactNode } from 'react'
 
 import { FONT_FAMILY } from './theme'
 
-/** An element of SVG markup as React's static renderer writes it: double-quoted attributes, escaped text. */
 export type SvgNode = { tag: string; attrs: Record<string, string>; children: (SvgNode | string)[] }
 
 const TOKEN = /<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g
@@ -16,7 +15,6 @@ const decode = (value: string) =>
     hex ? String.fromCodePoint(parseInt(hex, 16)) : dec ? String.fromCodePoint(Number(dec)) : NAMED[name.toLowerCase()],
   )
 
-/** The element tree of `markup`, or null when it has no root `svg` element. */
 export function parseSvg(markup: string): SvgNode | null {
   const root: SvgNode = { tag: '#root', attrs: {}, children: [] }
   const stack = [root]
@@ -67,7 +65,6 @@ function styleDeclarations(style: string | undefined): [string, string][] {
     .filter((parts): parts is [string, string] => parts.length === 2 && Boolean(parts[0]) && Boolean(parts[1]))
 }
 
-/** The node's presentation as React-PDF props: attributes, then its inline style over them, as CSS cascades. */
 function toProps(node: SvgNode): Record<string, string | number> {
   const props: Record<string, string | number> = {}
   const declarations = [...Object.entries(node.attrs).filter(([name]) => name !== 'style'), ...styleDeclarations(node.attrs.style)]
@@ -136,23 +133,17 @@ function toElement(node: SvgNode | string, key: string): ReactNode {
   )
 }
 
-/** Room beside the drawing, in its own pixels: a tick label may run a little past the estimate the layout was made with. */
-const GUTTER = 16
+const LABEL_OVERFLOW_GUTTER = 16
 
-/**
- * An SVG tree drawn with React-PDF's vector primitives at `width` points, scaled from its own pixel size. Only what
- * Nivo writes is carried: groups, rects, lines, paths, circles and text with tspans, with their transforms, fills,
- * strokes and opacities. Text takes the report font.
- */
 export function SvgFigure({ svg, width }: { svg: SvgNode; width: number }) {
-  const sourceWidth = Number(svg.attrs.width) + GUTTER * 2
-  const sourceHeight = Number(svg.attrs.height) + GUTTER
+  const sourceWidth = Number(svg.attrs.width) + LABEL_OVERFLOW_GUTTER * 2
+  const sourceHeight = Number(svg.attrs.height) + LABEL_OVERFLOW_GUTTER
 
   return (
     <Svg
       width={width}
       height={(width * sourceHeight) / sourceWidth}
-      viewBox={`${-GUTTER} ${-GUTTER / 2} ${sourceWidth} ${sourceHeight}`}
+      viewBox={`${-LABEL_OVERFLOW_GUTTER} ${-LABEL_OVERFLOW_GUTTER / 2} ${sourceWidth} ${sourceHeight}`}
     >
       {svg.children.map((child, index) => toElement(child, String(index)))}
     </Svg>

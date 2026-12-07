@@ -82,7 +82,6 @@ Before answering, check every number you wrote against the report text: it must 
 /** The report as the model reads it: the title and the report text, already cut to the length it is sent at. */
 export type ResearchSource = { title: string; text: string; truncated: boolean }
 
-/** A `reportBody` member as the source reads it: a text block, or a chart (its `data` text) or table with its data. */
 type ReportSourceBlock = PlainBlock & {
   title?: string | null
   prefix?: string | null
@@ -91,10 +90,6 @@ type ReportSourceBlock = PlainBlock & {
   rows?: readonly ({ cells?: readonly ({ value?: readonly PlainBlock[] | null } | null)[] | null } | null)[] | null
 }
 
-/**
- * A chart as readable lines, so the model and the number check see its figures: "- Europe: 72% (2024), 65% (2025)".
- * Data that does not read as a table goes in as the editor typed it, figures included.
- */
 function chartToPlain(chart: ReportSourceBlock): string {
   const parsed = parseChartData(chart.data)
 
@@ -120,7 +115,6 @@ function tableToPlain(table: ReportSourceBlock): string {
     .join('\n')
 }
 
-/** The report body as plain text: text blocks as portableTextToPlain writes them, charts and tables as lines. */
 function reportBodyToPlain(blocks: readonly ReportSourceBlock[] | null | undefined): string {
   const parts: string[] = []
   let run: ReportSourceBlock[] = []
@@ -144,7 +138,7 @@ function reportBodyToPlain(blocks: readonly ReportSourceBlock[] | null | undefin
   return parts.filter((part) => part.trim()).join('\n\n')
 }
 
-/** Title and `body` ("Report") of a research report, as plain text with its charts' and tables' data. */
+/** Title and `body` ("Report") of a research report, as plain text. */
 export function resourceToResearchSource(resource: {
   title?: string | null
   body?: readonly ReportSourceBlock[] | null

@@ -1,7 +1,7 @@
 'use client'
 
 import { stegaClean } from 'next-sanity'
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react'
 
 import { Checkbox } from '@/components/ui/Checkbox'
 import { cx } from '@/components/ui/cx'
@@ -33,14 +33,9 @@ import { turnstileHeaders } from '@/lib/turnstile'
 
 export type ReportGateView = ResearchReportBodyView['gate']
 
-// Hover and focus rings as the subscribe pop-up: 180ms ease-out.
 const MOTION = 'out'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-// ---------------------------------------------------------------------------------------------------------------
-// The unlock flag: localStorage per report, mirrored in memory so an unlock holds for this page even where storage
-// throws (blocked site data), and broadcast so every gate and PDF button of the report updates in the same tab.
 
 const unlockedInMemory = new Set<string>()
 const listeners = new Set<() => void>()
@@ -79,7 +74,6 @@ function markUnlocked(slug: string) {
   listeners.forEach((listener) => listener())
 }
 
-/** Whether the report is unlocked in this browser. Locked on the server and in the first client render. */
 function useReportUnlocked(slug: string) {
   const key = stegaClean(slug)
 
@@ -90,10 +84,6 @@ function useReportUnlocked(slug: string) {
   )
 }
 
-/**
- * Renders `children` only once the report is unlocked, or always when its gate is off: the PDF button. Nothing on the
- * server, so a gated report's static HTML never carries the button.
- */
 export function ReportUnlockedOnly({
   slug,
   gateEnabled,
@@ -108,56 +98,11 @@ export function ReportUnlockedOnly({
   return gateEnabled && !unlocked ? null : children
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-
-const text = (data: FormData, name: string) => {
-  const value = data.get(name)
-
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-/**
- * The locked part of a research report. While locked, `children` stay in the markup (the page is static and
- * indexable) but are clipped, faded, blurred and inert, and the email form sits over their lower edge. Unlocked, or with
- * the gate off, they render plainly; the same tree is kept, so nothing inside remounts. Validation is the enquiry
- * forms' (every error at once, focus on the first invalid control); the CMS has one message for any field, shown once
- * under the fields and linked from each invalid control. Success sets the flag, sends `report_unlock` and moves focus to
- * the start of the revealed text.
- */
-export function ReportGate({
-  slug,
-  reportTitle,
-  gate,
-  children,
-}: {
-  slug: string
-  reportTitle: string
-  gate: ReportGateView
-  children: ReactNode
-}) {
-  const unlocked = useReportUnlocked(slug)
-  const locked = gate.enabled && !unlocked
-  const id = useId()
-  const headingId = `${id}-heading`
-  const textId = `${id}-text`
-  const fieldErrorId = `${id}-field-error`
-  const contentRef = useRef<HTMLDivElement>(null)
-  const formRef = useRef<HTMLDivElement>(null)
-  const sending = useRef(false)
-  const focusOnUnlock = useRef(false)
-  const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const { labels } = gate
-
-  useEffect(() => {
-    if (!locked && focusOnUnlock.current) {
-      focusOnUnlock.current = false
-      contentRef.current?.focus()
-    }
-  }, [locked])
-
-  // A heading inside the locked part (a section nav or contents link, or the address's hash) would scroll the clipped
-  // box and land on blurred text: the reader is taken to the form instead.
+function useSendLockedAnchorLinksToForm(
+  locked: boolean,
+  contentRef: RefObject<HTMLDivElement | null>,
+  formRef: RefObject<HTMLDivElement | null>,
+) {
   useEffect(() => {
     const content = contentRef.current
 
@@ -209,14 +154,55 @@ export function ReportGate({
     document.addEventListener('click', onClick, true)
 
     return () => document.removeEventListener('click', onClick, true)
+  }, [locked, contentRef, formRef])
+}
+
+const text = (data: FormData, name: string) => {
+  const value = data.get(name)
+
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+export function ReportGate({
+  slug,
+  reportTitle,
+  gate,
+  children,
+}: {
+  slug: string
+  reportTitle: string
+  gate: ReportGateView
+  children: ReactNode
+}) {
+  const unlocked = useReportUnlocked(slug)
+  const locked = gate.enabled && !unlocked
+  const id = useId()
+  const headingId = `${id}-heading`
+  const textId = `${id}-text`
+  const fieldErrorId = `${id}-field-error`
+  const contentRef = useRef<HTMLDivElement>(null)
+  const formRef = useRef<HTMLDivElement>(null)
+  const sending = useRef(false)
+  const focusOnUnlock = useRef(false)
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const { labels } = gate
+
+  useEffect(() => {
+    if (!locked && focusOnUnlock.current) {
+      focusOnUnlock.current = false
+      contentRef.current?.focus()
+    }
   }, [locked])
+
+  useSendLockedAnchorLinksToForm(locked, contentRef, formRef)
 
   const validate = (data: FormData): FieldErrors<ReportAccessField> => ({
     ...validateFields(REPORT_ACCESS_FIELDS, data, () => labels.fieldError),
     ...(data.get('consent') ? {} : { consent: labels.fieldError }),
   })
 
-  const { errors, onSubmit, onChange, show } = useFieldValidation<ReportAccessField>(REPORT_ACCESS_FIELD_ORDER, validate)
+  const { errors, onSubmit, onChange, showErrors } = useFieldValidation<ReportAccessField>(REPORT_ACCESS_FIELD_ORDER, validate)
   const hasFieldError = REPORT_ACCESS_FIELD_ORDER.some((name) => errors[name])
   const describe = (name: ReportAccessField) => (errors[name] ? fieldErrorId : undefined)
 
@@ -268,12 +254,12 @@ export function ReportGate({
     }
 
     if (answer?.status === 'error' && answer.reason === 'invalid-email') {
-      show(form, { email: labels.fieldError })
+      showErrors(form, { email: labels.fieldError })
       return
     }
 
     if (answer?.status === 'error' && answer.reason === 'invalid' && answer.fields.length > 0) {
-      show(form, Object.fromEntries(answer.fields.map((name) => [name, labels.fieldError])))
+      showErrors(form, Object.fromEntries(answer.fields.map((name) => [name, labels.fieldError])))
       return
     }
 

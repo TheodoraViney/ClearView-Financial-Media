@@ -22,22 +22,6 @@ import {
 import { maskEmails } from './subscribe-contact'
 import { passesTurnstile } from './turnstile-server'
 
-/**
- * The server side of the research report email gate, behind `POST /api/report-access`. The route stays a one-liner;
- * the Sanity read and the Brevo calls are passed in as `ReportAccessDeps` so the flow can be run against stubs.
- *
- * 1. Brand from the Host as the other form routes resolve it; reports live on ClearView only. The Origin must be the
- *    same brand (or the same host on a preview).
- * 2. A filled honeypot answers success and sends nothing.
- * 3. Turnstile, then the fields (src/lib/report-access.ts).
- * 4. The report is read by slug, published and uncached: it must exist as a web report with `gateEnabled` on. The
- *    list is the gate list of the Resource page texts document, never anything the body names.
- * 5. Brevo: the contact is read, then upserted into the list with no double opt-in, filling only what it lacks.
- *    Only Brevo's success unlocks; without BREVO_API_KEY every unlock fails as any Brevo failure does.
- *
- * Rate limiting is not done here: it is a firewall rule on this path.
- */
-
 const REPORT_BRAND: BrandKey = 'clearview'
 
 export type ReportGateRecord = REPORT_ACCESS_QUERY_RESULT
@@ -48,7 +32,6 @@ export type ReportAccessDeps = {
   upsertContact: typeof upsertContact
 }
 
-/** Published, uncached: switching the gate or the list in the Studio applies to the next unlock. */
 async function loadGate(slug: string) {
   return client
     .withConfig({ useCdn: false, stega: false })
@@ -77,7 +60,6 @@ const failure = (status: number): ReportAccessAnswer => ({ status, body: { statu
 const respond = ({ status, body }: ReportAccessAnswer) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
-/** Logs why an unlock was refused or failed: brand, slug and reason only, never the visitor's input. */
 function log(brand: BrandKey | null, context: string, error?: unknown) {
   const prefix = `[report-access] ${brand ?? 'unknown host'} ${context}`
 
@@ -90,7 +72,6 @@ function log(brand: BrandKey | null, context: string, error?: unknown) {
   }
 }
 
-/** `POST /api/report-access`. Always answers JSON shaped as ReportAccessResponse, never cached. */
 export async function handleReportAccess(request: NextRequest, deps: ReportAccessDeps = DEFAULT_DEPS): Promise<Response> {
   const { host, hostBrand, brand } = resolveRequestBrand(request)
 
@@ -134,7 +115,6 @@ export async function handleReportAccess(request: NextRequest, deps: ReportAcces
   return respond(await grantReportAccess(parsed.access, deps))
 }
 
-/** Checks the report and adds the reader to its Brevo list. Success only once Brevo has taken the contact. */
 export async function grantReportAccess(access: ReportAccess, deps: ReportAccessDeps): Promise<ReportAccessAnswer> {
   let gate: ReportGateRecord
 

@@ -1,4 +1,3 @@
-/** A4 in PDF points, and the report's margins. The body pages keep room above and below for the running header and footer. */
 export const PAGE = {
   width: 595.28,
   height: 841.89,
@@ -9,7 +8,6 @@ export const PAGE = {
 
 export const CONTENT_WIDTH = PAGE.width - PAGE.marginX * 2
 
-/** The ClearView tokens the site uses (src/app/globals.css), as literal colours. */
 export const COLORS = {
   ink: '#1f2b32',
   grey: '#706f6f',
@@ -29,7 +27,6 @@ export const FONT = {
   lineHeight: 1.55,
 } as const
 
-/** Inner padding of a figure frame. */
 export const FIGURE_PADDING = 16
 
 export const FIGURE_WIDTH = CONTENT_WIDTH - FIGURE_PADDING * 2

@@ -10,8 +10,7 @@ import { gaugeProps } from './gauge'
 import { chartLegend } from './nivo/props'
 import type { ChartFormat, ChartInput } from './types'
 
-// Stega is stripped from the values that are compared, measured or put in attributes; the visible title, takeaway and
-// source keep it, so click-to-edit still finds them.
+// Only values that are compared, measured or put in attributes lose stega; visible text keeps it for click-to-edit.
 function cleanInput(chart: ChartInput) {
   return {
     type: stegaClean(chart.chartType),
@@ -35,7 +34,6 @@ function Gauges({ table, format, max }: { table: ChartTable; format: ChartFormat
   )
 }
 
-/** A report chart block: checked by `checkChart`, drawn in a ChartFrame, or nothing at all when the check fails. */
 export function Chart({ chart, number, className }: { chart: ChartInput; number?: number; className?: string }) {
   const { type, format, table } = cleanInput(chart)
   const max = chart.max ?? null
@@ -47,7 +45,7 @@ export function Chart({ chart, number, className }: { chart: ChartInput; number?
 
   if (type === 'gauge')
     return (
-      <ChartFrame {...frame} table={check.table} drawn={false}>
+      <ChartFrame {...frame} table={check.table} hideChartFromAssistiveTech={false}>
         <Gauges table={check.table} format={format} max={max} />
       </ChartFrame>
     )

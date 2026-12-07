@@ -880,9 +880,8 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
 `)
 
 // A research report at /resource/{slug} and its Executive Summary page (/resource/{slug}/executive-summary), ClearView
-// only. Everything both pages show. `body` is the report itself (reportBody), rendered under the landing sections:
-// text through the article body projection, charts without their `sourceText`, tables and the gate marker as stored. It
-// also feeds the metadata description as plain text, as do the rich text summary, lead and introduction (pt::text). A field
+// only. Everything both pages show. `body` also feeds the metadata description as plain text, as do the rich text
+// summary, lead and introduction (pt::text). A field
 // still holding a plain string from before the rich text change reads as null. Authors and the partner company
 // dereference in the request's perspective, so a person or company unpublished after picking drops out (null) on the
 // live site. The related research picks and fill go through relatedResearchItems (src/lib/research-report.ts), shared
@@ -937,8 +936,6 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
   }
 `)
 
-// What POST /api/report-access checks an unlock against, read uncached and published (src/lib/report-access-server.ts):
-// the report by slug, whether it is a web report with its gate on, and the Brevo list of the gate form.
 export const REPORT_ACCESS_QUERY = defineQuery(`
   {
     "report": *[_type == "resource" && slug.current == $slug][0]{ title, format, gateEnabled },
@@ -1248,8 +1245,6 @@ export const LLMS_QUERY = defineQuery(`
   }
 `)
 
-// The research report PDF's publication (`$id` is brandDocumentId of the report's `publication`): its title and logo
-// for the title page and the running header. The logo is usually an SVG; the PDF asks the CDN for a PNG of it.
 export const REPORT_PDF_BRAND_QUERY = defineQuery(`
   *[_id == $id && _type == "brand"][0]{
     title,

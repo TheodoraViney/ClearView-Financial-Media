@@ -53,13 +53,12 @@ function toCopy(copy: CopyData): ResearchReportPageCopy {
 export const reportPath = (report: Pick<ResearchReportData, 'slug'>): string | null =>
   sharedRecordHref('resource', report.slug, 'clearview')
 
-/** Whether the report is a web report: written in `body` and published from it. Every other report is a PDF landing page. */
 const isWebReport = (report: Pick<ResearchReportData, 'format'>) => researchReportFormat(stegaClean(report.format)) === 'web'
 
 /**
  * The report's Executive Summary page path, /resource/{slug}/{summary slug}: null unless the report is a PDF landing
  * page with a slug and its Executive Summary fields have a slug and content (stega-clean checks, so it holds in draft
- * mode too). A web report hides those fields in the Studio, so whatever they still hold is not published.
+ * mode too).
  */
 export function executiveSummaryPagePath(report: ResearchReportData): string | null {
   if (isWebReport(report)) return null
@@ -138,7 +137,6 @@ function charts(report: ResearchReportData): ResearchChart[] {
   })
 }
 
-/** Whether the body has something to show: a block with text, or any chart, table or media. The gate marker alone is not. */
 function hasReportContent(body: NonNullable<ResearchReportData['body']>): boolean {
   return body.some((block) =>
     block._type === 'block'
@@ -147,12 +145,6 @@ function hasReportContent(body: NonNullable<ResearchReportData['body']>): boolea
   )
 }
 
-/**
- * The report body under the landing sections, its gate and its PDF: null unless the report is a web report and the
- * body has content, so the PDF landing pages, whose body holds their hidden WordPress text, render as before. A
- * chart's type is stega-cleaned, as the renderer picks a component by it, and its `data` text is read once into the
- * table both renderers draw; a chart whose data does not read gets none, fails `checkChart` and is not drawn.
- */
 function toReportBody(report: ResearchReportData, copy: ResearchReportPageCopy): ResearchReportBodyView | null {
   if (!isWebReport(report) || !report.body || !hasReportContent(report.body)) {
     return null
@@ -249,8 +241,7 @@ export function toResearchReportView({
   const copy = toCopy(rawCopy)
   const summaryPath = executiveSummaryPagePath(report)
   const summaryText = blocksOrNull(report.summary)
-  // A web report's PDF is generated and its charts sit in the body: its download fields and gauge charts are hidden
-  // in the Studio, and whatever they still hold is not shown.
+  // A web report's download fields and gauge charts are hidden in the Studio but may still hold data.
   const web = isWebReport(report)
   const href = web ? null : researchDownloadHref(report)
   const publishedAt = stegaClean(report.publishedAt) ?? null
@@ -324,7 +315,7 @@ export function toResearchReportView({
     ads: { top: ads.top, side: ads.side },
   }
 
-  // One link per section that has content, in page order; the report body sits between the partner and related research.
+  // One link per section that has content, in page order.
   const sections: [ResearchReportSectionId, unknown, ResearchReportPageCopyKey][] = [
     ['executive-summary', view.summary, 'navExecutiveSummaryLabel'],
     ['key-findings', view.keyFindings, 'navKeyFindingsLabel'],
@@ -336,9 +327,9 @@ export function toResearchReportView({
   const links = sections.flatMap(([id, section, label]) => (section ? [{ id, label: copy[label] }] : []))
   const chapters = (view.report?.chapters ?? []).map(({ id, label }) => ({ id, label }))
   const relatedLink = links.findIndex((link) => link.id === 'related-research')
-  const at = relatedLink < 0 ? links.length : relatedLink
+  const chaptersAt = relatedLink < 0 ? links.length : relatedLink
 
-  return { ...view, nav: [...links.slice(0, at), ...chapters, ...links.slice(at)] }
+  return { ...view, nav: [...links.slice(0, chaptersAt), ...chapters, ...links.slice(chaptersAt)] }
 }
 
 /** The Executive Summary page as plain props. Call it only when executiveSummaryPagePath(report) is set. */

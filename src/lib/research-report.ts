@@ -18,13 +18,9 @@ import type { ReportChapter } from './research-report-body'
  * ClearView Publishing. Pure: type imports only, so the Studio panel and the site share it.
  */
 
-/**
- * How a report is published. `web`: the report is written in `body`, published on the page and as a generated PDF.
- * `pdf`: the page is a landing page for a designed PDF file, as every report migrated from WordPress is.
- */
 export type ResearchReportFormat = 'web' | 'pdf'
 
-/** The format a stored value means: anything but `web`, a missing value included, is a PDF landing page. */
+// Migrated reports have no format and are PDF landing pages.
 export const researchReportFormat = (value: unknown): ResearchReportFormat => (value === 'web' ? 'web' : 'pdf')
 
 /** Reports in the "Related research" list: the editor's picks, then the automatic fill. */
@@ -152,10 +148,6 @@ export type ResearchReportCardView = {
 
 type QueriedBodyBlock = NonNullable<NonNullable<StegaBranded<RESEARCH_REPORT_QUERY_RESULT>>['body']>[number]
 
-/**
- * A report body block as RESEARCH_REPORT_QUERY returns it, stega kept for click-to-edit. A chart's type is cleaned and
- * its `data` text is read into `series` and `rows` (both null when it does not read), the table the renderers draw.
- */
 export type ResearchReportBodyBlock = QueriedBodyBlock extends infer Block
   ? Block extends { _type: 'chart' }
     ? Omit<Block, 'chartType' | 'data'> & {
@@ -168,17 +160,11 @@ export type ResearchReportBodyBlock = QueriedBodyBlock extends infer Block
 
 export type ResearchReportBody = ResearchReportBodyBlock[]
 
-/** The report itself under the landing sections, its gate form and its PDF. Null while the body has no content. */
 export type ResearchReportBodyView = {
   body: ResearchReportBody
-  /** The body's h2 headings, in the section navigation after the landing sections. */
   chapters: ReportChapter[]
   contentsHeading: HeadingView
   gate: {
-    /**
-     * Lead capture, not protection: the locked part is everything after the first `reportGate` block, else all of it.
-     * Off while any form label is empty, so a form with blank labels never shows.
-     */
     enabled: boolean
     heading: HeadingView
     text: string
@@ -193,7 +179,6 @@ export type ResearchReportBodyView = {
       error: string
     }
   }
-  /** The publication whose logo heads the PDF. */
   publication: EditorialBrandKey | null
   pdfHref: string | null
   pdfLabel: string
@@ -202,7 +187,6 @@ export type ResearchReportBodyView = {
 /** The research report page (/resource/{slug}) as plain props. A section without content is null, its nav link too. */
 export type ResearchReportView = {
   title: string
-  /** Stega-cleaned: the key of the report's unlock flag. */
   slug: string
   breadcrumb: BreadcrumbItem[]
   typeLabel: string
@@ -213,7 +197,6 @@ export type ResearchReportView = {
   /** The download form or Issuu link, else the PDF; null without either. */
   download: LinkView | null
   cover: MediaImage | null
-  /** The landing sections' ids, with the report's chapters before Related research. */
   nav: { id: string; label: string }[]
   summary: { heading: HeadingView; text: RichTextValue | null; fullSummary: LinkView | null } | null
   keyFindings: { heading: HeadingView; items: { key: string; value: string; text: string; note: string | null }[] } | null

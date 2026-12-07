@@ -8,8 +8,7 @@ import { chartHeight } from './nivo/props'
 import { CHART_RENDERERS } from './renderers'
 import type { ChartFormat, NivoChartType } from './types'
 
-// The server cannot measure, so the box it renders is sized for a typical report column until the browser measures.
-const ASSUMED_WIDTH = 640
+const WIDTH_BEFORE_MEASURED = 640
 
 const MOTION_QUERIES = ['(prefers-reduced-motion: reduce)', 'print']
 
@@ -46,15 +45,10 @@ function useWidth() {
   return { ref, width }
 }
 
-/**
- * The drawing area of a Nivo chart: a box at the chart's height for the measured width (an assumed one until measured,
- * so the page does not jump when the chart arrives), and the chart's renderer, loaded on demand, drawn at that width.
- * Motion is off under `prefers-reduced-motion` and while printing.
- */
 export function ChartCanvas({ type, table, format }: { type: NivoChartType; table: ChartTable; format: ChartFormat }) {
   const { ref, width } = useWidth()
   const animate = useSyncExternalStore(subscribeMotion, motionAllowed, () => false)
-  const height = chartHeight(type, table, width ?? ASSUMED_WIDTH, format)
+  const height = chartHeight(type, table, width ?? WIDTH_BEFORE_MEASURED, format)
   const Renderer = CHART_RENDERERS[type]
 
   return (

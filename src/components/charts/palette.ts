@@ -1,8 +1,4 @@
-/**
- * Series colours by position, built on the ClearView tokens (`--accent`, `--color-dark`, the blue-greys). Literal hex,
- * so Nivo's animated fills and the PDF never meet a CSS variable. The order alternates dark and light, so neighbouring
- * series stay apart in greyscale print (grey levels 36, 18, 62, 70, 44, 80, 26, 90 %).
- */
+// Literal hex: Nivo's animated fills and the PDF cannot read CSS variables. Dark and light alternate for greyscale print.
 export const CHART_PALETTE = [
   '#b41412',
   '#1f2b32',
@@ -31,5 +27,4 @@ function luminance(hex: string) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
-/** Ink or white, whichever reads better as text on `fill`. */
 export const textColorOn = (fill: string) => (luminance(fill) > 0.2 ? CHART_INK : '#ffffff')

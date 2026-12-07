@@ -14,8 +14,7 @@ const FACES = [
 
 let registered = false
 
-// React-PDF keeps one font registry per process, so the files are registered once. Onest has no italic: the upright
-// faces stand in for it, so an italic span never fails the document. Hyphenation is off, as on the site.
+// Onest has no italic, so the upright faces stand in and an italic span never fails the document.
 export function registerReportFonts(): void {
   if (registered) return
 

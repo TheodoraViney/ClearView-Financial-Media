@@ -23,17 +23,6 @@ function PreviewNote({ tone, children }: { tone?: 'caution'; children: string })
   )
 }
 
-/**
- * The chart block's form: the fields in schema order, the data field with its own tools (chart-data-input.tsx), then
- * a live preview drawn by the site's own Chart component.
- *
- * "Build the table from this text" sends the text in the data field to the Agent Actions Prompt action as the signed-in
- * user (one AI credit) and accepts the answer only when every number in it occurs in that text
- * (src/lib/charts/generation.ts). The table then replaces the data as comma separated text, the paragraph moves to
- * Original text, and chart type, title, key message and units are filled only where they are empty, in one patch
- * through the form, so document history can undo it. A failed answer writes nothing. One request runs at a time, and
- * its answer is merged into the chart as it is then, never patched once the block is closed.
- */
 export function ChartInput(props: ObjectInputProps) {
   const { onChange, renderDefault } = props
   const chart = props.value as StoredChart | undefined
@@ -108,7 +97,7 @@ export function ChartInput(props: ObjectInputProps) {
 
       setBuild({
         kind: 'done',
-        message: `Built ${plural(result.table.rows.length, 'row')} from the text${filled ? ` and filled ${filled}` : ''}. The text is kept under Original text: check every figure against it before publishing.`,
+        message: `Built ${plural(result.table.rows.length, 'row')} from the text${filled ? ` and filled ${filled}` : ''}. Check every figure against the original text, kept below, before publishing.`,
         notes: result.notes,
       })
     } catch (error) {

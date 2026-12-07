@@ -110,7 +110,7 @@ A table that proves unstable in Studio 6.13 is dropped from v1, not worked aroun
 New fields on `resource`:
 
 - `format`: string, radio, `web` ("Web report") or `pdf` ("PDF landing page"), initial value `web`, the first field. No value means `pdf`.
-- `gateEnabled`: boolean, initial value false, title "Ask for details before the report". In the Report tab under the body, `web` only.
+- `gateEnabled`: boolean, initial value false, title "Require the gate form". In the Report tab under the body, `web` only.
 - `publication`: string, one of the three editorial brand keys, for the PDF logo. In the Header tab, `web` only.
 
 Studio tabs, in the order an editor works:

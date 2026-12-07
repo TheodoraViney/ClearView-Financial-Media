@@ -16,10 +16,6 @@ function brandLogo(brand: REPORT_PDF_BRAND_QUERY_RESULT): RemoteImage | null {
   return src && width && height ? { src, width, height } : null
 }
 
-/**
- * The research report PDF's content from the report page's view (published, so no stega) and the Brand settings of
- * its publication. Null when the report has no body to print (`view.report` is null).
- */
 export function toReportPdfSource(view: ResearchReportView, brand: REPORT_PDF_BRAND_QUERY_RESULT): ReportPdfSource | null {
   const report = view.report
 

@@ -3,12 +3,6 @@ import { stegaClean } from '@sanity/client/stega'
 import { checkChart } from './charts'
 import { headingAnchors } from './heading-anchors'
 
-/*
- * The structure of a research report body (`reportBody`), shared by the report page and its PDF. Pure: no React, no
- * Sanity client.
- */
-
-/** A chapter: an h2 of the body, with its anchor id and its plain heading text. */
 export type ReportChapter = { key: string; id: string; label: string }
 
 type BodyMember = {
@@ -29,10 +23,7 @@ type ChartMember = {
 
 const isChart = (member: { _type: string }): member is ChartMember => member._type === 'chart'
 
-/**
- * The body's chapters in order. Ids are `chapter-` plus the slug of the cleaned heading text, made unique with -2, -3,
- * so a chapter called "Key findings" never takes the landing section's id. An h2 without text is no chapter.
- */
+// The `chapter-` prefix keeps a chapter called "Key findings" off the landing section's id.
 export function reportChapters(body: readonly BodyMember[]): ReportChapter[] {
   const headings = body.filter((member) => member._type === 'block' && stegaClean(member.style) === 'h2')
   const { ids, items } = headingAnchors(headings)
@@ -45,7 +36,6 @@ export function reportChapters(body: readonly BodyMember[]): ReportChapter[] {
   })
 }
 
-/** Whether a chart block passes `checkChart`, the test the web and PDF renderers draw it by. */
 export function isDrawableChart(chart: ChartMember): boolean {
   const table = {
     series: chart.series?.map((series) => stegaClean(series)),
@@ -55,7 +45,6 @@ export function isDrawableChart(chart: ChartMember): boolean {
   return checkChart(stegaClean(chart.chartType), table, { max: chart.max ?? null }).ok
 }
 
-/** Figure numbers by block key: the charts that pass their check, 1, 2, 3 in document order. */
 export function reportFigures(body: readonly { _key: string; _type: string }[]): Record<string, number> {
   const figures: Record<string, number> = {}
   let count = 0
@@ -70,22 +59,18 @@ export function reportFigures(body: readonly { _key: string; _type: string }[]):
   return figures
 }
 
-/**
- * The body split at the gate: `open` before the first `reportGate` block, `locked` after it, every gate marker left
- * out. With no marker the whole body is locked. With the gate off everything is open.
- */
 export function splitAtGate<T extends { _type: string }>(
   body: readonly T[],
   gateEnabled: boolean,
 ): { open: T[]; locked: T[] } {
   const marker = body.findIndex((member) => member._type === 'reportGate')
-  const content = (members: readonly T[]) => members.filter((member) => member._type !== 'reportGate')
+  const withoutGateMarkers = (members: readonly T[]) => members.filter((member) => member._type !== 'reportGate')
 
   if (!gateEnabled) {
-    return { open: content(body), locked: [] }
+    return { open: withoutGateMarkers(body), locked: [] }
   }
 
   return marker < 0
-    ? { open: [], locked: content(body) }
-    : { open: content(body.slice(0, marker)), locked: content(body.slice(marker + 1)) }
+    ? { open: [], locked: withoutGateMarkers(body) }
+    : { open: withoutGateMarkers(body.slice(0, marker)), locked: withoutGateMarkers(body.slice(marker + 1)) }
 }

@@ -1,6 +1,6 @@
 import { client } from './client'
 
-/** `/resource/{report}/{summary}`: the two segments, else null. `/resource/{report}/pdf` is the report's PDF route. */
+/** `/resource/{report}/{summary}`: the two segments, else null. */
 const SUMMARY_PATH = /^\/resource\/([^/]+)\/(?!pdf$)([^/]+)$/
 
 const decode = (value: string): string | null => {

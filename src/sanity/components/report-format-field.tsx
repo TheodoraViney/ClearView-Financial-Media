@@ -5,10 +5,7 @@ import { type ResearchReportFormat, researchReportFormat } from '@/lib/research-
 
 type FieldCopy = { title?: string; description?: string }
 
-/**
- * A research report field whose title and description follow the report's format (`format` on the document), for a
- * field that stays visible in both formats but means something else in each. Schema titles cannot depend on values.
- */
+// Schema titles cannot depend on values, so a field that means something else per format swaps its copy here.
 export function formatAwareField(copy: Record<ResearchReportFormat, FieldCopy>): ComponentType<FieldProps> {
   function FormatAwareField(props: FieldProps) {
     const format = researchReportFormat(useFormValue(['format']))
@@ -19,7 +16,6 @@ export function formatAwareField(copy: Record<ResearchReportFormat, FieldCopy>):
   return FormatAwareField
 }
 
-/** The format radio, showing a report without a value, as every migrated one, as the PDF landing page it renders as. */
 export function ReportFormatInput(props: StringInputProps) {
   return props.renderDefault({ ...props, value: researchReportFormat(props.value) })
 }

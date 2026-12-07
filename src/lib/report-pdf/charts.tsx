@@ -25,10 +25,8 @@ export type PreparedFigure = FigureText &
     | { kind: 'gauge'; gauges: GaugeFigureItem[] }
   )
 
-/** The drawing width in chart pixels, as wide as the web's assumed column, so labels wrap as they do on the site. */
 const CHART_PIXELS = 640
 
-/** A pie is drawn as a square beside its legend. */
 const PIE_PIXELS = 260
 const PIE_POINTS = 190
 
@@ -39,8 +37,6 @@ const toTable = (chart: ChartBlock) => ({
   rows: chart.rows?.map((row) => row && { label: row.label, values: row.values }),
 })
 
-// React DOM's server renderer is refused inside a Next route handler bundle, so it is loaded at run time by Node,
-// together with the Nivo packages (serverExternalPackages in next.config.ts), so both use one React.
 async function staticMarkupRenderer() {
   const { renderToStaticMarkup } = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ 'react-dom/server')
 
@@ -69,10 +65,6 @@ function drawChart(
   return svg ? { svg, width: type === 'pie' ? PIE_POINTS : FIGURE_WIDTH } : null
 }
 
-/**
- * The body's figures by block key, numbered as on the web (reportFigures). A chart that fails `checkChart` is left out
- * and takes no number, as the site draws nothing for it.
- */
 export async function prepareFigures(body: ResearchReportBody): Promise<Map<string, PreparedFigure>> {
   const charts = body.filter((block): block is ChartBlock => block._type === 'chart')
   const numbers = reportFigures(body)

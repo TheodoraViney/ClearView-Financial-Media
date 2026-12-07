@@ -16,7 +16,6 @@ export type ChartRendererProps = {
 
 const bars = dynamic(() => import('./renderers/BarChart.client').then((module) => module.BarChart), { ssr: false })
 
-// Kept apart from Chart and the core, so a module that only checks or describes a chart never loads Nivo.
 export const CHART_RENDERERS: Record<NivoChartType, ComponentType<ChartRendererProps>> = {
   bar: bars,
   barGrouped: bars,

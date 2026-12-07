@@ -66,7 +66,6 @@ const tableSchema = z
 
 const fail = (errors: ChartIssue[]): ChartCheck => ({ ok: false, errors })
 
-/** The one gate for a chart: Studio validation, the AI answer and both renderers call it. Never throws. */
 export function checkChart(type: unknown, table: unknown, options?: ChartCheckOptions | null): ChartCheck {
   const typeIssues = isChartTypeName(type) ? [] : [{ path: 'chartType', message: 'Choose a chart type.' }]
   const parsed = tableSchema.safeParse(table)

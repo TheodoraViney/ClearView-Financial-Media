@@ -1,6 +1,5 @@
 import type { ChartTypeName } from '@/lib/charts'
 
-/** A `chart` block as it arrives from Sanity: every field may be missing until `checkChart` has passed it. */
 export type ChartInput = {
   chartType?: string | null
   title?: string | null

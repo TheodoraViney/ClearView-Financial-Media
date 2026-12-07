@@ -3,7 +3,6 @@ import type { ResearchGauge } from '@/components/ui/ResearchChartGauges.client'
 
 import type { ChartFormat } from './types'
 
-/** A checked gauge table as ResearchChartGauges props: one gauge per row, the last row in accent. */
 export function gaugeProps(table: ChartTable, format: ChartFormat, max: number | null): ResearchGauge[] {
   const scale = max ?? GAUGE_DEFAULT_MAX
   const outOf = max !== null && !format.suffix ? ` / ${formatChartValue(max, { prefix: format.prefix })}` : ''

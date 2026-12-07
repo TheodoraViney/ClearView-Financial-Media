@@ -4,10 +4,7 @@ export const LINE_HEIGHT = 15
 const NARROW = new Set("ijlI.,:;'|!()[]{}ft  ")
 const WIDE = new Set('mwMW@%')
 
-/**
- * The drawn width of `text` in Onest at `size`, estimated per character class. The estimate errs wide, so a label sized
- * by it never runs past the space it was given; the server and the PDF cannot measure text.
- */
+// Estimated per character class in Onest, erring wide: the server and the PDF cannot measure text.
 export function textWidth(text: string, size = FONT_SIZE): number {
   let em = 0
 
@@ -32,7 +29,6 @@ function truncate(text: string, maxWidth: number): string {
   return `${cut.trimEnd()}…`
 }
 
-/** `text` broken into at most `maxLines` lines of `maxWidth`, the last one cut with an ellipsis when it does not fit. */
 export function wrapText(text: string, maxWidth: number, maxLines: number): { lines: string[]; cut: boolean } {
   const lines: string[] = []
   let line = ''
@@ -67,7 +63,6 @@ function tickStep(span: number, count: number): number {
   return power
 }
 
-/** About `count` round ticks covering [min, max]; the first and last are the scale's ends. */
 export function niceTicks(min: number, max: number, count: number): number[] {
   const low = Math.min(min, max)
   const high = low === max ? low + 1 : Math.max(min, max)

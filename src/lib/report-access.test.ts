@@ -121,9 +121,6 @@ test('reportSource and reportUnlockKey', () => {
   expect(reportUnlockKey('my-report')).toBe('report-unlocked:my-report')
 })
 
-// ---------------------------------------------------------------------------------------------------------------
-// The Brevo call path, through the real Brevo client with `fetch` stubbed.
-
 type Call = { url: string; method: string; body: unknown; apiKey: string | null }
 
 const realFetch = globalThis.fetch

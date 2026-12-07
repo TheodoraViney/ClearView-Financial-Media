@@ -39,12 +39,6 @@ import { seoField } from '../objects/seo'
  * section is empty. The pages' labels live on the "Resource page texts" document
  * (RESEARCH_REPORT_PAGE_ID).
  *
- * `format` picks how the report is published. `web`: `body` is the report itself (`reportBody`: text, charts, tables
- * and the gate marker), shown under the landing sections and as a generated PDF; `gateEnabled` turns on lead capture
- * for it and `publication` picks the PDF logo. `pdf`, and no value, which is every migrated report: the page promotes
- * the designed PDF (`downloadUrl`, `downloadFile`), and `body` holds the WordPress text, hidden, for search and
- * Generate. Each format hides the other's fields in the Studio; the site ignores a hidden field of a web report.
- *
  * Three source fields are empty on all 12 records and are not carried over:
  * `make_author_company`, `cyph_author_company` and `resource_running_time`.
  *
@@ -93,7 +87,6 @@ export const resource = defineType({
   icon: DocumentPdfIcon,
   // The "Generate from report text" panel at the top of Landing sections (it writes several fields at once).
   components: { input: ResearchGenerateInput },
-  // In the order an editor works. The tabs and fields of the other format are hidden, never deleted.
   groups: [
     { name: 'details', title: 'Header', default: true },
     { name: 'download', title: 'Download', hidden: isWeb },
@@ -112,7 +105,7 @@ export const resource = defineType({
       title: 'Format',
       type: 'string',
       group: 'details',
-      description: 'Web report: written in the Report tab, with a generated PDF. PDF landing page: promotes a designed PDF file.',
+      description: 'Web report: written in the Report tab and published with a generated PDF; PDF landing page: promotes a designed PDF file.',
       components: { input: ReportFormatInput },
       options: {
         list: [
@@ -122,7 +115,6 @@ export const resource = defineType({
         layout: 'radio',
         direction: 'horizontal',
       },
-      // New reports are web reports. A report without a value, as every migrated one, is a PDF landing page.
       initialValue: 'web',
     }),
     defineField({
@@ -173,10 +165,9 @@ export const resource = defineType({
     }),
     defineField({
       name: 'publication',
-      title: 'Publication',
+      title: 'Publication shown on the PDF',
       type: 'string',
       group: 'details',
-      description: 'Its logo heads the PDF.',
       hidden: isPdf,
       options: {
         list: EDITORIAL_BRAND_KEYS.map((key) => ({ title: BRANDS[key].title, value: key })),
@@ -190,14 +181,12 @@ export const resource = defineType({
       type: 'text',
       rows: 3,
       group: 'details',
-      description: 'One or two sentences under the title.',
     }),
     defineField({
       name: 'downloadThumbnail',
       title: 'Cover image',
       type: 'image',
       group: 'details',
-      description: 'Beside the title on the page, and the picture of the report in research lists.',
       options: { hotspot: true },
       fields: [altField],
     }),
@@ -206,7 +195,6 @@ export const resource = defineType({
       title: 'Download link or form',
       type: 'url',
       group: 'download',
-      description: 'Where the Download button goes, for example the download form. Used first.',
       hidden: isWeb,
       validation: (Rule) => Rule.uri({ scheme: ['http', 'https'] }),
     }),
@@ -215,7 +203,7 @@ export const resource = defineType({
       title: 'PDF file',
       type: 'file',
       group: 'download',
-      description: 'Downloaded when there is no link or form above.',
+      description: 'Used only when the download link or form is empty.',
       hidden: isWeb,
     }),
     defineField({
@@ -227,26 +215,24 @@ export const resource = defineType({
         field: formatAwareField({
           web: {
             title: 'Report',
-            description:
-              'The report itself: chapters are Heading 2, then text, charts, tables and the Gate. Published under the landing sections and as the PDF.',
+            description: 'Each Heading 2 starts a chapter.',
           },
           pdf: {
             title: 'Report text',
-            description:
-              'Not shown on the page: it feeds site search and Generate from report text. Switch Format to Web report to publish it.',
+            description: 'Not shown on the page; it feeds site search and Generate from report text.',
           },
         }),
       },
     }),
     defineField({
       name: 'gateEnabled',
-      title: 'Ask for details before the report',
+      title: 'Require the gate form',
       type: 'boolean',
       group: 'report',
       initialValue: false,
       hidden: isPdf,
       description:
-        'Readers fill a short form to read below the Gate block (from the start without one) and to get the PDF. Off: a Gate block does nothing. Lead capture only: the text stays public through the content API.',
+        'Without a Gate block the whole report is locked; this is lead capture only, as the text stays public in the content API.',
     }),
     defineField({
       name: 'summary',
@@ -324,7 +310,6 @@ export const resource = defineType({
       title: 'Gauge charts',
       type: 'array',
       group: 'page',
-      // A web report draws its charts in the report body.
       hidden: isWeb,
       of: [
         defineArrayMember({

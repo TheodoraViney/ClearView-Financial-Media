@@ -16,7 +16,6 @@ const MIDDLE = FONT_SIZE * 0.35
 
 type TextStyle = { fontFamily: string; fill?: string; fontWeight?: number }
 
-/** A category tick whose label was wrapped in advance: below a bottom axis (centred) or left of a left axis. */
 export function wrappedTick(lines: ReadonlyMap<string, string[]>, side: 'bottom' | 'left', style: TextStyle) {
   return function WrappedTick({ value, x, y }: { value: string | number; x: number; y: number }) {
     const label = lines.get(String(value)) ?? [String(value)]
@@ -40,7 +39,6 @@ export function wrappedTick(lines: ReadonlyMap<string, string[]>, side: 'bottom'
   }
 }
 
-/** Each bar's value just past its end: above or right of a positive bar, below or left of a negative one. */
 export function barValueLabels(horizontal: boolean, format: ChartFormat, style: TextStyle) {
   return function BarValueLabels({ bars }: BarCustomLayerProps<BarDatum>) {
     return createElement(

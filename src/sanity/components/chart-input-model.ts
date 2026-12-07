@@ -5,7 +5,6 @@ import { CHART_TYPES } from '@/lib/charts/registry'
 import { suggestChartType } from '@/lib/charts/suggest'
 import { type ChartIssue, type ChartTable, type ChartTypeName, isChartTypeName } from '@/lib/charts/types'
 
-/** A `chart` object as Studio holds it: any field may be missing or half-edited. */
 export type StoredChart = {
   chartType?: string | null
   title?: string | null
@@ -18,7 +17,6 @@ export type StoredChart = {
   sourceText?: string | null
 }
 
-/** Fields the input fills from a suggestion, and only while the editor has left them empty. */
 export type SuggestedField = 'chartType' | 'prefix' | 'suffix' | 'title' | 'takeaway'
 
 export type Suggestions = Partial<Record<SuggestedField, string | null>>
@@ -40,11 +38,6 @@ export const FIELD_TITLES: Record<SuggestedField, string> = {
 
 export const isBlank = (value: unknown) => value === undefined || value === null || (typeof value === 'string' && !value.trim())
 
-/**
- * Everything one "build the table from this text" write sets: `data` as comma separated text, the paragraph it came
- * from in `sourceText`, and each suggested field only where the chart has nothing yet. A chart type the editor left
- * empty gets the suggestion, or else the type the table's shape suggests.
- */
 export function planDataWrite(
   current: StoredChart | null | undefined,
   table: ChartTable,
@@ -69,13 +62,6 @@ export function planDataWrite(
 
 export const listFields = (fields: readonly SuggestedField[]) => fields.map((field) => FIELD_TITLES[field]).join(', ')
 
-/**
- * What the data field holds, as the input shows it:
- * - `empty`: nothing yet; the input offers the chart type's example.
- * - `table`: a table that reads; `problems` are what the chart type refuses, empty when it can be drawn.
- * - `text`: words, not a table (no tab, not JSON, no row of figures); the input offers to build the table by AI.
- * - `invalid`: a table or JSON with errors.
- */
 export type DataState =
   | { kind: 'empty' }
   | { kind: 'table'; table: ChartTable; problems: ChartIssue[] }
@@ -101,21 +87,18 @@ export function dataState(chart: StoredChart | null | undefined): DataState {
   return prose ? { kind: 'text', text: data.trim(), errors } : { kind: 'invalid', errors }
 }
 
-/** The chart type the table's shape suggests, offered only while the editor has not chosen one. */
 export function typeSuggestion(chart: StoredChart | null | undefined, state: DataState): ChartTypeName | null {
   return state.kind === 'table' && state.table.rows.length > 0 && !isChartTypeName(chart?.chartType)
     ? suggestChartType(state.table)
     : null
 }
 
-/** The registry example of a chart type as the data field holds it. */
 export const exampleData = (type: ChartTypeName): string => formatChartData(CHART_TYPES[type].example.table)
 
 export type SourceTextState = { ok: true; text: string } | { ok: false; reason: string }
 
 const count = (value: number) => value.toLocaleString('en-GB')
 
-/** Whether "Build the table from this text" can run on the text in the data field, and the reason when it cannot. */
 export function sourceTextState(text: string): SourceTextState {
   const trimmed = text.trim()
 

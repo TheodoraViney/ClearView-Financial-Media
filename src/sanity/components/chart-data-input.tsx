@@ -55,13 +55,6 @@ function Issues({ issues, table }: { issues: ChartIssue[]; table?: Parameters<ty
   )
 }
 
-/**
- * The chart's Data field: the table as text in a monospace box, read as the editor types (src/lib/charts/data.ts),
- * with a one-line status under it and the action that fits what the box holds: insert the chart type's example into
- * an empty box, take the chart type the table suggests, or build the table from a paragraph by AI. The last two write
- * other fields of the chart, so the chart input (chart-input.tsx) runs them. A pasted range keeps its columns on one
- * line each; any other text wraps, as JSON and paragraphs come as one long line.
- */
 export function ChartDataInput(props: StringInputProps) {
   const { elementProps, onChange, readOnly, path } = props
   const chart = useFormValue(path.slice(0, -1)) as StoredChart | undefined
@@ -69,7 +62,9 @@ export function ChartDataInput(props: StringInputProps) {
   const state = useMemo(() => dataState(chart), [chart])
   const suggestion = typeSuggestion(chart, state)
   const chartType = isChartTypeName(chart?.chartType) ? chart.chartType : null
-  const lines = (props.value ?? '').split('\n').length
+  const value = props.value ?? ''
+  const lines = value.split('\n').length
+  const isPastedRange = value.includes('\t')
   const build = actions?.build ?? { kind: 'idle' }
   const running = build.kind === 'running'
 
@@ -100,9 +95,11 @@ export function ChartDataInput(props: StringInputProps) {
               disabled={readOnly || !chartType}
               onClick={() => chartType && onChange(set(exampleData(chartType)))}
             />
-            <Text size={1} muted>
-              {chartType ? 'Fills the box with sample data to replace with your own.' : 'Choose a chart type to insert its example.'}
-            </Text>
+            {chartType ? null : (
+              <Text size={1} muted>
+                Choose a chart type to insert its example.
+              </Text>
+            )}
           </Flex>
         )
       case 'table':
@@ -130,7 +127,7 @@ export function ChartDataInput(props: StringInputProps) {
 
         return (
           <StatusLine icon={SparklesIcon} tone="default">
-            <Text size={1}>This is text, not a table yet. Paste a table, or let AI build one from the figures in it.</Text>
+            <Text size={1}>This is text, not a table yet.</Text>
             {actions ? (
               <Box>
                 <Button
@@ -147,7 +144,7 @@ export function ChartDataInput(props: StringInputProps) {
             ) : null}
             <Text size={1} muted>
               {source.ok
-                ? 'Uses only figures the text states, and fills chart type, title and units where they are empty. One AI credit, about half a minute.'
+                ? 'Uses only the figures in the text and fills chart type, title and units where empty. Costs one AI credit.'
                 : source.reason}
             </Text>
           </StatusLine>
@@ -169,7 +166,7 @@ export function ChartDataInput(props: StringInputProps) {
           ...elementProps.style,
           fontFamily: MONOSPACE,
           tabSize: 16,
-          ...((props.value ?? '').includes('\t') ? { whiteSpace: 'pre', overflowX: 'auto' } : { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }),
+          ...(isPastedRange ? { whiteSpace: 'pre', overflowX: 'auto' } : { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }),
         }}
       />
       {status}

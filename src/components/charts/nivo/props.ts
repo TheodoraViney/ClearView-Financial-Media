@@ -11,7 +11,6 @@ import { TICK_PADDING, VALUE_LABEL_GAP, barValueLabels, wrappedTick } from './sv
 import { CHART_FONT_FAMILY, chartTheme } from './theme'
 
 export type ChartBuildInput = {
-  /** The drawing size. The builders lay the chart out for it; the caller still passes both to the Nivo component. */
   width: number
   height: number
   prefix?: string | null
@@ -40,8 +39,7 @@ const widest = (texts: string[]) => Math.max(0, ...texts.map((text) => textWidth
 
 const zeroLine = (axis: 'x' | 'y') => ({ axis, value: 0, lineStyle: { stroke: CHART_INK, strokeWidth: 1 } })
 
-/** Moves a scale end out so a label `room` px long fits between the extreme value and the end of a `size` px plot. */
-function makeRoom(ticks: number[], extreme: number, size: number, room: number): [number, number] {
+function lowerScaleEndForLabel(ticks: number[], extreme: number, size: number, room: number): [number, number] {
   const low = ticks[0]
   const high = ticks[ticks.length - 1]
   const spare = ((extreme - low) / (high - low)) * size
@@ -61,7 +59,6 @@ type BarLayout = {
   innerPadding: number
   labels: Map<string, string[]>
   ticks: number[]
-  /** Values outside the bar ends (bar, grouped), or inside the segments (stacked). */
   valueLabels: boolean
   labelSkip: number
 }
@@ -184,7 +181,7 @@ function buildBarProps(table: ChartTable, mode: BarMode, input: ChartBuildInput)
   const negativeRoom = horizontal
     ? widest(values.filter((value) => value < 0).map((value) => formatChartValue(value, format))) + VALUE_LABEL_GAP + 2
     : LINE_HEIGHT + VALUE_LABEL_GAP
-  const [low, high] = outside ? makeRoom(ticks, extreme, plot, negativeRoom) : [ticks[0], ticks[ticks.length - 1]]
+  const [low, high] = outside ? lowerScaleEndForLabel(ticks, extreme, plot, negativeRoom) : [ticks[0], ticks[ticks.length - 1]]
   const formatValue = (value: number) => formatChartValue(value, format)
   const valueAxis = { tickValues: ticks, tickSize: 0, tickPadding: TICK_PADDING, format: formatValue }
   const categoryAxis = { tickSize: 0, tickPadding: 0, renderTick: wrappedTick(labels, horizontal ? 'left' : 'bottom', { fontFamily, fill: CHART_MUTED }) }
@@ -381,7 +378,6 @@ export const NIVO_PROPS = {
   pie: pieProps,
 } as const
 
-/** The height a chart is drawn at for `width`: bars grow with their rows, a pie stays about square. */
 export function chartHeight(type: NivoChartType, table: ChartTable, width: number, format: Partial<ChartFormat> = {}) {
   const formatted = { prefix: format.prefix ?? null, suffix: format.suffix ?? null }
 
@@ -393,7 +389,6 @@ export function chartHeight(type: NivoChartType, table: ChartTable, width: numbe
 
 export type ChartLegendItem = { key: string; label: string; color: string; value?: string }
 
-/** The HTML legend's items, or null where the chart needs none (one series, read from the title). */
 export function chartLegend(
   type: NivoChartType,
   table: ChartTable,

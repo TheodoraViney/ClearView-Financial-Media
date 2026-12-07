@@ -51,7 +51,6 @@ function splitCells(text: string, delimiter: Delimiter): string[][] {
   return lines.map((cells) => cells.map((value) => value.trim()))
 }
 
-/** `1,234.5`, `12%`, `£1.2`, `(40)`, `−3`; with a semicolon delimiter `1.234,5` is tried first. Null when not a number. */
 export function parseNumber(raw: string, commaDecimalFirst = false): number | null {
   let text = raw
     .replace(/\s/g, '')
@@ -77,7 +76,6 @@ export function parseNumber(raw: string, commaDecimalFirst = false): number | nu
   return Number.isFinite(value) ? (parenthesised || sign === '-' ? -value : value) : null
 }
 
-/** Drops empty rows and columns, keeping the 1-based row and column numbers of what is left. */
 function dropEmpty(lines: string[][]) {
   const rowIndexes = lines.flatMap((cells, index) => (cells.some(Boolean) ? [index] : []))
   const width = Math.max(0, ...rowIndexes.map((index) => lines[index].length))
@@ -94,11 +92,6 @@ function dropEmpty(lines: string[][]) {
 
 const quote = (value: string) => (value ? ` ("${value}")` : '')
 
-/**
- * Reads a grid of cells, already split into rows and columns. The first row is the series names unless it looks like
- * data: its first cell is filled and every other cell is a number that is not a whole year from 1900 to 2099. That
- * lets "label, value" pairs paste without a header, while a header of years stays a header.
- */
 export function parseCells(lines: string[][], commaDecimal = false): TableParse {
   const { cells, rowNumbers, columnNumbers } = dropEmpty(lines.map((cells) => cells.map((cell) => cell.trim())))
 
@@ -111,14 +104,13 @@ export function parseCells(lines: string[][], commaDecimal = false): TableParse 
 
   const [first] = cells
   const firstValues = first.slice(1)
-  const headerless =
-    Boolean(first[0]) &&
-    firstValues.every((cell) => parseNumber(cell, commaDecimal) !== null) &&
-    !firstValues.every((cell) => /^(?:19|20)\d{2}$/.test(cell))
-  const series = headerless
+  const firstValuesAreYears = firstValues.every((cell) => /^(?:19|20)\d{2}$/.test(cell))
+  const firstRowIsData =
+    Boolean(first[0]) && firstValues.every((cell) => parseNumber(cell, commaDecimal) !== null) && !firstValuesAreYears
+  const series = firstRowIsData
     ? firstValues.map((_, index) => (firstValues.length === 1 ? 'Value' : `Series ${index + 1}`))
     : firstValues
-  const bodyStart = headerless ? 0 : 1
+  const bodyStart = firstRowIsData ? 0 : 1
   const errors: ChartIssue[] = []
   const rows: ChartRow[] = cells.slice(bodyStart).map(([label, ...values], rowIndex) => ({
     label,
@@ -138,7 +130,6 @@ export function parseCells(lines: string[][], commaDecimal = false): TableParse 
   return errors.length ? { ok: false, errors } : { ok: true, table: { series, rows } }
 }
 
-/** Reads a range pasted from Excel or Google Sheets, or text separated by commas or semicolons (`parseCells`). */
 export function parseTable(text: string): TableParse {
   const delimiter = detectDelimiter(text)
 
@@ -147,7 +138,6 @@ export function parseTable(text: string): TableParse {
 
 const tsvCell = (value: string) => (/[\t\r\n"]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
 
-/** The table as TSV, header row first with an empty corner cell; `parseTable` reads it back unchanged. */
 export const formatTable = (table: ChartTable): string =>
   [['', ...table.series], ...table.rows.map((row) => [row.label, ...row.values.map(String)])]
     .map((cells) => cells.map(tsvCell).join('\t'))

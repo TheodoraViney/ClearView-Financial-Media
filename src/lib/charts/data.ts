@@ -13,7 +13,6 @@ const text = (value: unknown) => (typeof value === 'string' ? value.trim() : typ
 
 const quoted = (value: string) => (value ? ` ("${value}")` : '')
 
-/** A JSON value as a number: a number, or a string `parseNumber` reads ("1,234", "12%"). */
 function jsonNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (typeof value === 'string' && value.trim()) return parseNumber(value)
@@ -35,7 +34,6 @@ function readValue(value: unknown, where: string, path: string, errors: ChartIss
   return number ?? 0
 }
 
-/** `{"series": [...], "rows": [{"label": ..., "values": [...]}]}`: the stored shape itself. */
 function fromSeriesAndRows(json: Record<string, unknown>): TableParse {
   if (!Array.isArray(json.series) || !Array.isArray(json.rows))
     return fail('series', `The JSON needs both "series" and "rows" as lists. ${JSON_SHAPES}`)
@@ -61,10 +59,7 @@ function fromSeriesAndRows(json: Record<string, unknown>): TableParse {
   return errors.length ? { ok: false, errors } : { ok: true, table: { series, rows } }
 }
 
-/**
- * The keys of each object in a top-level JSON list, in the order they are written. `Object.keys` cannot give it: it
- * puts integer-like keys such as "2025" first.
- */
+// Object.keys would list integer-like keys such as "2025" first.
 function keysInSourceOrder(source: string): string[][] {
   const objects: string[][] = []
   let depth = 0
@@ -89,8 +84,7 @@ function keysInSourceOrder(source: string): string[][] {
   return objects
 }
 
-/** `[{"label": "Equities", "2025": 42, "2026": 44}]`: the first key of the first row is the label, every other key a column. */
-function fromObjects(items: unknown[], source: string): TableParse {
+function fromRowObjects(items: unknown[], source: string): TableParse {
   if (!items.every(isRecord)) return fail('rows', `Every row of the list must be an object, or every row a list. ${JSON_SHAPES}`)
 
   const keys = keysInSourceOrder(source)
@@ -129,19 +123,11 @@ function fromJson(source: string): TableParse {
   if (!Array.isArray(json) || json.length === 0) return fail('data', `This JSON holds no table. ${JSON_SHAPES}`)
   if (json.every(Array.isArray)) return parseCells((json as unknown[][]).map((row) => row.map(text)))
 
-  return fromObjects(json, source)
+  return fromRowObjects(json, source)
 }
 
-/** Whether the text is meant as JSON: it starts with `{` or `[`. */
 export const looksLikeJson = (source: string) => /^\s*[[{]/.test(source)
 
-/**
- * A chart's data as the editor stores it, read into a table. Detected from the text itself:
- * - a range pasted from Excel or Google Sheets, or text separated by commas or semicolons (`parseTable`);
- * - JSON: `{"series": [...], "rows": [...]}`, a list of row objects whose first key is the label, or a list of lists
- *   with the column names first.
- * Errors are worded for the editor and name the row and column.
- */
 export function parseChartData(source: string | null | undefined): TableParse {
   const text = source?.replace(/^\uFEFF/, '') ?? ''
 
@@ -152,11 +138,6 @@ export function parseChartData(source: string | null | undefined): TableParse {
 
 const csvCell = (value: string) => (/[",;\t\r\n]|^\s|\s$/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
 
-/**
- * The table as comma separated text, the form the data field shows after a table is built for the editor: column
- * names first after an empty corner cell, then one line per row. Plain numbers, no thousands separators, so
- * `parseChartData` reads it back unchanged.
- */
 export const formatChartData = (table: ChartTable): string =>
   [['', ...table.series], ...table.rows.map((row) => [row.label, ...row.values.map(String)])]
     .map((cells) => cells.map(csvCell).join(','))
@@ -164,14 +145,9 @@ export const formatChartData = (table: ChartTable): string =>
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
-/** "3 rows, 2 columns: 2025, 2026", the one-line summary under the data field. */
 export const describeChartTable = (table: ChartTable): string =>
   `${plural(table.rows.length, 'row')}, ${plural(table.series.length, 'column')}: ${table.series.join(', ')}`
 
-/**
- * A `checkChart` or `parseChartData` issue as one sentence for the editor. Messages that already name their row say it
- * themselves; a value-level message gets the row and its label in front: "Row 3 (Cash): ...".
- */
 export function chartIssueText(issue: ChartIssue, table?: ChartTable | null): string {
   if (/^Row \d/.test(issue.message)) return issue.message
 

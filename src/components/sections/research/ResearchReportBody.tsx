@@ -12,12 +12,6 @@ import { isDrawableChart, reportFigures, splitAtGate } from '@/lib/research-repo
 
 type Block = ResearchReportBodyView['body'][number]
 
-/**
- * The report itself under the landing sections: the contents (a closed disclosure of the chapters, titled by the
- * contents heading), the body with its chapters as section navigation targets and its charts numbered as figures,
- * the part after the gate marker inside the email gate, then the PDF button once the report is open. A chart that
- * fails its check is left out, so it takes no number and no gap.
- */
 export function ResearchReportBody({
   report,
   slug,

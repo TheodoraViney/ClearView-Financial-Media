@@ -7,8 +7,7 @@ const nextConfig: NextConfig = {
   // The proxy removes trailing slashes itself, after the CMS redirect lookup, with a 301 (src/proxy.ts). Paths the
   // proxy skips (Studio, API, static files) are served as requested.
   skipTrailingSlashRedirect: true,
-  // The research report PDF draws its charts with Nivo and React DOM's server renderer, which a route handler bundle
-  // refuses; both load through Node at run time instead, so they share one React (src/lib/report-pdf/charts.tsx).
+  // A route handler bundle refuses react-dom/server, so the PDF loads it through Node, and Nivo with it to share one React.
   serverExternalPackages: ['@nivo/bar', '@nivo/line', '@nivo/pie'],
   // The legacy redirect handler reads its map shards from disk, so they must ship with its function.
   outputFileTracingIncludes: {
@@ -16,7 +15,7 @@ const nextConfig: NextConfig = {
     '/sites/\\[brand\\]/archive/sitemap/\\[file\\]': ['./data/archive-sitemap/**/*.json'],
     // The sitemap index names the archive files from each brand's archive index.
     '/sites/\\[brand\\]/sitemap-index': ['./data/archive-sitemap/*/index.json'],
-    // The PDF's fonts are read from disk, and React DOM's server renderer is imported at run time, untraced.
+    // Read from disk or imported at run time, so tracing cannot see them.
     '/sites/\\[brand\\]/resource/\\[slug\\]/pdf': [
       './src/lib/report-pdf/fonts/*.ttf',
       './node_modules/react-dom/server.node.js',

@@ -1,7 +1,5 @@
-/** An image on the Sanity CDN: its URL (with the editor's crop, if any) and its pixel size. */
 export type RemoteImage = { src: string; width: number; height: number }
 
-/** Image bytes React-PDF can embed, with their pixel size. */
 export type LoadedImage = { data: Buffer; format: 'png' | 'jpg'; width: number; height: number }
 
 const SANITY_CDN = 'https://cdn.sanity.io/images/'
@@ -14,7 +12,6 @@ function pngSize(data: Buffer) {
   return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) }
 }
 
-/** The size in a JPEG's first start-of-frame segment. */
 function jpegSize(data: Buffer) {
   let offset = 2
 
@@ -34,11 +31,6 @@ function jpegSize(data: Buffer) {
   return null
 }
 
-/**
- * `image` from the Sanity CDN as PNG (logos, which may be SVG or transparent) or JPEG (photographs), at most `width`
- * pixels wide. Null for anything that is not a Sanity CDN image, a failed request or bytes that are not the asked
- * format, so a missing image never fails the document.
- */
 export async function loadImage(
   image: RemoteImage | null | undefined,
   { width, format }: { width: number; format: 'png' | 'jpg' },

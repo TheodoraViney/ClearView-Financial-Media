@@ -5,7 +5,6 @@ import { FONT_SIZE } from './measure'
 
 export type NivoTheme = NonNullable<BarSvgProps<BarDatum>['theme']>
 
-/** The family the PDF registers; the web passes `var(--font-sans)` so the page's own Onest face is used. */
 export const CHART_FONT_FAMILY = 'Onest, ui-sans-serif, system-ui, sans-serif'
 
 export function chartTheme(fontFamily: string = CHART_FONT_FAMILY): NivoTheme {

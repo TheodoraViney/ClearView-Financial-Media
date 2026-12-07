@@ -55,10 +55,7 @@ export type ContactFormFieldName = FormFieldName<'contact'>
 const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/g
 const CONTROL_CHARACTERS_MULTILINE = /[\u0000-\u0008\u000B-\u001F\u007F]/g
 
-/**
- * A posted field value as the routes read it: trimmed, without control characters; '' when absent; null when not a
- * string or over the field's limit.
- */
+/** A field value: trimmed, without control characters; '' when absent; null when not a string or over its limit. */
 export function readFormField(value: unknown, field: Pick<FormFieldSpec, 'type' | 'maxLength'>): string | null {
   if (value === undefined || value === null) {
     return ''

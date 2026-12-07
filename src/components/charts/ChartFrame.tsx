@@ -7,14 +7,6 @@ import { Icon } from '@/components/ui/Icon'
 import type { ChartLegendItem } from './nivo/props'
 import type { ChartFormat } from './types'
 
-/**
- * A report figure in the research-chart-card treatment (white, 1px `border` ring, radius 4, padding 16 / 24 from sm):
- * "Figure N" in accent over the title (16/20.8 500) as the figcaption, the takeaway (16/22.4 grey), the legend, the
- * chart, the source line (13 grey) and a "View data" disclosure under a rule. The disclosure holds the data as a table,
- * which is the chart's text alternative, so a drawn chart is hidden from assistive technology; the table stays in the
- * markup while closed. `legend="side"` puts the legend beside the chart once the figure is 512px wide (pie), else
- * the legend sits above the chart and wraps.
- */
 export function ChartFrame({
   number,
   title,
@@ -25,7 +17,7 @@ export function ChartFrame({
   legendShape = 'square',
   table,
   format,
-  drawn = true,
+  hideChartFromAssistiveTech = true,
   className,
   children,
 }: {
@@ -38,8 +30,7 @@ export function ChartFrame({
   legendShape?: 'square' | 'line'
   table: ChartTable
   format: ChartFormat
-  /** False when the chart carries its own accessible names, as the gauges do. */
-  drawn?: boolean
+  hideChartFromAssistiveTech?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -67,7 +58,7 @@ export function ChartFrame({
         )}
       >
         {!side && legendList}
-        <div aria-hidden={drawn || undefined} className="min-w-0">
+        <div aria-hidden={hideChartFromAssistiveTech || undefined} className="min-w-0">
           {children}
         </div>
         {side && legendList}

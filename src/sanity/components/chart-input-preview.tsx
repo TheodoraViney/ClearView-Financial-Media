@@ -4,11 +4,7 @@ import { Component, type CSSProperties, type ReactNode } from 'react'
 import { BRANDS, brandColorVars } from '@/brands'
 import { Chart, type ChartInput } from '@/components/charts'
 
-/**
- * The site's tokens the chart reads, pinned on the preview box. Studio gets the site's stylesheet through the root
- * layout, but a token missing there, or Studio's own theme around the dialog, must not leave the figure unstyled or
- * dark: ClearView colours, since a report is a ClearView page, and Onest with the system fonts behind it.
- */
+// Pinned so Studio's theme or a token missing there never leaves the preview dark or unstyled.
 const PREVIEW_STYLE = {
   ...brandColorVars(BRANDS.clearview.colors),
   '--foreground': '#1f2b32',
@@ -51,7 +47,6 @@ class PreviewBoundary extends Component<{ resetKey: string; children: ReactNode 
   }
 }
 
-/** The chart drawn by the site's own component. Loaded on demand, so the schema never pulls in the chart renderers. */
 export default function ChartInputPreview({ chart }: { chart: ChartInput }) {
   return (
     <PreviewBoundary resetKey={JSON.stringify(chart)}>

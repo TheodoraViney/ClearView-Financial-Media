@@ -11,7 +11,6 @@ import {
 
 export type ChartTypeDefinition = {
   label: string
-  /** Type-specific minimums on a table that already passed the shared shape check in `checkChart`. */
   check: (table: ChartTable, options: ChartCheckOptions) => ChartIssue[]
   example: { table: ChartTable; options?: ChartCheckOptions }
 }

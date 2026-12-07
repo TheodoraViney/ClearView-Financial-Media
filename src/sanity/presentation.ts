@@ -16,7 +16,7 @@ const eventLocations = defineLocations({
 
 // A research report: its page and, for a PDF landing page, its Executive Summary page (/resource/{slug}/{summarySlug})
 // on ClearView. The summary page exists only while it has content, but the location is always listed, so the editor
-// can open it once it is filled. A web report has no summary page.
+// can open it once it is filled.
 const resourceLocations = defineLocations({
   select: { title: 'title', slug: 'slug.current', summarySlug: 'summarySlug.current', format: 'format' },
   resolve: (doc) =>

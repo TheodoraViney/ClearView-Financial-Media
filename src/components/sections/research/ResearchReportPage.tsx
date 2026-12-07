@@ -59,8 +59,8 @@ const COVER_HEIGHT = 400
  * column. Main column: Top banner, breadcrumb, the hero (type label, title, edition | date, standfirst and the
  * Download button on 5 of 12 columns, the cover on a grey surface on 7; stacked below the header breakpoint), the
  * sticky section navigation, then Executive summary (5 | 7 split), Key findings, Contributors / methodology,
- * Charts and selected insights (chart cards, then the numbered insights), Research partner, the report body when it is
- * shown (ResearchReportBody) and Related research. Rail: Side
+ * Charts and selected insights (chart cards, then the numbered insights), Research partner, the report body and Related
+ * research. Rail: Side
  * banner (static), then Most read (titles only), which sticks 32px under the header on desktop. Each part without
  * content is left out with its navigation link.
  */

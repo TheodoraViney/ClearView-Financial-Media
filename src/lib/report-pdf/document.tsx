@@ -29,7 +29,6 @@ export type ReportDocumentProps = {
   figures: Map<string, PreparedFigure>
   images: Map<string, LoadedImage>
   linkOrigin: string | null
-  /** Chapter start pages from an earlier pass, for the contents; the chapter headings report theirs to `onChapterPage`. */
   chapterPages: ReadonlyMap<string, number> | null
   onChapterPage: (key: string, page: number) => void
 }
@@ -229,7 +228,6 @@ function Inline({ block, origin }: { block: InlineBlock; origin: string | null }
   })
 }
 
-/** A logo at `height` points, narrowed to `maxWidth` when it is wider. */
 function Logo({ image, height, maxWidth }: { image: LoadedImage; height: number; maxWidth: number }) {
   const ratio = image.width / image.height
   const width = Math.min(maxWidth, height * ratio)
@@ -417,7 +415,6 @@ function Figure({ figure }: { figure: PreparedFigure }) {
 
 const NUMERIC_CELL = /^[-+(]?[A-Za-z]{0,3}[£$€¥]?\s?\d[\d.,]*\s?(%|[A-Za-z]{1,4})?\)?$/
 
-/** Whether every filled body cell of `column` reads as a figure, so the column, header included, aligns right. */
 function isNumericColumn(rows: NonNullable<TableBlock['rows']>, column: number, headerRows: number): boolean {
   const texts = rows
     .slice(headerRows)
@@ -471,7 +468,6 @@ function listMarker(type: 'bullet' | 'number', index: number) {
 
 type Node = { key: string; chapter: boolean; element: ReactNode }
 
-/** The body as page content: list items grouped, the gate marker and unsupported media left out. */
 function bodyNodes(props: ReportDocumentProps): Node[] {
   const { body, figures, images, linkOrigin: origin, onChapterPage } = props
   const chapters = new Map(props.chapters.map((chapter) => [chapter.key, chapter]))
@@ -602,7 +598,6 @@ function bodyNodes(props: ReportDocumentProps): Node[] {
   return nodes
 }
 
-/** The report as a React-PDF document: the title page, then the contents and the body under a running header and footer. */
 export function ReportDocument(props: ReportDocumentProps) {
   const nodes = bodyNodes(props)
   const contents = props.chapters.length > 0

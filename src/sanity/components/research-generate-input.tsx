@@ -19,8 +19,8 @@ import { hasExecutiveSummary, researchReportFormat } from '@/lib/research-report
 import { apiVersion } from '@/sanity/env'
 
 /**
- * The research report's form with a "Generate from report text" panel at the top of the Landing sections tab, right
- * above the first field it fills. It reads the report (`body`) from the Report tab.
+ * The research report's form with a "Generate from report text" panel at the top of the Landing sections tab, above
+ * every field it fills.
  *
  * It is the document's own input, not a field's: the panel writes several report fields at once, and only the
  * document input's `onChange` can patch them, through the form like any edit, so they land in the draft and document
@@ -33,11 +33,9 @@ import { apiVersion } from '@/sanity/env'
  * A preview then lists what each part will get; a part that already has content is filled only when the editor ticks
  * it. Every part, the Executive Summary page included, is a field of this report (the page's are `summaryLead`,
  * `summaryIntro` and `summarySections` in the "Executive summary page" tab), so all of them are written by one
- * `onChange` and published with the report. A web report hides the Executive Summary page and the gauge charts, so
- * Generate offers neither there.
+ * `onChange` and published with the report.
  */
 
-/** The panel renders right before this field: the first one it fills. */
 const PANEL_BEFORE_FIELD = 'summary'
 
 type Block = { _type?: string; children?: { text?: string }[] }
@@ -72,7 +70,6 @@ const PART_LABELS: Record<PartKey, string> = {
 
 const PART_ORDER: readonly PartKey[] = ['summary', 'executiveSummary', 'keyFindings', 'charts', 'insights', 'methodology']
 
-/** The parts a report's format shows: a web report has no Executive Summary page and no gauge charts. */
 const partsFor = (resource: Resource): readonly PartKey[] =>
   researchReportFormat(resource.format) === 'web'
     ? PART_ORDER.filter((part) => part !== 'executiveSummary' && part !== 'charts')

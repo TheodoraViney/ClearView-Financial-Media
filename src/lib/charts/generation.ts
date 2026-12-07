@@ -5,17 +5,7 @@ import { suggestChartType } from './suggest'
 import { formatTable, parseNumber } from './tsv'
 import { CHART_TYPE_LABELS, type ChartIssue, type ChartTable, type ChartTypeName } from './types'
 
-/*
- * "Text to table" for the chart block: one Agent Actions Prompt request turns a pasted paragraph into one chart table.
- * The model only copies figures. Every number in the answer (values, labels, series names, units) must occur in the
- * pasted text, by the same reading the page-level "Generate from report text" uses (`indexNumbers` in
- * src/lib/research-generation-prompt.ts). One missing number rejects the whole answer: a chart with a hole is worse
- * than no chart.
- */
-
-/** Shorter text cannot hold the two figures and their labels that the smallest chart needs. */
 export const CHART_SOURCE_MIN_CHARS = 30
-/** One chart's worth of text. A whole report pasted here leaves the model to pick a table at random. */
 export const CHART_SOURCE_MAX_CHARS = 20_000
 
 const TEMPERATURE = 0.1
@@ -81,7 +71,7 @@ Return only one JSON object, no Markdown fences and no text before or after it:
 
 Before answering, check every number you wrote against the text: it must be there, with the same meaning.`
 
-/** The instruction holds only $variables, so a "$" in the pasted text ("US$44.6bn") is never read as a variable. */
+// Only $variables here, so a "$" in the pasted text ("US$44.6bn") is never read as a variable.
 const INSTRUCTION = [
   '$contract',
   '',
@@ -97,7 +87,6 @@ const INSTRUCTION = [
 
 const constant = (value: string) => ({ type: 'constant' as const, value })
 
-/** The Prompt action request (`client.agent.action.prompt`, apiVersion `vX`). One request, one AI credit. */
 export function buildChartDataRequest({
   text,
   chartType,
@@ -156,8 +145,7 @@ function toObject(response: unknown): Record<string, unknown> | null {
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
-/** One line of plain text; a number the model sent as a label ("2024") becomes its digits. */
-function line(value: unknown): string {
+function plainLine(value: unknown): string {
   if (typeof value === 'number' && Number.isFinite(value)) return String(value)
   if (typeof value !== 'string') return ''
 
@@ -166,11 +154,9 @@ function line(value: unknown): string {
   return (/^(?:"(.+)"|“(.+)”)$/.exec(plain)?.slice(1).find(Boolean) ?? plain).trim()
 }
 
-/** A unit keeps its inner spacing ("US$ ", " points"); blank is none. */
 const unit = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.replace(/\s+/g, ' ') : null
 
-/** A value as sent, or its reading when the model sent "1,200" or "65%"; anything else is left for `checkChart`. */
 function toValue(value: unknown): unknown {
   if (typeof value !== 'string') return value
 
@@ -179,16 +165,13 @@ function toValue(value: unknown): unknown {
 
 const COMMA_DECIMAL = /(?<![\p{L}\p{N}.,])-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+(?![\p{N}]|[.,]\d)/gu
 
-/**
- * Number keys the text vouches for: `indexNumbers` plus decimal-comma readings ("4,5" is 4.5, "1.234,5" is 1234.5).
- * "1,200" keeps only its thousands reading, since three digits after a comma are a group, not decimals.
- */
-function vouchedValues(index: NumberIndex, source: string): Set<string> {
+function numberKeysInText(index: NumberIndex, source: string): Set<string> {
   const keys = new Set(index.all)
 
   for (const [raw] of source.normalize('NFKC').replace(/−/g, '-').matchAll(COMMA_DECIMAL)) {
     const [whole, decimals] = raw.split(',')
 
+    // Three digits after a comma are a thousands group, not decimals.
     if (decimals.length === 3 && !whole.includes('.')) continue
 
     const value = parseNumber(raw, true)
@@ -201,7 +184,7 @@ function vouchedValues(index: NumberIndex, source: string): Set<string> {
   return keys
 }
 
-/** `indexNumbers` keeps a grouped year-like count ("2,023 firms") apart from the year 2023; as a value it is 2023. */
+// indexNumbers keys a grouped year-like count ("2,023 firms") apart from the year 2023.
 function valueKeys(value: number): string[] {
   const key = String(value)
   const digits = String(Math.abs(value))
@@ -214,11 +197,7 @@ const quoted = (text: string) => `"${text.length > 40 ? `${text.slice(0, 37)}...
 const notInText = (numbers: string[]) =>
   `${numbers.join(', ')} ${numbers.length === 1 ? 'is' : 'are'} not in the pasted text.`
 
-/**
- * The Prompt action's answer, as a string (possibly fenced) or an object, checked against the text the model read.
- * Never throws. A number the text lacks, an empty table or a table `checkChart` refuses rejects the whole answer; a
- * title or takeaway with such a number is only dropped, and listed in `notes`.
- */
+// Every number in the answer must occur in the pasted text: one missing number rejects the whole answer.
 export function parseChartDataResponse(
   response: unknown,
   source: string,
@@ -241,17 +220,17 @@ export function parseChartDataResponse(
 
   const text = source.slice(0, CHART_SOURCE_MAX_CHARS)
   const index = indexNumbers(text)
-  const vouched = vouchedValues(index, text)
+  const vouched = numberKeysInText(index, text)
   const errors: ChartIssue[] = []
   const notes: string[] = []
-  const series = list(json.series).map(line)
+  const series = list(json.series).map(plainLine)
   const table = {
     series,
     rows: rawRows.map((raw) => {
       const row = record(raw) ?? {}
       const values = Array.isArray(row.values) ? row.values : row.value !== undefined ? [row.value] : row.values
 
-      return { label: line(row.label), values: Array.isArray(values) ? values.map(toValue) : values }
+      return { label: plainLine(row.label), values: Array.isArray(values) ? values.map(toValue) : values }
     }),
   }
 
@@ -286,7 +265,7 @@ export function parseChartDataResponse(
   }
 
   const optionalText = (label: string, value: unknown) => {
-    const plain = line(value)
+    const plain = plainLine(value)
     const missing = missingNumbers(plain, index)
 
     if (!missing.length) return plain || null
