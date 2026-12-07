@@ -60,9 +60,9 @@ export const ADVERTISING = /* groq */ `
   advertising{
     top{ home, other },
     side{ home, other },
-    publications{ home, other },
+    publications{ home },
     article{ other },
-    banner3{ home, other },
+    banner3{ home },
     banner4{ home },
     awardsWinners{ home, other }
   }

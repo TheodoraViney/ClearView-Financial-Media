@@ -29,7 +29,6 @@ export function ArticleListing({ view }: { view: ArticleListingView }) {
       <ArticleGrid
         items={view.items}
         readLabel={labels.readArticleLabel}
-        banner3={view.banner3}
         // Page 1 with only the featured story has no cards and no empty state.
         empty={
           empty

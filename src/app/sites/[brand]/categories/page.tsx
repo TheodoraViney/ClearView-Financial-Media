@@ -173,7 +173,7 @@ async function CachedCategories({
   }
 
   // The articles this page lists, and the heading block's trail (Home / page, or Home / page / category or topic).
-  const context = { brand, data, filters, list, banner3: ads.banner3 }
+  const context = { brand, data, filters, list }
   const hero = findPageHero(data.page.blocks)
   const jsonLd = jsonLdGraph([
     itemList(brand, articleListingHrefs(context)),

@@ -22,7 +22,6 @@ import {
   type CategoriesState,
   type RelatedTopicsView,
 } from '@/lib/categories'
-import type { AdUnitView } from '@/lib/gam'
 import { resolveHref } from '@/lib/links'
 
 import { toHeading } from './heading'
@@ -76,7 +75,6 @@ export type ArticleListingContext = {
   data: PageData
   filters: Filters
   list: { total: number; items: ListItem[] }
-  banner3: AdUnitView | null
 }
 
 /** The page's first block of a type, at the top level or in a Two columns main column. */
@@ -225,7 +223,6 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
         number === null ? null : { page: number, href: pageHref(state, number), current: number === state.page },
       ),
     },
-    banner3: context.banner3,
   }
 }
 

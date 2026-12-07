@@ -3,7 +3,6 @@ import type { HeadingValue } from '@/sanity/heading'
 import type { HeroIntro } from '@/sanity/page-hero'
 
 import type { ArticleCardView, ArticleLink } from './article'
-import type { AdUnitView } from './gam'
 
 /** Whether a document id (draft or published) is one of the Categories pages, `page-categories-{brand}`. */
 export const isCategoriesPageDocumentId = (id: unknown): boolean =>
@@ -241,8 +240,6 @@ export type ArticleListingView = {
     /** null is an ellipsis. */
     pages: ({ page: number; href: string; current: boolean } | null)[]
   }
-  /** The brand's Banner 3 unit for other pages, inside the grid. */
-  banner3: AdUnitView | null
 }
 
 /** The related topics block: the editor's categories and topics as links to the filtered list. */
