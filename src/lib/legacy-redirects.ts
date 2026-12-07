@@ -55,6 +55,116 @@ export function legacyKey(pathname: string, searchParams: URLSearchParams): stri
   return id && LEGACY_ID.test(id) ? `${path}?id=${id}` : path
 }
 
+/** `id=N` as a parameter of a raw query string, wherever it sits. */
+const LEGACY_ID_PARAM = /(?:^|[?&])id=([1-9]\d{0,8})(?=&|$)/
+
+/** `…?id=N` or `…&id=N` closing a raw path and query. */
+const TRAILING_LEGACY_ID = /^(.*)[?&]id=([1-9]\d{0,8})$/
+
+/**
+ * The article id of a legacy URL, read from the raw query string (`?…` as requested). A `?` in a title sent
+ * unencoded ends the path early, so the query reads `-–-Bank-Of-Singapore?id=205494` and URLSearchParams finds no
+ * `id`; the pattern still does.
+ */
+export function legacyArticleId(search: string): number | null {
+  const match = LEGACY_ID_PARAM.exec(search)
+
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * Map keys to try for a legacy article URL, in order. First, when a `?` in the title came unencoded, the path and
+ * query read back as one path with any closing `?id=N` kept as the id: the map's key for such a title holds the `?`
+ * as text, as the sitemap encoded it. Then the key as the map is built (`legacyKey`) and the same without a trailing
+ * slash, except when the query holds an id that URLSearchParams missed: that path is cut short at the `?` and may
+ * name another article, so the id decides instead.
+ */
+export function legacyKeyCandidates(pathname: string, search: string): string[] {
+  const params = new URLSearchParams(search)
+  const keys: string[] = []
+
+  if (search.length > 1) {
+    const whole = pathname + search
+    const withId = TRAILING_LEGACY_ID.exec(whole)
+
+    keys.push(withId ? legacyKey(withId[1], new URLSearchParams({ id: withId[2] })) : legacyKey(whole, new URLSearchParams()))
+  }
+
+  const key = legacyKey(pathname, params)
+  const cutShort = legacyArticleId(search) !== null && !key.includes('?id=')
+
+  if (!cutShort) {
+    keys.push(key)
+
+    const bare = pathname.replace(/\/+$/, '')
+
+    if (bare !== pathname && bare !== '') {
+      keys.push(legacyKey(bare, params))
+    }
+  }
+
+  return [...new Set(keys)]
+}
+
+/** The archive id a map value leads to, or null for any other target. */
+function targetArchiveId(value: string): number | null {
+  const match = /\/archive\/(\d+)(?:\/|$)/.exec(parseLegacyTarget(value).path)
+
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * The map with its keys in lower case, so a legacy URL whose title differs from the sitemap's only in case
+ * (`ousted-tiedemann-…` for `Ousted-Tiedemann-…`) finds its article: the handler looks a key up as it is, then in
+ * lower case. Keys that meet in one lower-case key but lead to different articles (a title reused with another
+ * case, each spelling its own article) also stay as they are, and their lower-case key leads to the spelling that is
+ * already lower case, else to the most recent article (ids are sequential), the rule for a reused legacy address.
+ */
+export function foldLegacyKeyCase(map: ReadonlyMap<string, string>): { map: Map<string, string>; exceptions: number } {
+  const groups = new Map<string, [string, string][]>()
+
+  for (const entry of map) {
+    const lowered = entry[0].toLowerCase()
+    const group = groups.get(lowered)
+
+    if (group) {
+      group.push(entry)
+    } else {
+      groups.set(lowered, [entry])
+    }
+  }
+
+  const folded = new Map<string, string>()
+  let exceptions = 0
+
+  for (const [lowered, group] of groups) {
+    if (new Set(group.map(([, value]) => value)).size === 1) {
+      folded.set(lowered, group[0][1])
+      continue
+    }
+
+    exceptions++
+
+    for (const [key, value] of group) {
+      folded.set(key, value)
+    }
+
+    if (!folded.has(lowered)) {
+      // Most recent article first; ties (two non-archive targets) take the lesser value, independent of order.
+      const [, latest] = group.reduce((best, entry) => {
+        const rank = targetArchiveId(entry[1]) ?? -1
+        const bestRank = targetArchiveId(best[1]) ?? -1
+
+        return rank > bestRank || (rank === bestRank && entry[1] < best[1]) ? entry : best
+      })
+
+      folded.set(lowered, latest)
+    }
+  }
+
+  return { map: folded, exceptions }
+}
+
 /** Shard file name for a key: the first byte of its SHA-256, so 256 shards. */
 export function legacyShard(key: string): string {
   return `${createHash('sha256').update(key).digest('hex').slice(0, 2)}.json`
