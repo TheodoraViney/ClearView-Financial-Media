@@ -2,8 +2,9 @@ import { useSyncExternalStore } from 'react'
 
 /*
  * The visitor's cookie choice, from the CookieYes banner that CookieConsent loads in the brand layout. For client
- * components only. CookieYes shows only on the brands' registered domains and their subdomains, so on localhost and
- * the vercel.app hosts nothing that needs consent loads, unless NEXT_PUBLIC_SKIP_CONSENT is set.
+ * components only. CookieYes shows on the brands' registered domains and, through each brand's CookieYes staging site,
+ * on its vercel.app staging host. On localhost no banner shows, so nothing that needs consent loads unless
+ * NEXT_PUBLIC_SKIP_CONSENT is set.
  */
 
 /** CookieYes categories. "necessary" needs no consent. */
