@@ -132,13 +132,6 @@ export const POST_QUERY = defineQuery(`
     "author": author->{ name, jobTitle, city, bio, "photo": photo{ ${IMAGE} } },
     content[]{ ${ARTICLE_BODY} },
     contentAfter[]{ ${ARTICLE_BODY} },
-    // A research article's full report (a ClearView resource), with its cover as in the research lists elsewhere.
-    "researchReport": select(isResearch == true => researchReport->{
-      _type,
-      title,
-      "slug": slug.current,
-      "cover": downloadThumbnail{ ${IMAGE} }
-    }),
     "recommendedIds": coalesce(recommended[]._ref, []),
     "picks": *[
       _type == "post"
@@ -173,7 +166,6 @@ export const ARTICLE_PAGE_QUERY = defineQuery(`
     shareRailLabel,
     embedConsentText,
     embedConsentButton,
-    fullReportLabel,
     "shareLinks": coalesce(shareLinks[]{ _key, label, url, icon{ asset->{ url } } }, [])
   }
 `)

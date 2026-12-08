@@ -13,7 +13,6 @@ type RefValue = { _ref?: string } | undefined
 type PostDocument = {
   _id?: string
   brands?: string[]
-  isResearch?: boolean
   primaryTopic?: RefValue
 }
 
@@ -30,7 +29,6 @@ export const post = defineType({
   fieldsets: [
     { name: 'filing', title: 'Category and region', options: { columns: 2 } },
     { name: 'partner', title: 'Sponsored or contributed', options: { columns: 2 } },
-    { name: 'research', title: 'Research', options: { columns: 2 } },
   ],
   fields: [
     defineField({
@@ -198,18 +196,7 @@ export const post = defineType({
       title: 'Research article',
       type: 'boolean',
       group: 'content',
-      fieldset: 'research',
       initialValue: false,
-    }),
-    defineField({
-      name: 'researchReport',
-      title: 'Research report',
-      type: 'reference',
-      group: 'content',
-      to: [{ type: 'resource' }],
-      fieldset: 'research',
-      options: { disableNew: true },
-      hidden: ({ document }) => !(document as PostDocument | undefined)?.isResearch,
     }),
     // The article banner sits between the two text fields, fixed by the template. `content` keeps its name from
     // before the split, so stored bodies need no move.
