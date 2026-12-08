@@ -27,7 +27,7 @@ Conventions: `$D` = date of the final export (`YYYY-MM-DD`); `records-vN` = this
 | GTM: no Custom HTML tags in the live versions or workspaces of the 4 containers | Done 2026-12-08 (read-only API check) | FR |
 | GTM user and publish rights | Open: review in GTM → Admin → User Management | FR / client |
 | Brevo: does a repeat signup for an existing contact change its attributes before the confirmation click | Open: test with own address | FR |
-| WordPress media from the initial load scanned for ClickFix (delta runs since 2026-11-30 are scanned) | In progress | FR |
+| WordPress media from the initial load scanned for ClickFix (delta runs since 2026-11-30 are scanned) | Done 2026-12-08: 7,140 assets, nothing malicious (flags were false positives in compressed PDF data and benign .docx forms); for 5,464 images the scan read the CDN-served copy, not the stored original | FR |
 | Search Console access on all five domains | Open | Client |
 | fwreport.com DNS (and registrar access for any other alias domains) | Open | Client |
 
