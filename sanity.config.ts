@@ -9,6 +9,7 @@ import { apiVersion, dataset, projectId } from './src/sanity/env'
 import { fetchArticlesPerIssue, fetchLatestPostIds, postReferences } from './src/sanity/newsletter-articles'
 import { presentationTools } from './src/sanity/presentation'
 import { schemaTypes } from './src/sanity/schema'
+import { isStandaloneStudio } from './src/sanity/site-api'
 import { structure } from './src/sanity/structure'
 
 const pageByBrandTemplate: Template = {
@@ -161,7 +162,8 @@ const lockableDelete = (original: DocumentActionComponent): DocumentActionCompon
 export default defineConfig({
   name: 'default',
   title: 'WealthBriefing Group',
-  basePath: '/studio',
+  // Embedded in the site, Studio lives under /studio; hosted by Sanity, at the root.
+  basePath: isStandaloneStudio ? undefined : '/studio',
   projectId,
   dataset,
   // Token login: Studio keeps the user's token in localStorage instead of a cookie session. The newsletter actions

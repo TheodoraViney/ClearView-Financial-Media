@@ -8,13 +8,15 @@ import {
   runNewsletterAction,
 } from '@/lib/newsletter-sending'
 import { authorizeStudioRequest, bearerToken } from '@/lib/studio-auth'
+import { studioPreflight, withStudioCors } from '@/lib/studio-cors'
 
 /**
  * POST /api/newsletter/{test|send|schedule|cancel|sync} with `{ "issueId": "..." }`, called from Studio's newsletter
  * issue actions with the signed-in user's Sanity token as a bearer token.
  *
  * Answers `{ ok: true, status, campaignId, message }` or `{ ok: false, error }`. The error is written for editors.
- * /api is outside the proxy matcher, so the route is reachable on every brand host and from Studio at /studio.
+ * /api is outside the proxy matcher, so the route is reachable on every brand host. Studio calls it from its own
+ * origin, hence the CORS wrapper.
  * The function region is pinned project-wide in vercel.json.
  */
 
@@ -25,7 +27,9 @@ export const maxDuration = 60
 
 const fail = (status: number, error: string) => Response.json({ ok: false, error }, { status })
 
-export async function POST(request: NextRequest, context: { params: Promise<{ action: string }> }) {
+export const OPTIONS = studioPreflight
+
+export const POST = withStudioCors(async (request: NextRequest, context: { params: Promise<{ action: string }> }) => {
   const { action } = await context.params
 
   if (!isNewsletterAction(action)) {
@@ -60,7 +64,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
   } catch (error) {
     return failed(action, issueId, error)
   }
-}
+})
 
 /** Logs a failure: status, code and message only, never the token or an address. */
 function failed(action: string, issueId: string, error: unknown) {
