@@ -10,12 +10,6 @@ import { EVENT_TYPE_OPTIONS } from './event-types'
 /** The one index every environment reads. Records count across all indices on the plan, so there is no copy per environment. */
 export const SEARCH_INDEX = 'wb_content'
 
-/**
- * Virtual replica of SEARCH_INDEX that ranks the newest first among relevant results: the results page reads it, the
- * header suggestions keep the primary's relevance order. A virtual replica holds no records of its own.
- */
-export const SEARCH_INDEX_NEWEST = 'wb_content_newest'
-
 /** Header suggestion section a record shows in. Also the `distinct` attribute, so one query returns every section. */
 export type SearchSection = 'posts' | 'events' | 'awards' | 'resources'
 
@@ -236,11 +230,12 @@ export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
 
 /**
  * Index settings, applied by the indexing script. Matching runs on the headline, standfirst, author, type and the
- * extract, in that order of weight; among equally relevant results the newer one ranks first. The one replica is
- * virtual: it adds no records to the bill.
+ * extract. Results with every word of the query and no typo come first, newest first; where the words sit, and how
+ * close together, only orders results published at the same time.
  */
 export const SEARCH_INDEX_SETTINGS = {
   searchableAttributes: ['title', 'standfirst', 'author', 'type', 'extract'],
+  ranking: ['typo', 'words', 'filters', 'custom', 'proximity', 'attribute', 'exact', 'geo'],
   customRanking: ['desc(timestamp)'],
   // `section` and `year` are facets with counts: the results page's type chips and year options.
   attributesForFaceting: ['filterOnly(publications)', 'section', 'year'],
@@ -250,14 +245,4 @@ export const SEARCH_INDEX_SETTINGS = {
   attributesToSnippet: [],
   ignorePlurals: ['en'],
   queryLanguages: ['en'],
-  replicas: [`virtual(${SEARCH_INDEX_NEWEST})`],
-}
-
-/**
- * The newest-first replica: relevant sort keeps the results that match well and orders them by publication, newest
- * first. A virtual replica inherits everything else from the primary.
- */
-export const SEARCH_INDEX_NEWEST_SETTINGS = {
-  customRanking: ['desc(timestamp)'],
-  relevancyStrictness: 90,
 }
