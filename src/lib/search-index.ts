@@ -10,6 +10,12 @@ import { EVENT_TYPE_OPTIONS } from './event-types'
 /** The one index every environment reads. Records count across all indices on the plan, so there is no copy per environment. */
 export const SEARCH_INDEX = 'wb_content'
 
+/**
+ * Virtual replica of SEARCH_INDEX that ranks the newest first among relevant results: the results page reads it, the
+ * header suggestions keep the primary's relevance order. A virtual replica holds no records of its own.
+ */
+export const SEARCH_INDEX_NEWEST = 'wb_content_newest'
+
 /** Header suggestion section a record shows in. Also the `distinct` attribute, so one query returns every section. */
 export type SearchSection = 'posts' | 'events' | 'awards' | 'resources'
 
@@ -38,11 +44,15 @@ export type SearchRecord = {
   slug: string
   /** Archive legacy id, for its URL. */
   archiveId?: number
-  /** "2020-01-31" or an ISO datetime: the publication date, or an event's start. */
+  /** "2020-01-31" or an ISO datetime: the publication date, or an event's start, as shown. */
   date: string | null
   endDate?: string | null
   hideDateTime?: boolean
-  /** Unix seconds of `date`, for the "newer first" tie-break. 0 when undated. */
+  /**
+   * Unix seconds of the first publication on the site, the "newest first" order: the article date, or an event's or
+   * awards edition's `publishedAt`, never its start, so an edition held next year does not outrank today's news.
+   * 0 when undated.
+   */
   timestamp: number
   /** The year of `date`, the results page's year facet. Left out when undated. */
   year?: string
@@ -82,11 +92,11 @@ function timestampOf(date: string | null | undefined): number {
   return Number.isNaN(time) ? 0 : Math.floor(time / 1000)
 }
 
-/** The `timestamp` and `year` of a date; the year is left out when undated. */
-function dated(date: string | null | undefined): Pick<SearchRecord, 'timestamp' | 'year'> {
+/** The `year` of a date and the `timestamp` of the publication; the year is left out when undated. */
+function dated(date: string | null | undefined, published = date): Pick<SearchRecord, 'timestamp' | 'year'> {
   const year = date?.match(/^\d{4}(?=-)/)?.[0]
 
-  return { timestamp: timestampOf(date), ...(year ? { year } : {}) }
+  return { timestamp: timestampOf(published), ...(year ? { year } : {}) }
 }
 
 const text = (value: string | null | undefined) => value?.trim() || null
@@ -125,6 +135,8 @@ export function archiveSearchRecord(record: ArchiveRecord): SearchRecord {
 export type CmsSearchSource = {
   _id: string
   _type: string
+  /** The fallback publication time of an event or awards edition created before it had `publishedAt`. */
+  _createdAt?: string | null
   title: string | null
   slug: string | null
   brands?: string[] | null
@@ -134,6 +146,7 @@ export type CmsSearchSource = {
   category?: string | null
   /** Plain text of a post, resource, conference event or awards edition body; the record keeps an extract. */
   bodyText?: string | null
+  /** First publication on the site: a post's date, the search order of every type. */
   publishedAt?: string | null
   startDate?: string | null
   endDate?: string | null
@@ -213,7 +226,7 @@ export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
     ...(target.section === 'events' || target.section === 'awards'
       ? { endDate: doc.endDate ?? null, hideDateTime: Boolean(doc.hideDateTime) }
       : {}),
-    ...dated(date),
+    ...dated(date, doc.publishedAt ?? (shared ? doc._createdAt : null)),
     ...cmsImage(doc, target.kind),
     category: target.kind === 'post' ? text(doc.category) : null,
     location: shared ? countryName(doc.country) : target.kind === 'post' ? text(doc.region) : null,
@@ -223,8 +236,8 @@ export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
 
 /**
  * Index settings, applied by the indexing script. Matching runs on the headline, standfirst, author, type and the
- * extract, in that order of weight; among equally relevant results the newer one ranks first. No replicas: each one
- * would copy every record and double the record bill.
+ * extract, in that order of weight; among equally relevant results the newer one ranks first. The one replica is
+ * virtual: it adds no records to the bill.
  */
 export const SEARCH_INDEX_SETTINGS = {
   searchableAttributes: ['title', 'standfirst', 'author', 'type', 'extract'],
@@ -237,4 +250,14 @@ export const SEARCH_INDEX_SETTINGS = {
   attributesToSnippet: [],
   ignorePlurals: ['en'],
   queryLanguages: ['en'],
+  replicas: [`virtual(${SEARCH_INDEX_NEWEST})`],
+}
+
+/**
+ * The newest-first replica: relevant sort keeps the results that match well and orders them by publication, newest
+ * first. A virtual replica inherits everything else from the primary.
+ */
+export const SEARCH_INDEX_NEWEST_SETTINGS = {
+  customRanking: ['desc(timestamp)'],
+  relevancyStrictness: 90,
 }

@@ -98,6 +98,14 @@ export const conferenceEvent = defineType({
     }),
     siteStatusField('conferenceEvent', 'header'),
     defineField({
+      name: 'publishedAt',
+      title: 'Published at',
+      description: 'When it first went live on the site. Orders site search, newest first; not shown.',
+      type: 'datetime',
+      group: 'header',
+      initialValue: () => new Date().toISOString(),
+    }),
+    defineField({
       name: 'startDate',
       title: 'Start date',
       type: 'date',
