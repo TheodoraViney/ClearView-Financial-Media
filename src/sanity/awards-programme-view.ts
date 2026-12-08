@@ -275,6 +275,11 @@ export function toAwardsProgrammeView({
   const previousHref = edition.programme ? sharedRecordHref('awardsProgramme', edition.previous?.slug, 'clearview') : null
   const videoId = stegaClean(edition.highlightsVideoId)?.trim()
   const acclaimLink = acclaimHref(edition.acclaimLink)
+  const photos = (edition.photographs ?? []).flatMap((photo) => {
+    const image = toImage(photo)
+
+    return image ? [{ key: photo._key, image }] : []
+  })
   const body = richText(edition.body)
   const finalistGroups = toFinalistGroups(edition)
   const finalistsIntro = richText(edition.finalistsIntro)
@@ -321,6 +326,8 @@ export function toAwardsProgrammeView({
             thumbnail: toImage(edition.highlightVideoThumbnail),
           }
         : null,
+    photos:
+      photos.length > 0 ? { heading: sectionHeading(rawCopy.photosHeading), moreLabel: copy.photosMoreLabel, images: photos } : null,
     registration:
       steps.length > 0
         ? {
@@ -385,6 +392,7 @@ export function toAwardsProgrammeView({
   const sections: [AwardsProgrammeSectionId, unknown, AwardsProgrammePageCopyKey][] = [
     ['overview', view.overview, 'navOverviewLabel'],
     ['highlight-video', view.video, 'navVideoLabel'],
+    ['event-photos', view.photos, 'navPhotosLabel'],
     ['categories-and-registration', view.registration, 'navCategoriesLabel'],
     ['sponsors', view.sponsors, 'navSponsorsLabel'],
     ['judging-panel', view.judges, 'navJudgesLabel'],

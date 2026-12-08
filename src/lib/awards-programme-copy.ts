@@ -35,6 +35,8 @@ export const AWARDS_PROGRAMME_PAGE_COPY_KEYS = [
   'deadlineLabel',
   'navOverviewLabel',
   'navVideoLabel',
+  'navPhotosLabel',
+  'photosMoreLabel',
   'navCategoriesLabel',
   'navSponsorsLabel',
   'sponsorSiteLabel',

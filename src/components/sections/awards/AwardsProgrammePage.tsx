@@ -27,6 +27,7 @@ import type {
 } from '@/lib/awards-programme'
 import { adPositionLabel } from '@/lib/gam'
 
+import { EventPhotos } from './EventPhotos.client'
 import { GroupFilter } from './GroupFilter.client'
 import { HighlightVideo } from './HighlightVideo.client'
 import { OtherProgrammes } from './OtherProgrammes'
@@ -38,6 +39,12 @@ const FINALISTS_FILTER_LABEL = 'Finalist category groups'
 const STATUS_PREFIX = 'Status: '
 const CLOSE_VIDEO_LABEL = 'Close video'
 const playLabel = (title: string) => `Play video: ${title}`
+const PHOTO_LABELS = {
+  open: 'Open photo',
+  close: 'Close photo',
+  previous: 'Previous photo',
+  next: 'Next photo',
+}
 
 // Side padding of the main column: 16 / 32, and 64 from the header breakpoint (the design's desktop starts at 1200).
 // The header and the sections are size containers: the design switches its splits on the column's width, not the
@@ -69,12 +76,12 @@ const GROUP_HEADING = 'text-base leading-title font-medium'
  * The awards programme page (one awards edition at /events/{slug}), ClearView only, as Claude Design v1.11. From the
  * header breakpoint the main column beside a 364px right rail, below it the rail under the column. Main column: Top banner, breadcrumb, the dark masthead (edition logo, title, standfirst, status | date |
  * venue | country, Register interest, Become a Sponsoring Partner, View previous year), the sticky wrapping section
- * navigation, then Overview, Highlight video, Categories and Registration, Sponsors, Judging panel, Finalists, Winners,
+ * navigation, then Overview, Highlight video, Event photos, Categories and Registration, Sponsors, Judging panel, Finalists, Winners,
  * Acclaim, FAQ. A section without content is left out with its navigation link. Rail (v1.11): Side banner, "View all awards",
  * then Other awards programmes (every open edition, pins first), with its empty text when nothing is open.
  */
 export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
-  const { overview, video, registration, sponsors, judges, finalists, winners, acclaim, faq, openProgrammes } = view
+  const { overview, video, photos, registration, sponsors, judges, finalists, winners, acclaim, faq, openProgrammes } = view
 
   return (
     <main className="mx-auto w-full max-w-page header:grid header:grid-cols-article">
@@ -146,6 +153,17 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                     closeLabel={CLOSE_VIDEO_LABEL}
                     className="@split:col-span-6 @split:col-start-7"
                   />
+                </>
+              )}
+            </Section>
+          )}
+
+          {photos && (
+            <Section id="event-photos" heading={photos.heading} className={cx(SECTION, 'flex flex-col gap-6')}>
+              {(heading) => (
+                <>
+                  {heading}
+                  <EventPhotos images={photos.images} moreLabel={photos.moreLabel} labels={PHOTO_LABELS} />
                 </>
               )}
             </Section>
