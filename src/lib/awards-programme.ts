@@ -15,6 +15,7 @@ import type { PersonView } from './person'
 export const AWARDS_PROGRAMME_SECTIONS = [
   'overview',
   'highlight-video',
+  'event-photos',
   'categories-and-registration',
   'sponsors',
   'judging-panel',
@@ -121,6 +122,13 @@ export type AwardsProgrammeView = {
     /** The texts shown instead of the player until then. */
     consent: EmbedConsentCopy
     thumbnail: MediaImage | null
+  } | null
+  photos: {
+    heading: HeadingView
+    /** The button under the first photos that shows the rest. */
+    moreLabel: string
+    /** In the editor's order; each opens the lightbox. */
+    images: { key: string; image: MediaImage }[]
   } | null
   registration: {
     heading: HeadingView

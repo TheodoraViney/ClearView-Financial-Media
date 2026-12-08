@@ -35,6 +35,7 @@ export const awardsProgramme = defineType({
     { name: 'header', title: 'Header', default: true },
     { name: 'overview', title: 'Overview' },
     { name: 'video', title: 'Highlight video' },
+    { name: 'photos', title: 'Event photos' },
     { name: 'registration', title: 'Categories and Registration' },
     { name: 'sponsors', title: 'Sponsors' },
     { name: 'judges', title: 'Judging panel' },
@@ -232,6 +233,20 @@ export const awardsProgramme = defineType({
       type: 'text',
       rows: 3,
       group: 'video',
+    }),
+    defineField({
+      name: 'photographs',
+      title: 'Event photos',
+      type: 'array',
+      group: 'photos',
+      of: [
+        defineArrayMember({
+          type: 'image',
+          options: { hotspot: true },
+          fields: [altField],
+        }),
+      ],
+      options: { layout: 'grid' },
     }),
 
     defineField({
@@ -461,22 +476,6 @@ export const awardsProgramme = defineType({
       // Legacy WordPress field, not in the new design: hidden in the Studio, data kept. Remove before launch if unused.
       hidden: true,
       initialValue: false,
-    }),
-    defineField({
-      name: 'photographs',
-      title: 'Photographs',
-      type: 'array',
-      group: 'extra',
-      // Legacy WordPress field, not in the new design: hidden in the Studio, data kept. Remove before launch if unused.
-      hidden: true,
-      of: [
-        defineArrayMember({
-          type: 'image',
-          options: { hotspot: true },
-          fields: [altField],
-        }),
-      ],
-      options: { layout: 'grid' },
     }),
     defineField({
       name: 'register',

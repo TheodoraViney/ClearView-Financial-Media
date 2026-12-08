@@ -53,6 +53,7 @@ export const awardsProgrammePage = defineType({
     { name: 'previousYear', title: 'Previous year links', options: { columns: 2 } },
     { name: 'overview', title: 'Overview', options: { columns: 2 } },
     { name: 'video', title: 'Highlight video', options: { columns: 2 } },
+    { name: 'photos', title: 'Event photos', options: { columns: 2 } },
     { name: 'registration', title: 'Categories and Registration', options: { columns: 2 } },
     { name: 'sponsors', title: 'Sponsors', options: { columns: 2 } },
     { name: 'judges', title: 'Judging panel', options: { columns: 2 } },
@@ -98,6 +99,9 @@ export const awardsProgrammePage = defineType({
       'This content is hosted by a third party and sets cookies. Allow functional cookies to view it.',
       { fieldset: 'video', description: 'Shown in the player until the reader allows cookies.' },
     ),
+
+    ...section('photos', 'photosHeading', 'Event photos', 'navPhotosLabel', 'Event Photos'),
+    label('photosMoreLabel', 'Show all button', 'Show all photos', { fieldset: 'photos' }),
 
     ...section('registration', 'categoriesHeading', 'Categories and Registration', 'navCategoriesLabel', 'Categories and Registration'),
     text('registrationOpenIntro', 'Intro, nominations open', 'Nominations are open. Follow these steps to enter.', {
