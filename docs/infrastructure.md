@@ -248,16 +248,16 @@ Add these lines to `/etc/hosts` for those tools:
 127.0.0.1 clearview.localhost
 ```
 
-The Studio runs at `http://clearview.localhost:3000/studio`.
-Any of the four local hosts serves the same Studio, since the Studio route is not brand-scoped.
+The Studio is a separate dev server: `pnpm studio:dev` serves it at `http://localhost:3333`, next to `pnpm dev`.
+Its newsletter actions, Brevo pickers and ad unit check call the site's API on `clearview.localhost:3000`.
+A schema change reaches editors only after `pnpm studio:deploy:staging` or `pnpm studio:deploy:production`; both publish to `https://wealthbriefing.sanity.studio` and differ in which site hosts the previews point at.
 
 ### Two dev modes
 
 `pnpm dev` serves plain HTTP.
-In this mode the Presentation tool previews only the brand whose host serves the Studio.
-Previews of the other three brands stay in published mode, because draft mode never turns on.
+The Studio is on another origin than every brand host, so in this mode Presentation previews stay in published mode: draft mode never turns on.
 
-`pnpm certs` once, then `pnpm dev:https`, gives cross-brand previews.
+`pnpm certs` once, then `pnpm dev:https` with `NEXT_PUBLIC_DEV_HTTPS=true pnpm studio:dev`, gives draft previews.
 `pnpm certs` runs `scripts/dev-certs.sh`.
 That script makes an mkcert certificate in `certificates/`.
 The certificate covers `localhost`, `127.0.0.1`, `::1`, `*.localhost`, and each `{brand}.localhost` host by name.
@@ -267,7 +267,7 @@ It uses `mkcert` from your PATH, or the binary that Next.js already downloaded t
 The first run installs the local CA and asks for your password.
 `pnpm dev:https` then starts `next dev --experimental-https` with that certificate and sets `NEXT_PUBLIC_DEV_HTTPS=true`.
 
-### Why HTTPS is needed for cross-brand previews
+### Why HTTPS is needed for previews
 
 The Studio runs on one host and loads another brand host in an iframe, so the preview request is cross-site.
 Over HTTP, `next-sanity` sets the draft-mode cookies with `SameSite=lax`, and browsers drop those on a cross-site iframe navigation.

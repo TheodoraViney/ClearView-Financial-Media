@@ -20,7 +20,6 @@ const PUBLIC_ENV: Record<string, string | undefined> = {
   NEXT_PUBLIC_SITE_ENV: process.env.NEXT_PUBLIC_SITE_ENV ?? 'development',
   NEXT_PUBLIC_DEV_HTTPS: process.env.NEXT_PUBLIC_DEV_HTTPS,
   NEXT_PUBLIC_GAM_NETWORK_CODE: process.env.NEXT_PUBLIC_GAM_NETWORK_CODE,
-  NEXT_PUBLIC_STUDIO_STANDALONE: 'true',
   // Read by src/brands.ts on the server only; defined so the browser never meets a bare `process`.
   DEFAULT_BRAND: undefined,
 }

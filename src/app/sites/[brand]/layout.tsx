@@ -75,8 +75,7 @@ export default async function BrandLayout({
 
   const { isEnabled: isDraftMode } = await draftMode()
 
-  // Live and Visual Editing belong to the site only. In the root layout they also ran inside /studio,
-  // which shares the draft-mode cookie, so every live event refreshed the Studio window as well.
+  // Live and Visual Editing are mounted here, for the brand pages only.
   // InPageDialogs keeps dialogs out of the top layer so Sanity's overlays can sit above them; draft mode only.
   if (isDraftMode) {
     return (
