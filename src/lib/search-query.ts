@@ -66,7 +66,8 @@ const countsQuery = (query: string, filter: string | undefined, facets: string[]
 
 /**
  * The queries for a state with a term, sent in one call. Relevance ranks the hits, the newer first among equals (the
- * index's custom ranking); `distinct` is off, it serves the header suggestions only.
+ * index's custom ranking); `distinct` is off, it serves the header suggestions only. Their counts come from the same
+ * index, so they agree with the hits.
  *
  * - No type and no year: one query gives the hits and both facets.
  * - Otherwise the hits query takes every filter, and a brand-only query gives the type chip counts, which ignore the
@@ -115,13 +116,16 @@ export type SearchFold = {
   hits: AlgoliaResult<SearchRecord>['hits']
 }
 
+/** The results a relevant-sort replica returns, fewer than `nbHits`, which counts every match. */
+const matched = (result: AlgoliaResult<unknown>) => result.nbSortedHits ?? result.nbHits
+
 /** The responses of searchQueries, in its order, as hits and filter counts. */
 export function foldSearchResults(state: SearchState, results: AlgoliaResult<SearchRecord>[]): SearchFold {
   const [hits, brandOnly, typeOnly] = results
   const narrowed = Boolean(state.type || state.years.length)
   const chips = narrowed ? brandOnly : hits
   const years = !state.years.length ? hits : state.type ? typeOnly : brandOnly
-  const counts: SearchCounts = { all: chips.nbHits, article: 0, award: 0, event: 0, research: 0 }
+  const counts: SearchCounts = { all: matched(chips), article: 0, award: 0, event: 0, research: 0 }
 
   for (const [section, count] of Object.entries(chips.facets?.section ?? {})) {
     const type = SECTION_SEARCH_TYPES[section as SearchSection]
@@ -132,8 +136,8 @@ export function foldSearchResults(state: SearchState, results: AlgoliaResult<Sea
   }
 
   return {
-    total: hits.nbHits,
-    pages: Math.min(Math.ceil(hits.nbHits / SEARCH_PAGE_SIZE), SEARCH_MAX_PAGE),
+    total: matched(hits),
+    pages: Math.min(Math.ceil(matched(hits) / SEARCH_PAGE_SIZE), SEARCH_MAX_PAGE),
     counts,
     yearOptions: Object.entries(years?.facets?.year ?? {})
       .map(([value, count]) => ({ value, count }))

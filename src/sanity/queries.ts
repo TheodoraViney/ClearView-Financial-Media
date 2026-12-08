@@ -397,6 +397,7 @@ export const NEWSLETTER_LATEST_POST_IDS_QUERY = defineQuery(`
 const SEARCH_RECORD_PROJECTION = `
   _id,
   _type,
+  _createdAt,
   title,
   "slug": slug.current,
   brands,

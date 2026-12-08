@@ -6,7 +6,7 @@
  *   --archive   records from the archive export, default dir ~/wb-archive-data/records-v8
  *   --since     archive articles dated from that year on (undated ones too); for the Free plan's 50k record cap
  *   --cms       published posts, conference events, awards editions and resources from Sanity, read without a token
- *   --settings  apply SEARCH_INDEX_SETTINGS
+ *   --settings  apply SEARCH_INDEX_SETTINGS, which declare the newest-first virtual replica, then its own settings
  *   --write     send to Algolia with ALGOLIA_APP_ID and ALGOLIA_WRITE_KEY from .env.local. Without it nothing leaves
  *               this machine except the Sanity read: the records are built and checked, and a sample is printed.
  *
@@ -26,6 +26,8 @@ import {
   archiveSearchRecord,
   cmsSearchRecord,
   SEARCH_INDEX,
+  SEARCH_INDEX_NEWEST,
+  SEARCH_INDEX_NEWEST_SETTINGS,
   SEARCH_INDEX_SETTINGS,
   type CmsSearchSource,
   type SearchRecord,
@@ -136,6 +138,8 @@ if (problems.length) {
 if (flag('settings')) {
   await algoliaWaitTask(SEARCH_INDEX, await algoliaSetSettings(SEARCH_INDEX, SEARCH_INDEX_SETTINGS))
   console.log(`Settings applied to ${SEARCH_INDEX}`)
+  await algoliaWaitTask(SEARCH_INDEX_NEWEST, await algoliaSetSettings(SEARCH_INDEX_NEWEST, SEARCH_INDEX_NEWEST_SETTINGS))
+  console.log(`Settings applied to ${SEARCH_INDEX_NEWEST}`)
 }
 
 let last = null
