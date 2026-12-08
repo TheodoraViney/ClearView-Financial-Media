@@ -19,6 +19,7 @@ import { BRANDS, isEditorialBrandKey } from '@/brands'
 import { isLockedStatus } from '@/lib/newsletter-status'
 import { apiVersion } from '@/sanity/env'
 import { fetchArticlesPerIssue, fetchLatestPostIds, postReferences } from '@/sanity/newsletter-articles'
+import { siteApiUrl } from '@/sanity/site-api'
 
 /**
  * Studio actions of a newsletter issue: Refresh articles, Send test, Send now, Schedule, Cancel scheduled send, Check status, plus a
@@ -84,7 +85,7 @@ const synced = new Set<string>()
 
 async function callNewsletterApi(action: NewsletterAction, issueId: string, token: string): Promise<ApiResult> {
   try {
-    const response = await fetch(`/api/newsletter/${action}`, {
+    const response = await fetch(siteApiUrl(`/api/newsletter/${action}`), {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({ issueId }),

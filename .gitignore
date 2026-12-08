@@ -21,6 +21,10 @@
 # production
 /build
 
+# sanity studio build
+/dist
+/.sanity
+
 # misc
 .DS_Store
 *.pem
