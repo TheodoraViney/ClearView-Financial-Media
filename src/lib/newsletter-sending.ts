@@ -321,6 +321,25 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
   return { fields, segment }
 }
 
+/**
+ * The issue's stored Brevo campaign id (published first), or null when there is none. The field is a number in Studio,
+ * but the Content API stores whatever a token writes, so anything but a positive integer is refused before it reaches
+ * a Brevo path.
+ */
+function storedCampaignId(published: IssueVersion | null, draft: IssueVersion | null): number | null {
+  const id: unknown = published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null
+
+  if (id === null) {
+    return null
+  }
+
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    throw new NewsletterActionError(409, 'The issue\'s Brevo campaign id is not a valid id. Nothing was changed.')
+  }
+
+  return id
+}
+
 /** How every campaign name this server writes ends. An issue id holds no space, so the ending names one issue only. */
 const campaignNameSuffix = (issueId: string) => ` – ${issueId}`
 
@@ -499,7 +518,7 @@ async function sendTest(
     'test',
     issueId,
     version,
-    published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null,
+    storedCampaignId(published, draft),
     fields,
   )
 
@@ -580,7 +599,7 @@ async function sendOrSchedule(
 
   // Content and segment first, with no scheduledAt; the schedule is set only after the recipients check below.
   const { fields, segment } = await buildCampaign(issueId, published, action)
-  const campaignId = await ensureCampaign(action, issueId, published, published.brevoCampaignId, fields)
+  const campaignId = await ensureCampaign(action, issueId, published, storedCampaignId(published, null), fields)
 
   await verifyRecipients(campaignId, segment)
 
@@ -622,7 +641,7 @@ async function cancel(
   draft: IssueVersion | null,
 ): Promise<NewsletterActionResult> {
   const status = published?.status ?? draft?.status
-  const campaignId = published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null
+  const campaignId = storedCampaignId(published, draft)
 
   if (status !== 'scheduled' || !campaignId) {
     throw new NewsletterActionError(409, 'Only a scheduled issue can be cancelled.')
@@ -679,7 +698,7 @@ async function sync(
 ): Promise<NewsletterActionResult> {
   const version = (published ?? draft)!
   const status = (version.status as IssueStatus | null) ?? 'draft'
-  const campaignId = published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null
+  const campaignId = storedCampaignId(published, draft)
 
   if (!campaignId) {
     return { status, campaignId: null, message: 'No Brevo campaign yet.' }

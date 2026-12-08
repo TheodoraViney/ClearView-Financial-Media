@@ -20,7 +20,8 @@
  * differs from the sitemap's only in case resolves; spellings that differ only
  * in case but lead to different articles also keep their own keys.
  *
- * Fails, writing nothing, on a target off its brand's host, a non-archive
+ * Fails, writing nothing, on a target off its brand's host, a target path
+ * starting `//` or holding a backslash, a non-archive
  * target off the legacy URL's own brand, or one key with two different targets.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -133,6 +134,12 @@ for (const line of lines.slice(1)) {
 
   if (!DOMAIN_BRAND.has(BRANDS[brand]?.domain) || !onBrandHost(target.hostname, brand)) {
     errors.push(`target off its brand's host: ${line}`)
+    continue
+  }
+
+  // The handler resolves the path against an origin: `//host` or a backslash would leave it.
+  if (!/^\/(?![/\\])/.test(path) || path.includes('\\')) {
+    errors.push(`target path not a single-slash path: ${line}`)
     continue
   }
 

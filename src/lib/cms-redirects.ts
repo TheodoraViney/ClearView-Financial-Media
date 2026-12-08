@@ -107,6 +107,11 @@ export function redirectDestinationProblem(href: string): string | null {
     return 'Use https://… or a path on this site starting with a single /'
   }
 
+  // Dot segments collapse when the URL is parsed: "/a/..//host" becomes "//host", which leaves the site.
+  if (SITE_PATH.test(href) && !SITE_PATH.test(new URL(href, 'https://site.invalid').pathname)) {
+    return 'Remove the ../ or the empty segment (//) from the path'
+  }
+
   return null
 }
 
@@ -136,14 +141,19 @@ export function redirectTarget(link: ResolvableLink | null | undefined, brand: B
   }
 
   if (SITE_PATH.test(href)) {
-    return { kind: 'site', brand, path: url.pathname, search: url.search }
+    // Checked again after parsing: dot segments can turn the path into "//host".
+    return SITE_PATH.test(url.pathname) ? { kind: 'site', brand, path: url.pathname, search: url.search } : null
   }
 
   // A document or listing on another brand: resolveHref built it on that brand's origin (brandOrigin), so the Location
   // is rebuilt from the brand and follows the environment. A typed address keeps the origin the editor wrote.
   const other = link?.kind === 'external' ? null : resolveBrandFromHost(url.host)
 
-  return other ? { kind: 'site', brand: other, path: url.pathname, search: url.search } : { kind: 'external', url: url.href }
+  if (other) {
+    return SITE_PATH.test(url.pathname) ? { kind: 'site', brand: other, path: url.pathname, search: url.search } : null
+  }
+
+  return { kind: 'external', url: url.href }
 }
 
 /** Map key of a source on one brand. */
@@ -300,8 +310,10 @@ export function redirectLocation(
   }
 
   const origin = target.brand === request.brand ? request.origin : originOf(target.brand)
-  const url = new URL(target.path, origin)
+  // Set as the pathname, not resolved against the origin, so a path like "//host" can never change the host.
+  const url = new URL(origin)
 
+  url.pathname = target.path
   url.search = target.search || request.search
 
   return url.href

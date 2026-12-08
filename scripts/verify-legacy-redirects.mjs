@@ -300,7 +300,9 @@ async function checkRow(row) {
     return `legacy: status ${response.status}, expected ${expectedStatus}`
   }
 
-  const location = response.headers.get('location')
+  // A target on the requested host comes as a relative Location.
+  const header = response.headers.get('location')
+  const location = header && new URL(header, `${origins.get(row.domain)}${legacy.pathname}`).toString()
 
   if (location !== expectedLocation) {
     return `legacy: location ${location}`

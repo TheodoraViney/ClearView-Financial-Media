@@ -55,8 +55,9 @@ export function resolveCategoriesFilters(state: CategoriesState, data: PageData)
 
   return {
     state: resolved,
-    topicIds: resolved.topics.flatMap((slug) => topics.get(slug)?._id ?? []),
-    regionIds: resolved.regions.flatMap((slug) => regions.get(slug)?._id ?? []),
+    // Sorted, so every ordering of the same slugs in the URL shares one cached query.
+    topicIds: resolved.topics.flatMap((slug) => topics.get(slug)?._id ?? []).sort(),
+    regionIds: resolved.regions.flatMap((slug) => regions.get(slug)?._id ?? []).sort(),
     categoryId: (resolved.category && categories.get(resolved.category)?._id) || '',
     category: resolved.category ? (categories.get(resolved.category) ?? null) : null,
     topic: resolved.topics.length === 1 ? (topics.get(resolved.topics[0]) ?? null) : null,

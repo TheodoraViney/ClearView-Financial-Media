@@ -180,8 +180,12 @@ async function checkRow(row: { url: string; domain: string }): Promise<Result & 
     return { expected, fail: `legacy: status ${response.status}, expected ${expectedStatus}` }
   }
 
-  if (response.headers.get('location') !== expected) {
-    return { expected, fail: `legacy: location ${response.headers.get('location')}` }
+  // A target on the requested host comes as a relative Location.
+  const header = response.headers.get('location')
+  const location = header && new URL(header, legacyUrl).toString()
+
+  if (location !== expected) {
+    return { expected, fail: `legacy: location ${location}` }
   }
 
   // A ClearView target names brandOrigin('clearview'); its page is fetched on the site under test.

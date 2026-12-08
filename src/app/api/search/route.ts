@@ -15,8 +15,9 @@ import { searchSite } from '@/lib/search'
  * include the host, and `Vary: Host` says so explicitly. A cookie-resolved answer is never stored in a shared cache.
  */
 export async function GET(request: NextRequest) {
-  const hostBrand = resolveBrandFromHost(request.headers.get('host') ?? '')
-  const brand = hostBrand ?? fallbackBrand(request.cookies.get('brand')?.value)
+  const host = request.headers.get('host') ?? ''
+  const hostBrand = resolveBrandFromHost(host)
+  const brand = hostBrand ?? fallbackBrand(host, request.cookies.get('brand')?.value)
 
   if (!brand) {
     return Response.json({ error: 'Unknown host.' }, { status: 404 })

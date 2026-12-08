@@ -268,21 +268,46 @@ for (const key of BRAND_KEYS) {
   HOST_TO_BRAND[BRANDS[key].stagingHost] = key
 }
 
+/** The host name of a Host header: lowercased, without the port or the trailing dot of a fully qualified name. */
+function hostName(host: string): string {
+  return host.split(':')[0].toLowerCase().replace(/\.$/, '')
+}
+
 export function resolveBrandFromHost(host: string): BrandKey | null {
-  const withoutPort = host.split(':')[0].toLowerCase()
-  const withoutWww = withoutPort.startsWith('www.')
-    ? withoutPort.slice(4)
-    : withoutPort
+  const name = hostName(host)
+  const withoutWww = name.startsWith('www.') ? name.slice(4) : name
 
   return HOST_TO_BRAND[withoutWww] ?? null
 }
 
 /**
- * Brand for a host that maps to no brand (Vercel preview URLs): the httpOnly `brand` cookie set by
- * /api/brand/{key}, else `DEFAULT_BRAND`, else null. Call it only after resolveBrandFromHost returned null,
- * so a production host can never be switched by a visitor. Shared by the proxy and the /api routes it skips.
+ * Whether a host that maps to no brand may take its brand from the `brand` cookie or `DEFAULT_BRAND`. Outside
+ * development only Vercel preview hosts and plain localhost do, so no variant of a live domain can be switched by a
+ * visitor; in development any host does (a LAN address for testing on a phone).
  */
-export function fallbackBrand(cookie: string | null | undefined): BrandKey | null {
+export function isPreviewHost(host: string): boolean {
+  const env = process.env.NEXT_PUBLIC_SITE_ENV
+
+  if (env !== 'production' && env !== 'staging') {
+    return true
+  }
+
+  const name = hostName(host)
+
+  return name.endsWith('.vercel.app') || name === 'localhost'
+}
+
+/**
+ * Brand for a host that maps to no brand (Vercel preview URLs): the httpOnly `brand` cookie set by
+ * /api/brand/{key}, else `DEFAULT_BRAND`, else null; always null on a host that is not a preview host. Call it only
+ * after resolveBrandFromHost returned null, so a production host can never be switched by a visitor. Shared by the
+ * proxy and the /api routes it skips.
+ */
+export function fallbackBrand(host: string, cookie: string | null | undefined): BrandKey | null {
+  if (!isPreviewHost(host)) {
+    return null
+  }
+
   if (cookie && isBrandKey(cookie)) {
     return cookie
   }

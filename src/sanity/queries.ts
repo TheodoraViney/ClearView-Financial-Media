@@ -318,6 +318,11 @@ const CATEGORIES_FILTER = /* groq */ `
   && ($categoryId == "" || category._ref == $categoryId)
 `
 
+// The list's size alone, the same for either sort, so a page past the end is refused without fetching its slice.
+export const CATEGORIES_TOTAL_QUERY = defineQuery(`
+  count(*[${CATEGORIES_FILTER}])
+`)
+
 export const CATEGORIES_LATEST_QUERY = defineQuery(`
   {
     "total": count(*[${CATEGORIES_FILTER}]),

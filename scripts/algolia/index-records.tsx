@@ -57,7 +57,7 @@ const problems: string[] = []
 
 function add(record: SearchRecord | null, source: string) {
   if (!record) {
-    problems.push(`${source}: no title, slug or searchable type`)
+    problems.push(`${source}: no title, slug or searchable type, or an archive- id`)
     return
   }
 
