@@ -1,11 +1,13 @@
 import type { NextConfig } from 'next'
 import { sanity } from 'next-sanity/live/cache-life'
 
+import { studioOrigin } from './src/sanity/studio-host'
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
   // The proxy removes trailing slashes itself, after the CMS redirect lookup, with a 301 (src/proxy.ts). Paths the
-  // proxy skips (Studio, API, static files) are served as requested.
+  // proxy skips (API, static files) are served as requested.
   skipTrailingSlashRedirect: true,
   // The legacy and WordPress upload redirect handlers read their maps from disk, so they must ship with their functions.
   outputFileTracingIncludes: {
@@ -30,7 +32,7 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 512],
   },
   async headers() {
-    // Matched on the incoming path, before the proxy rewrites it, so every page, API route and the Studio get them.
+    // Matched on the incoming path, before the proxy rewrites it, so every page and API route gets them.
     // No Content-Security-Policy and no framing header: ad creative needs the first, Presentation frames the brand sites.
     return [
       {
@@ -41,6 +43,13 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+    ]
+  },
+  async redirects() {
+    // Studio used to be embedded here. It is hosted by Sanity now; old bookmarks land on the same tool and document.
+    return [
+      { source: '/studio', destination: studioOrigin(), permanent: false },
+      { source: '/studio/:path*', destination: `${studioOrigin()}/:path*`, permanent: false },
     ]
   },
   async rewrites() {

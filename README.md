@@ -40,7 +40,8 @@ Pin them to `lhr1` or `fra1`.
 
 ## 2a. Codebase
 
-Single Next.js 16 app at the repo root with Sanity Studio embedded at `/studio`.
+Single Next.js 16 app at the repo root.
+Sanity Studio is built from the same repo (`sanity.config.ts`) and hosted by Sanity at `https://wealthbriefing.sanity.studio`; `/studio` on the site redirects there.
 One Vercel project serves all four domains.
 Infrastructure and routing are described in `docs/infrastructure.md`.
 
@@ -50,6 +51,9 @@ Infrastructure and routing are described in `docs/infrastructure.md`.
 pnpm dev          # http://{brand}.localhost:3000, see docs/infrastructure.md section 8
 pnpm certs        # one-time mkcert certificate for localhost and *.localhost
 pnpm dev:https    # https://{brand}.localhost:3000, needed for cross-brand Presentation previews
+pnpm studio:dev   # Studio at http://localhost:3333, next to pnpm dev
+pnpm studio:deploy:staging     # build and publish Studio pointing at the staging hosts
+pnpm studio:deploy:production  # same address, pointing at the live hosts
 pnpm typegen      # extract schema and generate src/sanity/types.ts, run after any schema or query change
 pnpm typecheck
 pnpm lint

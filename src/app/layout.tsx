@@ -8,8 +8,7 @@ const onest = Onest({
   subsets: ['latin'],
 })
 
-// Neutral fallback only: src/app/sites/[brand]/layout.tsx sets every brand page's metadata from Brand settings, and
-// the Studio sets its own title.
+// Neutral fallback only: src/app/sites/[brand]/layout.tsx sets every brand page's metadata from Brand settings.
 export const metadata: Metadata = {
   title: 'WealthBriefing Group',
 }

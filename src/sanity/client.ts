@@ -1,6 +1,7 @@
 import { createClient, type FilterDefault } from 'next-sanity'
 
 import { apiVersion, dataset, projectId } from './env'
+import { studioOrigin } from './studio-host'
 
 /*
  * Field names that contain "type" but hold visible copy. Sanity's default stega filter skips every path with "type" in
@@ -29,5 +30,5 @@ export const client = createClient({
   apiVersion,
   useCdn: true,
   perspective: 'published',
-  stega: { studioUrl: '/studio', filter: stegaFilter },
+  stega: { studioUrl: studioOrigin(), filter: stegaFilter },
 })
