@@ -158,8 +158,9 @@ async function sourceWarnings(source: string | undefined, context: ValidationCon
   return title ? `“${title}” is published at this address. The redirect will replace it.` : true
 }
 
-// Addresses that redirect on their own: archived articles have a canonical slug rule, legacy article URLs a map.
-const SELF_REDIRECTING = /^\/(archive\/|(html\/)?article\.php(\/|$))/
+// Addresses that redirect on their own: archived articles have a canonical slug rule, legacy article URLs and old
+// WordPress uploads a map (the uploads to the Sanity CDN, on ClearView Publishing; elsewhere they are a 404).
+const SELF_REDIRECTING = /^\/(archive\/|(html\/)?article\.php(\/|$)|wp-content\/uploads\/)/
 
 /** Destination rules for every brand of the redirect. */
 async function destinationErrors(value: RedirectValue['destination'], context: ValidationContext): Promise<string | true> {
@@ -198,7 +199,7 @@ async function destinationErrors(value: RedirectValue['destination'], context: V
     const path = normalizeRedirectPath(site.path)
 
     if (SELF_REDIRECTING.test(path)) {
-      return 'Archive and legacy article addresses redirect on their own. Choose the final address.'
+      return 'Archive, legacy article and old WordPress upload addresses redirect on their own. Choose the final address.'
     }
 
     if (site.path.length > 1 && site.path.endsWith('/')) {

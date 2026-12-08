@@ -7,9 +7,10 @@ const nextConfig: NextConfig = {
   // The proxy removes trailing slashes itself, after the CMS redirect lookup, with a 301 (src/proxy.ts). Paths the
   // proxy skips (Studio, API, static files) are served as requested.
   skipTrailingSlashRedirect: true,
-  // The legacy redirect handler reads its map shards from disk, so they must ship with its function.
+  // The legacy and WordPress upload redirect handlers read their maps from disk, so they must ship with their functions.
   outputFileTracingIncludes: {
     '/sites/\\[brand\\]/legacy-article': ['./data/legacy-redirects/*.json'],
+    '/sites/\\[brand\\]/wp-upload': ['./data/wp-uploads-redirects.json'],
     '/sites/\\[brand\\]/archive/sitemap/\\[file\\]': ['./data/archive-sitemap/**/*.json'],
     // The sitemap index names the archive files from each brand's archive index.
     '/sites/\\[brand\\]/sitemap-index': ['./data/archive-sitemap/*/index.json'],
