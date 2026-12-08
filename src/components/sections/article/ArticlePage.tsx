@@ -10,6 +10,7 @@ import { FactBox } from '@/components/ui/FactBox'
 import { Figure } from '@/components/ui/Figure'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
+import { ResearchCard } from '@/components/ui/ResearchCard'
 import type { ArticleView } from '@/lib/article'
 import { adPositionLabel } from '@/lib/gam'
 import { formatLongDate } from '@/lib/dates'
@@ -48,8 +49,9 @@ export function ArticlePage({ article }: { article: ArticleView }) {
   const { copy } = article
   const hasAuthorModule = Boolean(author?.bio)
   const hasRecommended = article.recommended.length > 0
+  const report = article.researchReport
   // The main column's last section carries the space above the footer, as Recommended articles does.
-  const last = hasRecommended ? 'recommended' : hasAuthorModule ? 'author' : 'body'
+  const last = hasRecommended ? 'recommended' : hasAuthorModule ? 'author' : report ? 'report' : 'body'
 
   const breadcrumb: BreadcrumbItem[] = [
     { label: copy.breadcrumbHomeLabel, href: '/' },
@@ -193,6 +195,17 @@ export function ArticlePage({ article }: { article: ArticleView }) {
               <article className="w-full min-w-0 @article:max-w-182">{article.body}</article>
             </div>
           </div>
+
+          {/* A research article's full report on ClearView, under the body in the text column. */}
+          {report && (
+            <div className={cx(`@container flex flex-col items-center ${PAD} pt-10 md:pt-12`, last === 'report' && END)}>
+              <div className="w-full @article:max-w-182">
+                <div className="sm:max-w-80">
+                  <ResearchCard href={report.href} title={report.title} cover={report.cover} meta={[]} cta={copy.fullReportLabel} />
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Only with a bio: archive authors have a name at most, which the byline above already shows. */}
           {author && hasAuthorModule && (

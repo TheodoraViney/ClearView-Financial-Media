@@ -15,13 +15,14 @@ import {
   type ArticleCardView,
   type ArticleKeyTakeawaysView,
   type ArticleLink,
+  type ArticleResearchReportView,
   type ArticleShareLinkView,
   type ArticleView,
 } from '@/lib/article'
 import { archiveCanonicalUrl, archivePlainText, type ArchiveRecord } from '@/lib/archive'
 import { categoryHref, topicHref } from '@/lib/categories'
 import type { AdUnits } from '@/lib/gam'
-import { absolutePostUrl, resolveHref } from '@/lib/links'
+import { absolutePostUrl, resolveHref, sharedRecordHref } from '@/lib/links'
 import { shareHref } from '@/lib/share-links'
 
 import { toAssetUrl, toImage } from './image'
@@ -152,6 +153,13 @@ function toKeyTakeaways(value: Post['keyTakeaways']): ArticleKeyTakeawaysView | 
   return value && facts.length > 0 ? { title: value.title, facts, source: value.source } : null
 }
 
+/** A research article's report card: the report's page on ClearView, or null when the report has no page or title. */
+function toResearchReport(report: Post['researchReport'], brand: EditorialBrandKey): ArticleResearchReportView | null {
+  const href = report ? sharedRecordHref(report._type, report.slug, brand) : null
+
+  return report?.title && href ? { href, title: report.title, cover: toImage(report.cover) } : null
+}
+
 /**
  * A Sanity post as the article page's props. `body` is the rendered Portable Text with the article banner; `ads` are
  * the brand's units for other pages, of which the page shows Top and Side.
@@ -204,6 +212,7 @@ export function fromPost({
     body,
     shareUrl,
     shareLinks: toShareLinks(copy, shareUrl, post.title ?? ''),
+    researchReport: toResearchReport(post.researchReport, brand),
     recommended,
     mostRead: toMostRead(post._id, mostRead, mostReadFill, brand),
     copy: toCopy(copy),

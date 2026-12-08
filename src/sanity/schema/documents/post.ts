@@ -13,6 +13,7 @@ type RefValue = { _ref?: string } | undefined
 type PostDocument = {
   _id?: string
   brands?: string[]
+  isResearch?: boolean
   primaryTopic?: RefValue
 }
 
@@ -29,6 +30,7 @@ export const post = defineType({
   fieldsets: [
     { name: 'filing', title: 'Category and region', options: { columns: 2 } },
     { name: 'partner', title: 'Sponsored or contributed', options: { columns: 2 } },
+    { name: 'research', title: 'Research', options: { columns: 2 } },
   ],
   fields: [
     defineField({
@@ -190,6 +192,25 @@ export const post = defineType({
       description: 'The company of the guest author.',
       options: { disableNew: true },
     }),
+    // A research article is an ordinary post: it keeps its category, topics and brands and stays in the normal feeds.
+    defineField({
+      name: 'isResearch',
+      title: 'Research article',
+      type: 'boolean',
+      group: 'content',
+      fieldset: 'research',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'researchReport',
+      title: 'Research report',
+      type: 'reference',
+      group: 'content',
+      to: [{ type: 'resource' }],
+      fieldset: 'research',
+      options: { disableNew: true },
+      hidden: ({ document }) => !(document as PostDocument | undefined)?.isResearch,
+    }),
     // The article banner sits between the two text fields, fixed by the template. `content` keeps its name from
     // before the split, so stored bodies need no move.
     defineField({
@@ -256,17 +277,19 @@ export const post = defineType({
     }),
     seoField(),
   ],
-  // The publications under the title, so posts with the same headline tell apart in reference pickers, lists and search.
+  // The publications under the title (research posts marked), so posts with the same headline tell apart in reference pickers, lists and search.
   preview: {
-    select: { title: 'title', brands: 'brands', media: 'image' },
-    prepare({ title, brands, media }) {
+    select: { title: 'title', brands: 'brands', isResearch: 'isResearch', media: 'image' },
+    prepare({ title, brands, isResearch, media }) {
       const publications = (Array.isArray(brands) ? brands : [])
         .filter((brand): brand is EditorialBrandKey => typeof brand === 'string' && isEditorialBrandKey(brand))
         .map((brand) => BRANDS[brand].title)
 
+      const subtitle = publications.length > 0 ? publications.join(', ') : 'No publication'
+
       return {
         title: title || 'Untitled article',
-        subtitle: publications.length > 0 ? publications.join(', ') : 'No publication',
+        subtitle: isResearch === true ? `Research · ${subtitle}` : subtitle,
         media,
       }
     },

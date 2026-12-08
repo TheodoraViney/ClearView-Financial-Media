@@ -14,6 +14,7 @@ export const ARTICLE_PAGE_COPY_DEFAULTS = {
   shareRailLabel: 'Share',
   embedConsentText: 'This content is hosted by a third party and sets cookies. Allow functional cookies to view it.',
   embedConsentButton: 'Cookie settings',
+  fullReportLabel: 'Read the full report',
 } as const
 
 export type ArticlePageCopy = { [K in keyof typeof ARTICLE_PAGE_COPY_DEFAULTS]: string }

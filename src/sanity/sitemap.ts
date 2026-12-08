@@ -9,9 +9,10 @@ import {
   isEditorialBrandKey,
   PARTNER_PROFILE_PAGE_ID,
   RESEARCH_REPORT_PAGE_ID,
+  researchPageDocumentId,
   type BrandKey,
 } from '@/brands'
-import { CATEGORIES_PATH } from '@/lib/categories'
+import { CATEGORIES_PATH, RESEARCH_PATH } from '@/lib/categories'
 import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID } from '@/lib/company-engagement'
 import { normalizeRedirectPath } from '@/lib/cms-redirects'
 import { awardCategoryHref, COMPANY_ENGAGEMENT_PATH, sharedRecordHref } from '@/lib/links'
@@ -44,6 +45,7 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
     params: {
       brand,
       categoriesId: isEditorialBrandKey(brand) ? categoriesPageDocumentId(brand) : '',
+      researchId: isEditorialBrandKey(brand) ? researchPageDocumentId(brand) : '',
       awardCategoryPageId: AWARD_CATEGORY_PAGE_ID,
       awardsProgrammePageId: AWARDS_PROGRAMME_PAGE_ID,
       eventPageId: EVENT_PAGE_ID,
@@ -103,6 +105,15 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
     // The page document serves every filtered view, so its canonical override is not used (as in its metadata).
     if (data.categoriesPage) {
       add(CATEGORIES_PATH, newest(data.categoriesPage._updatedAt, latestPost), data.categoriesPage.seo, {
+        ownCanonical: false,
+      })
+    }
+
+    // The Research page, only once its page document exists; lastmod takes the newest research post.
+    if (data.researchPage) {
+      const latestResearch = newest(...posts.filter((post) => post.isResearch === true).map((post) => post._updatedAt))
+
+      add(RESEARCH_PATH, newest(data.researchPage._updatedAt, latestResearch), data.researchPage.seo, {
         ownCanonical: false,
       })
     }

@@ -23,33 +23,46 @@ const pageByBrandTemplate: Template = {
  * A post starts on the brand whose folder it is created in, with the image credit set to that brand's name: the
  * title from its Brand settings, else the code constant. A failed lookup falls back to the constant.
  */
+const postByBrandValue = async (params: { brand?: string } | undefined, context: InitialValueResolverContext) => {
+  const brand = params?.brand
+
+  // Posts belong to the editorial brands only; ClearView carries no articles.
+  if (!brand || !isEditorialBrandKey(brand)) {
+    return {}
+  }
+
+  let credit = BRANDS[brand].title
+
+  try {
+    const title = await context
+      .getClient({ apiVersion })
+      .fetch<string | null>('*[_id == $id][0].title', { id: brandDocumentId(brand) })
+
+    credit = title?.trim() || credit
+  } catch {
+    // Keep the code constant.
+  }
+
+  return { brands: [brand], image: { _type: 'image', credit } }
+}
+
 const postByBrandTemplate: Template = {
   id: 'post-by-brand',
   title: 'Post',
   schemaType: 'post',
   parameters: [{ name: 'brand', type: 'string' }],
-  value: async (params: { brand?: string } | undefined, context: InitialValueResolverContext) => {
-    const brand = params?.brand
+  value: postByBrandValue,
+}
 
-    // Posts belong to the editorial brands only; ClearView carries no articles.
-    if (!brand || !isEditorialBrandKey(brand)) {
-      return {}
-    }
-
-    let credit = BRANDS[brand].title
-
-    try {
-      const title = await context
-        .getClient({ apiVersion })
-        .fetch<string | null>('*[_id == $id][0].title', { id: brandDocumentId(brand) })
-
-      credit = title?.trim() || credit
-    } catch {
-      // Keep the code constant.
-    }
-
-    return { brands: [brand], image: { _type: 'image', credit } }
-  },
+// A research article is a post with the research flag set, started the same way as any post.
+const researchPostByBrandTemplate: Template = {
+  ...postByBrandTemplate,
+  id: 'research-post-by-brand',
+  title: 'Research article',
+  value: async (params: { brand?: string } | undefined, context: InitialValueResolverContext) => ({
+    ...(await postByBrandValue(params, context)),
+    isResearch: true,
+  }),
 }
 
 /**
@@ -165,6 +178,7 @@ export default defineConfig({
       ),
       pageByBrandTemplate,
       postByBrandTemplate,
+      researchPostByBrandTemplate,
       newsletterIssueByBrandTemplate,
     ],
   },

@@ -99,6 +99,7 @@ export const articlePage = defineType({
     }),
     label('embedConsentButton', 'Cookie button', { fieldset: 'embed' }),
     label('recommendedHeading', 'Recommended heading'),
+    label('fullReportLabel', 'Full report link'),
   ],
   preview: {
     select: { id: '_id' },

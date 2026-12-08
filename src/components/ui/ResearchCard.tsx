@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { type ReactNode, useId } from 'react'
 
+import { ArrowLink } from './ArrowLink'
 import { isSvg, type MediaImage } from './Media'
 import { Meta } from './Meta'
 
@@ -13,7 +14,8 @@ const COVER_HEIGHT = 200
  * with the contained cover, 200 high, `shadow-cover`; below (24 inside, 16 apart) the meta line and the title
  * 16/20.8 500. Hover and keyboard focus: the cover grows to 1.05 with the accent-tinted `shadow-cover-hover` (600ms
  * `ease-smooth`, no zoom with reduced motion) and the title turns accent (180ms). The link is named by the title.
- * Used by Related research on a report page and the Research tab of the shared listings page (v1.2).
+ * Used by Related research on a report page and the Research tab of the shared listings page (v1.2), and under a
+ * research article's body, where `cta` adds the accent "Read the full report" line under the title.
  */
 export function ResearchCard({
   href,
@@ -21,6 +23,7 @@ export function ResearchCard({
   meta,
   cover,
   titleAs: Title = 'span',
+  cta,
 }: {
   href: string | null
   title: string
@@ -28,6 +31,8 @@ export function ResearchCard({
   cover: MediaImage | null
   /** `h3` where the cards sit under a heading of their own (the shared listings grid). */
   titleAs?: 'span' | 'h3'
+  /** A call to action under the title, inside the card's link. */
+  cta?: string | null
 }) {
   const titleId = useId()
   const classes = 'group flex h-full min-w-0 flex-col overflow-hidden rounded-sm border border-border bg-white text-foreground'
@@ -56,6 +61,11 @@ export function ResearchCard({
         >
           {title}
         </Title>
+        {cta && (
+          <ArrowLink variant="accent" hover="static" className="mt-auto">
+            {cta}
+          </ArrowLink>
+        )}
       </div>
     </>
   )

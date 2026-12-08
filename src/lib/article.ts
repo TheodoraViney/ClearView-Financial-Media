@@ -43,6 +43,9 @@ export type ArticleKeyTakeawaysView = {
   source: string | null
 }
 
+/** The report card under a research article's body: the ClearView report page, its cover and title. */
+export type ArticleResearchReportView = { href: string; title: string; cover: MediaImage | null }
+
 export type ArticleView = {
   title: string
   standfirst: string | null
@@ -64,6 +67,8 @@ export type ArticleView = {
   shareUrl: string
   /** The share rail's networks in the editor's order; the copy link button follows them. */
   shareLinks: ArticleShareLinkView[]
+  /** A research article's full report (a ClearView resource, absolute URL); posts only, null for any other post. */
+  researchReport?: ArticleResearchReportView | null
   recommended: ArticleCardView[]
   mostRead: { title: string; items: ArticleCardView[] } | null
   /** The page's labels from the brand's "Article page" document, design texts where it is missing. */
