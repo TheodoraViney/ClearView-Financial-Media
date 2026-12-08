@@ -92,6 +92,18 @@ export const structure: StructureResolver = (S) =>
                                     ]),
                                 ),
                               S.listItem()
+                                .title('Research articles')
+                                .icon(DocumentTextIcon)
+                                .child(
+                                  S.documentTypeList('post')
+                                    .title('Research articles')
+                                    .filter('_type == "post" && $brand in brands && isResearch == true')
+                                    .params({ brand: key })
+                                    .initialValueTemplates([
+                                      S.initialValueTemplateItem('research-post-by-brand', { brand: key }),
+                                    ]),
+                                ),
+                              S.listItem()
                                 .title('Most read')
                                 .icon(TrendUpwardIcon)
                                 .child(S.document().schemaType('mostRead').documentId(mostReadDocumentId(key))),

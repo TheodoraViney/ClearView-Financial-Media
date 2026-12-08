@@ -190,6 +190,14 @@ export const post = defineType({
       description: 'The company of the guest author.',
       options: { disableNew: true },
     }),
+    // A research article is an ordinary post: it keeps its category, topics and brands and stays in the normal feeds.
+    defineField({
+      name: 'isResearch',
+      title: 'Research article',
+      type: 'boolean',
+      group: 'content',
+      initialValue: false,
+    }),
     // The article banner sits between the two text fields, fixed by the template. `content` keeps its name from
     // before the split, so stored bodies need no move.
     defineField({
@@ -256,17 +264,19 @@ export const post = defineType({
     }),
     seoField(),
   ],
-  // The publications under the title, so posts with the same headline tell apart in reference pickers, lists and search.
+  // The publications under the title (research posts marked), so posts with the same headline tell apart in reference pickers, lists and search.
   preview: {
-    select: { title: 'title', brands: 'brands', media: 'image' },
-    prepare({ title, brands, media }) {
+    select: { title: 'title', brands: 'brands', isResearch: 'isResearch', media: 'image' },
+    prepare({ title, brands, isResearch, media }) {
       const publications = (Array.isArray(brands) ? brands : [])
         .filter((brand): brand is EditorialBrandKey => typeof brand === 'string' && isEditorialBrandKey(brand))
         .map((brand) => BRANDS[brand].title)
 
+      const subtitle = publications.length > 0 ? publications.join(', ') : 'No publication'
+
       return {
         title: title || 'Untitled article',
-        subtitle: publications.length > 0 ? publications.join(', ') : 'No publication',
+        subtitle: isResearch === true ? `Research · ${subtitle}` : subtitle,
         media,
       }
     },
