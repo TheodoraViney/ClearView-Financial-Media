@@ -46,8 +46,6 @@ export type AlgoliaHit<T> = T & { objectID: string }
 export type AlgoliaResult<T> = {
   hits: AlgoliaHit<T>[]
   nbHits: number
-  /** On a relevant-sort virtual replica: the results it returns, the relevant ones. */
-  nbSortedHits?: number
   page: number
   nbPages: number
   hitsPerPage: number
