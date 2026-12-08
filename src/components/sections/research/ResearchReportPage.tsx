@@ -5,6 +5,7 @@ import { type ReactNode } from 'react'
 import { RichText } from '@/components/sections/article/ArticleBody'
 import { MostRead } from '@/components/sections/MostRead'
 import { PersonBioTrigger } from '@/components/sections/people/PersonCard'
+import { ResearchReportBody } from '@/components/sections/research/ResearchReportBody'
 import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { ArrowLink } from '@/components/ui/ArrowLink'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
@@ -58,7 +59,8 @@ const COVER_HEIGHT = 400
  * column. Main column: Top banner, breadcrumb, the hero (type label, title, edition | date, standfirst and the
  * Download button on 5 of 12 columns, the cover on a grey surface on 7; stacked below the header breakpoint), the
  * sticky section navigation, then Executive summary (5 | 7 split), Key findings, Contributors / methodology,
- * Charts and selected insights (chart cards, then the numbered insights), Research partner and Related research. Rail: Side
+ * Charts and selected insights (chart cards, then the numbered insights), Research partner, the report body and Related
+ * research. Rail: Side
  * banner (static), then Most read (titles only), which sticks 32px under the header on desktop. Each part without
  * content is left out with its navigation link.
  */
@@ -299,6 +301,10 @@ export function ResearchReportPage({ view }: { view: ResearchReportView }) {
                 logo={researchPartner.logo}
               />
             </section>
+          )}
+
+          {view.report && (
+            <ResearchReportBody report={view.report} slug={view.slug} title={view.title} className={SECTION} />
           )}
 
           {relatedResearch && (

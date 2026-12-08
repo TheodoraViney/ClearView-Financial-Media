@@ -1,3 +1,4 @@
+import { parseChartData } from './charts/data'
 import { type PlainBlock, portableTextToPlain } from './portable-text-plain'
 import {
   KEY_FINDINGS_MAX,
@@ -81,12 +82,68 @@ Before answering, check every number you wrote against the report text: it must 
 /** The report as the model reads it: the title and the report text, already cut to the length it is sent at. */
 export type ResearchSource = { title: string; text: string; truncated: boolean }
 
-/** Title and `body` ("Report text") of a research report, as plain text. */
+type ReportSourceBlock = PlainBlock & {
+  title?: string | null
+  prefix?: string | null
+  suffix?: string | null
+  data?: string | null
+  rows?: readonly ({ cells?: readonly ({ value?: readonly PlainBlock[] | null } | null)[] | null } | null)[] | null
+}
+
+function chartToPlain(chart: ReportSourceBlock): string {
+  const parsed = parseChartData(chart.data)
+
+  if (!parsed.ok) return [`Chart: ${chart.title?.trim() ?? ''}`, chart.data?.trim() ?? ''].filter(Boolean).join('\n')
+
+  const { series, rows } = parsed.table
+  const lines = rows.map((row) => {
+    const values = row.values.map((value, index) => {
+      const figure = `${chart.prefix ?? ''}${value}${chart.suffix ?? ''}`
+
+      return series.length > 1 && series[index] ? `${figure} (${series[index]})` : figure
+    })
+
+    return `- ${row.label}: ${values.join(', ')}`
+  })
+
+  return [`Chart: ${chart.title?.trim() ?? ''}`, `Series: ${series.join(', ')}`, ...lines].join('\n')
+}
+
+function tableToPlain(table: ReportSourceBlock): string {
+  return (table.rows ?? [])
+    .map((row) => (row?.cells ?? []).map((cell) => portableTextToPlain(cell?.value).replace(/\s+/g, ' ')).join(' | '))
+    .join('\n')
+}
+
+function reportBodyToPlain(blocks: readonly ReportSourceBlock[] | null | undefined): string {
+  const parts: string[] = []
+  let run: ReportSourceBlock[] = []
+
+  for (const block of [...(blocks ?? []), null]) {
+    if (block && block._type !== 'chart' && block._type !== 'table') {
+      run.push(block)
+      continue
+    }
+
+    parts.push(portableTextToPlain(run))
+    run = []
+
+    if (block?._type === 'chart') {
+      parts.push(chartToPlain(block))
+    } else if (block?._type === 'table') {
+      parts.push(tableToPlain(block))
+    }
+  }
+
+  return parts.filter((part) => part.trim()).join('\n\n')
+}
+
+/** Title and `body` ("Report") of a research report, as plain text. */
 export function resourceToResearchSource(resource: {
   title?: string | null
-  body?: readonly PlainBlock[] | null
+  body?: readonly ReportSourceBlock[] | null
 }): ResearchSource {
-  const text = portableTextToPlain(resource.body)
+  const text = reportBodyToPlain(resource.body)
 
   return {
     title: resource.title?.trim() ?? '',

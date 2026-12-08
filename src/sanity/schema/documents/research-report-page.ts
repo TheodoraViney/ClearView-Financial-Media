@@ -37,6 +37,7 @@ export const researchReportPage = defineType({
   groups: [
     { name: 'header', title: 'Header', default: true },
     { name: 'sections', title: 'Sections' },
+    { name: 'report', title: 'Report and gate' },
     { name: 'sidebar', title: 'Sidebar' },
     { name: 'summary', title: 'Executive Summary page' },
   ],
@@ -48,6 +49,10 @@ export const researchReportPage = defineType({
     { name: 'insights', title: 'Charts and selected insights', options: { columns: 2 } },
     { name: 'researchPartner', title: 'Research partner', options: { columns: 2 } },
     { name: 'relatedResearch', title: 'Related research', options: { columns: 2 } },
+    { name: 'report', title: 'Report', options: { columns: 2 } },
+    { name: 'gate', title: 'Gate form' },
+    { name: 'gateFields', title: 'Form field labels', options: { columns: 2 } },
+    { name: 'gateMessages', title: 'Error messages', options: { columns: 2 } },
     { name: 'summaryHeader', title: 'Header', options: { columns: 2 } },
     { name: 'summaryDetails', title: 'Details list', options: { columns: 2 } },
   ],
@@ -84,6 +89,41 @@ export const researchReportPage = defineType({
     }),
 
     ...section('relatedResearch', 'relatedResearchHeading', 'Related research', 'navRelatedResearchLabel', 'Related Research'),
+
+    label('contentsHeading', 'Contents heading', 'Contents', { group: 'report', fieldset: 'report' }),
+    label('pdfDownloadLabel', 'Generated PDF button', 'Download PDF', { group: 'report', fieldset: 'report' }),
+    label('gateHeading', 'Heading', 'Read the full report', { group: 'report', fieldset: 'gate' }),
+    label('gateText', 'Text', 'Tell us who you are to read the rest of the report and download the PDF.', {
+      group: 'report',
+      fieldset: 'gate',
+    }),
+    label('gateFirstNameLabel', 'First name', 'First name', { group: 'report', fieldset: 'gateFields' }),
+    label('gateLastNameLabel', 'Last name', 'Last name', { group: 'report', fieldset: 'gateFields' }),
+    label('gateCompanyLabel', 'Company', 'Company', { group: 'report', fieldset: 'gateFields' }),
+    label('gateEmailLabel', 'Email', 'Email', { group: 'report', fieldset: 'gateFields' }),
+    label(
+      'gateConsentText',
+      'Consent text',
+      'By continuing you agree that ClearView Publishing may contact you about this report and related events.',
+      { group: 'report', fieldset: 'gate' },
+    ),
+    label('gateSubmitLabel', 'Submit button', 'Read the report', { group: 'report', fieldset: 'gate' }),
+    label('gateFieldErrorText', 'Field missing or not valid', 'Fill in every field, with a valid email address.', {
+      group: 'report',
+      fieldset: 'gateMessages',
+    }),
+    label('gateErrorText', 'Sending failed', 'Something went wrong. Please try again.', {
+      group: 'report',
+      fieldset: 'gateMessages',
+    }),
+    defineField({
+      name: 'gateList',
+      title: 'Brevo list',
+      type: 'brevoList',
+      group: 'report',
+      fieldset: 'gate',
+      description: 'Without a list, no reader can unlock a report.',
+    }),
 
     // Sidebar
     heading('mostReadHeading', 'Most Read', { group: 'sidebar', title: 'Most read heading' }),

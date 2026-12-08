@@ -1,6 +1,7 @@
 import { DocumentPdfIcon } from '@sanity/icons/DocumentPdf'
-import { defineArrayMember, defineField, defineType } from 'sanity'
+import { type ConditionalPropertyCallbackContext, defineArrayMember, defineField, defineType } from 'sanity'
 
+import { BRANDS, EDITORIAL_BRAND_KEYS } from '@/brands'
 import {
   KEY_FINDINGS_MAX,
   RELATED_RESEARCH_COUNT,
@@ -11,9 +12,11 @@ import {
   RESEARCH_SUMMARY_SLUG,
   hasExecutiveSummary,
   publishedId,
+  researchReportFormat,
 } from '@/lib/research-report'
 import { AutoFillPicksInput } from '@/sanity/components/auto-fill-picks-input'
 import { PeopleSortInput } from '@/sanity/components/people-sort-input'
+import { ReportFormatInput, formatAwareField } from '@/sanity/components/report-format-field'
 import { ResearchGenerateInput } from '@/sanity/components/research-generate-input'
 
 import { altField, keyFindingMember, legacyWpIdField } from '../fields'
@@ -27,13 +30,13 @@ import { seoField } from '../objects/seo'
  * /resource-categories/research/ is a live listing with its own title and
  * canonical, so `category` has to survive the migration.
  *
- * Each report has a page at /resource/{slug} on ClearView Publishing, and an
- * Executive Summary page at /resource/{slug}/{summarySlug, default
- * executive-summary} from its "Executive summary page" fields (`summaryLead`,
- * `summaryIntro`, `summarySections`), shown while one of them has content. Each
- * page has its SEO metadata (`seo`, `summarySeo`). The "Page content" fields
- * are optional: the page hides a section, and its tab, while the section is
- * empty. The pages' labels live on the "Resource page texts" document
+ * Each report has a page at /resource/{slug} on ClearView Publishing. A PDF
+ * landing page also has an Executive Summary page at /resource/{slug}/{summarySlug,
+ * default executive-summary} from its "Executive summary page" fields
+ * (`summaryLead`, `summaryIntro`, `summarySections`), shown while one of them has
+ * content. Each page has its SEO metadata (`seo`, `summarySeo`). The "Landing
+ * sections" fields are optional: the page hides a section, and its tab, while the
+ * section is empty. The pages' labels live on the "Resource page texts" document
  * (RESEARCH_REPORT_PAGE_ID).
  *
  * Three source fields are empty on all 12 records and are not carried over:
@@ -74,23 +77,46 @@ const executiveSummarySectionMember = defineArrayMember({
   },
 })
 
+const isWeb = ({ document }: ConditionalPropertyCallbackContext) => researchReportFormat(document?.format) === 'web'
+const isPdf = (context: ConditionalPropertyCallbackContext) => !isWeb(context)
+
 export const resource = defineType({
   name: 'resource',
   title: 'Resource',
   type: 'document',
   icon: DocumentPdfIcon,
-  // The "Generate from report text" panel at the top of Page content (it writes several fields at once).
+  // The "Generate from report text" panel at the top of Landing sections (it writes several fields at once).
   components: { input: ResearchGenerateInput },
   groups: [
     { name: 'details', title: 'Header', default: true },
-    { name: 'download', title: 'Download' },
-    { name: 'page', title: 'Page content' },
-    { name: 'summary', title: 'Executive summary page' },
+    { name: 'download', title: 'Download', hidden: isWeb },
+    { name: 'report', title: 'Report' },
+    { name: 'page', title: 'Landing sections' },
+    { name: 'summary', title: 'Executive summary page', hidden: isWeb },
     { name: 'seo', title: 'SEO' },
-    { name: 'summarySeo', title: 'Summary SEO' },
   ],
-  fieldsets: [{ name: 'summaryPage', title: 'Executive summary page' }],
+  fieldsets: [
+    { name: 'dateline', title: 'Date and edition', options: { columns: 2 } },
+    { name: 'summaryPage', title: 'Executive summary page' },
+  ],
   fields: [
+    defineField({
+      name: 'format',
+      title: 'Format',
+      type: 'string',
+      group: 'details',
+      description: 'Web report: written in the Report tab and published with a generated PDF; PDF landing page: promotes a designed PDF file.',
+      components: { input: ReportFormatInput },
+      options: {
+        list: [
+          { title: 'Web report', value: 'web' },
+          { title: 'PDF landing page', value: 'pdf' },
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'web',
+    }),
     defineField({
       name: 'title',
       title: 'Title',
@@ -109,11 +135,19 @@ export const resource = defineType({
     }),
     defineField({
       name: 'publishedAt',
-      title: 'Published at',
+      title: 'Publication date',
       type: 'datetime',
       group: 'details',
+      fieldset: 'dateline',
       initialValue: () => new Date().toISOString(),
       validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'edition',
+      title: 'Edition',
+      type: 'string',
+      group: 'details',
+      fieldset: 'dateline',
     }),
     defineField({
       name: 'category',
@@ -130,10 +164,16 @@ export const resource = defineType({
       hidden: true,
     }),
     defineField({
-      name: 'edition',
-      title: 'Edition',
+      name: 'publication',
+      title: 'Publication shown on the PDF',
       type: 'string',
       group: 'details',
+      hidden: isPdf,
+      options: {
+        list: EDITORIAL_BRAND_KEYS.map((key) => ({ title: BRANDS[key].title, value: key })),
+        layout: 'radio',
+        direction: 'horizontal',
+      },
     }),
     defineField({
       name: 'standfirst',
@@ -144,39 +184,59 @@ export const resource = defineType({
     }),
     defineField({
       name: 'downloadThumbnail',
-      title: 'Download thumbnail',
+      title: 'Cover image',
       type: 'image',
-      group: 'download',
-      description: 'The report cover on the page and in research lists.',
+      group: 'details',
       options: { hotspot: true },
       fields: [altField],
     }),
     defineField({
-      name: 'downloadFile',
-      title: 'Download file',
-      type: 'file',
-      group: 'download',
-      description: 'Used only when Download URL or form is empty.',
-    }),
-    defineField({
       name: 'downloadUrl',
-      title: 'Download URL or form',
+      title: 'Download link or form',
       type: 'url',
       group: 'download',
+      hidden: isWeb,
       validation: (Rule) => Rule.uri({ scheme: ['http', 'https'] }),
     }),
-    // The AI source: first in Page content, so the Generate panel (research-generate-input.tsx) sits right under it
-    // and above every field it fills.
+    defineField({
+      name: 'downloadFile',
+      title: 'PDF file',
+      type: 'file',
+      group: 'download',
+      description: 'Used only when the download link or form is empty.',
+      hidden: isWeb,
+    }),
     defineField({
       name: 'body',
-      title: 'Report text',
-      type: 'richText',
-      group: 'page',
-      description: 'Not shown on the page: feeds site search and the Generate from report text button.',
+      title: 'Report',
+      type: 'reportBody',
+      group: 'report',
+      components: {
+        field: formatAwareField({
+          web: {
+            title: 'Report',
+            description: 'Each Heading 2 starts a chapter.',
+          },
+          pdf: {
+            title: 'Report text',
+            description: 'Not shown on the page; it feeds site search and Generate from report text.',
+          },
+        }),
+      },
+    }),
+    defineField({
+      name: 'gateEnabled',
+      title: 'Require the gate form',
+      type: 'boolean',
+      group: 'report',
+      initialValue: false,
+      hidden: isPdf,
+      description:
+        'Without a Gate block the whole report is locked; this is lead capture only, as the text stays public in the content API.',
     }),
     defineField({
       name: 'summary',
-      title: 'Short summary (report page)',
+      title: 'Short summary',
       type: 'array',
       group: 'page',
       of: [paragraphsBlock],
@@ -247,9 +307,10 @@ export const resource = defineType({
     }),
     defineField({
       name: 'charts',
-      title: 'Charts',
+      title: 'Gauge charts',
       type: 'array',
       group: 'page',
+      hidden: isWeb,
       of: [
         defineArrayMember({
           type: 'object',
@@ -417,6 +478,7 @@ export const resource = defineType({
       type: 'slug',
       group: 'summary',
       fieldset: 'summaryPage',
+      hidden: isWeb,
       description: 'Changing it breaks a live URL.',
       initialValue: { current: RESEARCH_SUMMARY_DEFAULT_SLUG },
       // The URL sits under the report's own slug, so every report may use the same summary slug.
@@ -437,6 +499,7 @@ export const resource = defineType({
       type: 'array',
       group: 'summary',
       fieldset: 'summaryPage',
+      hidden: isWeb,
       description: 'The page exists only while this tab has a lead, introduction or section.',
       of: [paragraphsBlock],
     }),
@@ -446,6 +509,7 @@ export const resource = defineType({
       type: 'array',
       group: 'summary',
       fieldset: 'summaryPage',
+      hidden: isWeb,
       of: [paragraphsBlock],
     }),
     defineField({
@@ -454,6 +518,7 @@ export const resource = defineType({
       type: 'array',
       group: 'summary',
       fieldset: 'summaryPage',
+      hidden: isWeb,
       of: [executiveSummarySectionMember],
     }),
     seoField({ title: 'Report page SEO' }),
@@ -461,7 +526,8 @@ export const resource = defineType({
       name: 'summarySeo',
       title: 'Executive Summary page SEO',
       type: 'seo',
-      group: 'summarySeo',
+      group: 'seo',
+      hidden: isWeb,
       validation: (Rule) =>
         Rule.custom((value, context) => {
           const report = context.document as

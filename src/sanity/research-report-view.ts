@@ -1,10 +1,19 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
-import { isBrandKey } from '@/brands'
+import { isBrandKey, isEditorialBrandKey } from '@/brands'
 import type { ArticleCardView } from '@/lib/article'
+import { parseChartData } from '@/lib/charts/data'
+import { isChartTypeName } from '@/lib/charts/types'
 import { formatLongDate } from '@/lib/dates'
 import type { AdUnits } from '@/lib/gam'
-import { RESEARCH_LISTING_PATH, researchDownloadHref, resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
+import {
+  RESEARCH_LISTING_PATH,
+  researchDownloadHref,
+  researchPdfHref,
+  resolveHref,
+  safeHref,
+  sharedRecordHref,
+} from '@/lib/links'
 import type { ResearchChart } from '@/components/ui/ResearchChartCard'
 import {
   RESEARCH_CHART_GAUGES_MAX,
@@ -13,10 +22,14 @@ import {
   executiveSummaryPath,
   hasExecutiveSummary,
   relatedResearchItems,
+  researchReportFormat,
   type ExecutiveSummaryView,
+  type ResearchReportBody,
+  type ResearchReportBodyView,
   type ResearchReportSectionId,
   type ResearchReportView,
 } from '@/lib/research-report'
+import { reportChapters } from '@/lib/research-report-body'
 import { RESEARCH_REPORT_PAGE_COPY_KEYS, type ResearchReportPageCopy, type ResearchReportPageCopyKey } from '@/lib/research-report-copy'
 
 import { clipDescription, sectionHeading } from './awards-programme-view'
@@ -40,11 +53,16 @@ function toCopy(copy: CopyData): ResearchReportPageCopy {
 export const reportPath = (report: Pick<ResearchReportData, 'slug'>): string | null =>
   sharedRecordHref('resource', report.slug, 'clearview')
 
+const isWebReport = (report: Pick<ResearchReportData, 'format'>) => researchReportFormat(stegaClean(report.format)) === 'web'
+
 /**
- * The report's Executive Summary page path, /resource/{slug}/{summary slug}: null unless the report has a slug and its
- * Executive Summary fields have a slug and content (stega-clean checks, so it holds in draft mode too).
+ * The report's Executive Summary page path, /resource/{slug}/{summary slug}: null unless the report is a PDF landing
+ * page with a slug and its Executive Summary fields have a slug and content (stega-clean checks, so it holds in draft
+ * mode too).
  */
 export function executiveSummaryPagePath(report: ResearchReportData): string | null {
+  if (isWebReport(report)) return null
+
   const path = reportPath(report)
   const summary = report.executiveSummary
   const slug = stegaClean(summary?.slug)?.trim()
@@ -119,6 +137,63 @@ function charts(report: ResearchReportData): ResearchChart[] {
   })
 }
 
+function hasReportContent(body: NonNullable<ResearchReportData['body']>): boolean {
+  return body.some((block) =>
+    block._type === 'block'
+      ? (block.children ?? []).some((child) => filled(child.text))
+      : block._type !== 'reportGate',
+  )
+}
+
+function toReportBody(report: ResearchReportData, copy: ResearchReportPageCopy): ResearchReportBodyView | null {
+  if (!isWebReport(report) || !report.body || !hasReportContent(report.body)) {
+    return null
+  }
+
+  const body: ResearchReportBody = report.body.map((block) => {
+    if (block._type !== 'chart') {
+      return block
+    }
+
+    const { data, ...chart } = block
+    const chartType = stegaClean(chart.chartType)
+    const parsed = parseChartData(stegaClean(data))
+
+    return {
+      ...chart,
+      chartType: isChartTypeName(chartType) ? chartType : null,
+      series: parsed.ok ? parsed.table.series : null,
+      rows: parsed.ok ? parsed.table.rows : null,
+    }
+  })
+  const publication = stegaClean(report.publication)
+  const labels = {
+    firstName: copy.gateFirstNameLabel,
+    lastName: copy.gateLastNameLabel,
+    company: copy.gateCompanyLabel,
+    email: copy.gateEmailLabel,
+    consent: copy.gateConsentText,
+    submit: copy.gateSubmitLabel,
+    fieldError: copy.gateFieldErrorText,
+    error: copy.gateErrorText,
+  }
+
+  return {
+    body,
+    chapters: reportChapters(body),
+    contentsHeading: sectionHeading(copy.contentsHeading),
+    gate: {
+      enabled: report.gateEnabled === true && Object.values(labels).every(filled),
+      heading: sectionHeading(copy.gateHeading),
+      text: copy.gateText,
+      labels,
+    },
+    publication: publication && isEditorialBrandKey(publication) ? publication : null,
+    pdfHref: researchPdfHref(report.slug),
+    pdfLabel: copy.pdfDownloadLabel,
+  }
+}
+
 function toReportCard(report: RelatedReport) {
   const publishedAt = stegaClean(report.publishedAt) ?? null
 
@@ -166,7 +241,9 @@ export function toResearchReportView({
   const copy = toCopy(rawCopy)
   const summaryPath = executiveSummaryPagePath(report)
   const summaryText = blocksOrNull(report.summary)
-  const href = researchDownloadHref(report)
+  // A web report's download fields and gauge charts are hidden in the Studio but may still hold data.
+  const web = isWebReport(report)
+  const href = web ? null : researchDownloadHref(report)
   const publishedAt = stegaClean(report.publishedAt) ?? null
   const findings = keyFindings(report)
   const rows = (report.methodology ?? []).flatMap((row) =>
@@ -175,7 +252,7 @@ export function toResearchReportView({
   const contributors = (report.authors ?? []).flatMap((person) => toPerson(person) ?? [])
   const methodologyIntro = blocksOrNull(report.methodologyIntro)
   const insights = (report.insights ?? []).filter(filled)
-  const chartCards = charts(report)
+  const chartCards = web ? [] : charts(report)
   const company = report.researchPartner?.company
   const website = safeHref(company?.websiteUrl)
   const related = relatedResearchItems(report.relatedResearch, report.relatedResearchFill, {
@@ -186,6 +263,7 @@ export function toResearchReportView({
 
   const view: Omit<ResearchReportView, 'nav'> = {
     title: report.title ?? '',
+    slug: stegaClean(report.slug) ?? '',
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
       { label: copy.breadcrumbResearchLabel, href: RESEARCH_LISTING_PATH },
@@ -232,6 +310,7 @@ export function toResearchReportView({
           }
         : null,
     relatedResearch: related.length > 0 ? { heading: sectionHeading(rawCopy.relatedResearchHeading), items: related } : null,
+    report: toReportBody(report, copy),
     mostRead: mostReadItems.length > 0 ? { heading: sectionHeading(rawCopy.mostReadHeading), items: mostReadItems } : null,
     ads: { top: ads.top, side: ads.side },
   }
@@ -245,8 +324,12 @@ export function toResearchReportView({
     ['research-partner', view.researchPartner, 'navResearchPartnerLabel'],
     ['related-research', view.relatedResearch, 'navRelatedResearchLabel'],
   ]
+  const links = sections.flatMap(([id, section, label]) => (section ? [{ id, label: copy[label] }] : []))
+  const chapters = (view.report?.chapters ?? []).map(({ id, label }) => ({ id, label }))
+  const relatedLink = links.findIndex((link) => link.id === 'related-research')
+  const chaptersAt = relatedLink < 0 ? links.length : relatedLink
 
-  return { ...view, nav: sections.flatMap(([id, section, label]) => (section ? [{ id, label: copy[label] }] : [])) }
+  return { ...view, nav: [...links.slice(0, chaptersAt), ...chapters, ...links.slice(chaptersAt)] }
 }
 
 /** The Executive Summary page as plain props. Call it only when executiveSummaryPagePath(report) is set. */

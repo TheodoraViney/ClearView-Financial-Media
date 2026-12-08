@@ -27,6 +27,7 @@ export type AnalyticsEvents = {
   award_entry_click: { link_url: string; programme: string }
   // The research report "Download report" button.
   report_download: { link_url: string; report: string }
+  report_unlock: { report: string }
   // An article page mounted: a post from the CMS, or a legacy article from the archive.
   article_view: { content_source: 'cms' | 'archive'; article_id: string }
   // A Core Web Vital measured in the reader's browser, see WebVitals.client. Value and delta are whole milliseconds,

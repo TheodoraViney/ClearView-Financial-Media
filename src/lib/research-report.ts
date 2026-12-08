@@ -1,18 +1,27 @@
-import type { PortableTextProps } from 'next-sanity'
+import type { PortableTextProps, StegaBranded } from 'next-sanity'
 
+import type { EditorialBrandKey } from '@/brands'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import type { MediaImage } from '@/components/ui/Media'
 import type { ResearchChart } from '@/components/ui/ResearchChartCard'
+import type { ChartTable, ChartTypeName } from '@/lib/charts/types'
+import type { RESEARCH_REPORT_QUERY_RESULT } from '@/sanity/types'
 
 import type { ArticleCardView } from './article'
 import type { HeadingView } from './awards-programme'
 import type { AdUnitView } from './gam'
 import type { PersonView } from './person'
+import type { ReportChapter } from './research-report-body'
 
 /*
  * The research report page (/resource/{slug}) and its Executive Summary page (/resource/{slug}/{summary slug}) on
  * ClearView Publishing. Pure: type imports only, so the Studio panel and the site share it.
  */
+
+export type ResearchReportFormat = 'web' | 'pdf'
+
+// Migrated reports have no format and are PDF landing pages.
+export const researchReportFormat = (value: unknown): ResearchReportFormat => (value === 'web' ? 'web' : 'pdf')
 
 /** Reports in the "Related research" list: the editor's picks, then the automatic fill. */
 export const RELATED_RESEARCH_COUNT = 3
@@ -137,9 +146,48 @@ export type ResearchReportCardView = {
   cover: MediaImage | null
 }
 
+type QueriedBodyBlock = NonNullable<NonNullable<StegaBranded<RESEARCH_REPORT_QUERY_RESULT>>['body']>[number]
+
+export type ResearchReportBodyBlock = QueriedBodyBlock extends infer Block
+  ? Block extends { _type: 'chart' }
+    ? Omit<Block, 'chartType' | 'data'> & {
+        chartType: ChartTypeName | null
+        series: ChartTable['series'] | null
+        rows: ChartTable['rows'] | null
+      }
+    : Block
+  : never
+
+export type ResearchReportBody = ResearchReportBodyBlock[]
+
+export type ResearchReportBodyView = {
+  body: ResearchReportBody
+  chapters: ReportChapter[]
+  contentsHeading: HeadingView
+  gate: {
+    enabled: boolean
+    heading: HeadingView
+    text: string
+    labels: {
+      firstName: string
+      lastName: string
+      company: string
+      email: string
+      consent: string
+      submit: string
+      fieldError: string
+      error: string
+    }
+  }
+  publication: EditorialBrandKey | null
+  pdfHref: string | null
+  pdfLabel: string
+}
+
 /** The research report page (/resource/{slug}) as plain props. A section without content is null, its nav link too. */
 export type ResearchReportView = {
   title: string
+  slug: string
   breadcrumb: BreadcrumbItem[]
   typeLabel: string
   edition: string | null
@@ -149,7 +197,7 @@ export type ResearchReportView = {
   /** The download form or Issuu link, else the PDF; null without either. */
   download: LinkView | null
   cover: MediaImage | null
-  nav: { id: ResearchReportSectionId; label: string }[]
+  nav: { id: string; label: string }[]
   summary: { heading: HeadingView; text: RichTextValue | null; fullSummary: LinkView | null } | null
   keyFindings: { heading: HeadingView; items: { key: string; value: string; text: string; note: string | null }[] } | null
   methodology: {
@@ -169,6 +217,7 @@ export type ResearchReportView = {
     profile: LinkView | null
   } | null
   relatedResearch: { heading: HeadingView; items: ResearchReportCardView[] } | null
+  report: ResearchReportBodyView | null
   mostRead: { heading: HeadingView; items: ArticleCardView[] } | null
   ads: { top: AdUnitView | null; side: AdUnitView | null }
 }
