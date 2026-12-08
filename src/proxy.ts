@@ -4,6 +4,7 @@ import { fallbackBrand, isEditorialBrandKey, resolveBrandFromHost } from '@/bran
 import { archiveRequest } from '@/lib/archive'
 import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { isLegacyPagePath } from '@/lib/legacy-routes'
+import { isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
 import { findCmsRedirect } from '@/sanity/redirect-route'
 import { isMissingExecutiveSummary } from '@/sanity/summary-route'
@@ -22,12 +23,14 @@ export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // The sitemap index handler is reachable only as /sitemap.xml (rewritten below), never under its internal name.
-  // The same for the legacy redirect handler, reached only through a legacy article path.
+  // The same for the legacy redirect handler, reached only through a legacy article path, and the WordPress upload
+  // redirect handler, reached only through an upload path.
   if (
     pathname === '/sites' ||
     pathname.startsWith('/sites/') ||
     pathname === '/sitemap-index' ||
-    pathname === '/legacy-article'
+    pathname === '/legacy-article' ||
+    pathname === '/wp-upload'
   ) {
     return new NextResponse(null, { status: 404 })
   }
@@ -59,6 +62,23 @@ export default async function proxy(request: NextRequest) {
     headers.set(LEGACY_URL_HEADER, `${pathname}${search}`)
 
     const response = NextResponse.rewrite(legacy, { request: { headers } })
+    response.headers.set('x-brand', resolved)
+
+    return response
+  }
+
+  // Old WordPress upload URLs on ClearView Publishing (Jotform emails and thank-you pages, links to migrated media) go
+  // to the upload redirect handler: one 301 to the file on the Sanity CDN, or a plain 404. Before the trailing-slash
+  // redirect, so a stray slash costs no extra hop. The path travels in a request header set here, as above.
+  if (resolved === 'clearview' && isWpUploadsPath(pathname)) {
+    const upload = request.nextUrl.clone()
+    upload.pathname = `/sites/${resolved}/wp-upload`
+    upload.search = ''
+
+    const headers = new Headers(request.headers)
+    headers.set(WP_UPLOAD_URL_HEADER, pathname)
+
+    const response = NextResponse.rewrite(upload, { request: { headers } })
     response.headers.set('x-brand', resolved)
 
     return response
@@ -129,6 +149,8 @@ export const config = {
     '/sitemap.xml',
     '/sitemap/:file',
     '/archive/sitemap/:file',
+    // Old WordPress uploads on ClearView Publishing, all dotted file names.
+    '/wp-content/uploads/:path*',
     '/article.php',
     '/article.php/:path*',
     '/html/article.php',

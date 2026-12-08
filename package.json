@@ -15,6 +15,7 @@
     "redirects:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-legacy-redirects.mjs",
     "redirects:verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-legacy-redirects.mjs",
     "redirects:verify-pages": "bun scripts/verify-legacy-pages.ts",
+    "wp-uploads:build": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-wp-uploads-redirects.mjs",
     "sitemap:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-archive-sitemap.mjs",
     "seo:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seo-check.mjs",
     "analytics:gtm": "bun scripts/analytics/gtm-apply.ts",
