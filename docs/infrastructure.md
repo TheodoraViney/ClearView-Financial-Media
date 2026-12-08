@@ -99,6 +99,7 @@ Environment variables, set once for the project:
 - `NEXT_PUBLIC_SANITY_API_VERSION`
 - `SANITY_API_READ_TOKEN`
 - `SANITY_API_WRITE_TOKEN`
+- `SANITY_API_BROWSER_TOKEN`, a Viewer token of its own. Draft-mode browsers receive it for live draft updates, so it can be revoked without touching `SANITY_API_READ_TOKEN`. Empty falls back to the read token.
 - `DEFAULT_BRAND`
 - `NEXT_PUBLIC_SITE_ENV`
 - `NEXT_PUBLIC_GTM_ENABLED`, `true` in Production only. It loads each brand's GTM container, which sends to the client's live GA4.
@@ -109,12 +110,15 @@ This overrides the Vercel default of `iad1`.
 Preview deployments get a Vercel-generated hostname, such as `wealth-briefing-abc123.vercel.app`.
 This hostname does not match any entry in `HOST_TO_BRAND`.
 `proxy.ts` falls back to the `DEFAULT_BRAND` env var for unknown hosts.
+Outside development (`NEXT_PUBLIC_SITE_ENV` `staging` or `production`) only `*.vercel.app` and `localhost` get this fallback; any other unknown host resolves no brand.
 A reviewer can switch the brand shown on a preview through the httpOnly `brand` cookie.
 The cookie is set by visiting `/api/brand/{key}`, where `{key}` is one of the four brand keys.
 This is the only way to switch brand on an unknown host.
 Never switch brand by query parameter.
 The demo app had a `?brand=` bug that let any visitor switch brand chrome on any production domain.
 That bug does not exist here, because the cookie path is only honoured on unknown hosts.
+`/api/brand/{key}` returns 404 on brand hosts, so the cookie is never set there.
+A trailing dot in the Host (`wealthbriefing.com.`) resolves like the plain host.
 
 ### Staging before cutover
 

@@ -65,6 +65,12 @@ export type SearchRecord = {
 
 const EXTRACT_LENGTH = 300
 
+/** objectID prefix of archive records. CMS records use the document id, so a document id with it is never indexed. */
+const ARCHIVE_ID_PREFIX = 'archive-'
+
+/** True for a document id that would share an archive record's objectID; such a document is never synced. */
+export const isArchiveObjectId = (id: string) => id.startsWith(ARCHIVE_ID_PREFIX)
+
 /** Plain text cut to about `length` characters at a word boundary. */
 function cut(text: string | null | undefined, length: number): string | null {
   const clean = text?.replace(/\s+/g, ' ').trim()
@@ -107,7 +113,7 @@ export function archiveSearchRecord(record: ArchiveRecord): SearchRecord {
   const image = record.media.image?.startsWith('/archive-media/') ? record.media.image : null
 
   return {
-    objectID: `archive-${record.id}`,
+    objectID: `${ARCHIVE_ID_PREFIX}${record.id}`,
     kind: 'archive',
     section: 'posts',
     title: record.title,
@@ -197,13 +203,16 @@ const CMS_SECTIONS: Record<string, { kind: SearchRecord['kind']; section: Search
   resource: { kind: 'resource', section: 'resources' },
 }
 
-/** The record of a published CMS document, or null when it has no title, slug or searchable type. */
+/**
+ * The record of a published CMS document, or null when it has no title, slug or searchable type, or when its id would
+ * overwrite an archive record.
+ */
 export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
   const target = CMS_SECTIONS[doc._type]
   const title = doc.title?.trim()
   const slug = doc.slug?.trim()
 
-  if (!target || !title || !slug) {
+  if (!target || !title || !slug || isArchiveObjectId(doc._id)) {
     return null
   }
 

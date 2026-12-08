@@ -12,12 +12,15 @@ import { ukToday } from '@/lib/dates'
 
 import { client } from './client'
 
-const token = process.env.SANITY_API_READ_TOKEN
+const serverToken = process.env.SANITY_API_READ_TOKEN
+// Sent to draft-mode browsers for live draft updates, so it is a separate Viewer token that can be revoked without
+// touching the server's read token. Falls back to the read token until it is set.
+const browserToken = process.env.SANITY_API_BROWSER_TOKEN || serverToken
 
 export const { sanityFetch, SanityLive } = defineLive({
   client,
-  browserToken: token,
-  serverToken: token,
+  browserToken,
+  serverToken,
   strict: true,
 })
 

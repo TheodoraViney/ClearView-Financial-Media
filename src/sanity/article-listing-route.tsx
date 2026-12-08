@@ -36,6 +36,7 @@ import {
   CATEGORIES_LATEST_QUERY,
   CATEGORIES_OLDEST_QUERY,
   CATEGORIES_PAGE_QUERY,
+  CATEGORIES_TOTAL_QUERY,
 } from './queries'
 import { pageMetadata } from './seo'
 
@@ -51,7 +52,9 @@ import { pageMetadata } from './seo'
  * query and the filter options then count research posts only. Without its page document a route is a 404.
  *
  * The queries stay cached per filter combination by cachedSanity; slugs are resolved to known ids first, so a made-up
- * slug adds no cache entry. ClearView has no list: the routes answer 404 there before calling in.
+ * slug adds no cache entry, and the ids are sorted, so reordering them adds none either. A page past the end is a 404
+ * decided by the filter set's cached total, so a made-up page number adds no list query. ClearView has no list: the
+ * routes answer 404 there before calling in.
  */
 
 export type ArticleListingPage = 'categories' | 'research'
@@ -169,18 +172,28 @@ async function CachedArticleListing({ brand, page, state, perspective, variant, 
 
   const { data, doc, researchOnly } = result
   const filters = resolveCategoriesFilters(state, data)
+  const filterParams = {
+    brand,
+    researchOnly,
+    topicIds: filters.topicIds,
+    regionIds: filters.regionIds,
+    categoryId: filters.categoryId,
+  }
+
+  // Page 1 always exists. A later page checks the filter set's total first: one cached entry per filter set, whatever
+  // the page number, instead of one list query per page number tried.
+  if (filters.state.page > 1) {
+    const { data: total } = await cachedSanity({ query: CATEGORIES_TOTAL_QUERY, params: filterParams, ...options })
+
+    if (filters.state.page > pageCount(total)) {
+      notFound()
+    }
+  }
+
   const { start, end } = pageRange(filters.state.page)
   const { data: list } = await cachedSanity({
     query: filters.state.sort === 'oldest' ? CATEGORIES_OLDEST_QUERY : CATEGORIES_LATEST_QUERY,
-    params: {
-      brand,
-      researchOnly,
-      topicIds: filters.topicIds,
-      regionIds: filters.regionIds,
-      categoryId: filters.categoryId,
-      start,
-      end,
-    },
+    params: { ...filterParams, start, end },
     ...options,
   })
 

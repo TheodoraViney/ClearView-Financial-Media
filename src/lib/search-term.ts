@@ -31,9 +31,17 @@ export type SearchSections = {
   resources: SearchItem[]
 }
 
-/** The term as searched: trimmed, or null when it is too short or too long. */
+/** The term as searched: trimmed with inner whitespace collapsed, or null when it is too short or too long. */
 export function normalizeSearchTerm(value: string | null | undefined): string | null {
-  const term = value?.trim() ?? ''
+  const term = value?.replace(/\s+/g, ' ').trim() ?? ''
 
   return term.length >= SEARCH_MIN_LENGTH && term.length <= SEARCH_MAX_LENGTH ? term : null
+}
+
+/**
+ * The term the suggestions popup sends to /api/search: lowercased as well, so case variants share one CDN entry and
+ * one billed search. Algolia matching ignores case, so the results are the same.
+ */
+export function suggestionSearchTerm(value: string | null | undefined): string | null {
+  return normalizeSearchTerm(value)?.toLowerCase() ?? null
 }

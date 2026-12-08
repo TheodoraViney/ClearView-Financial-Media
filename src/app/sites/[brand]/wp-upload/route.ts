@@ -16,6 +16,8 @@ import { resolveWpUpload, WP_UPLOAD_URL_HEADER, WP_UPLOADS_MAP, wpUploadsKey } f
  * plain 404: a missing file, not a page, so neither the home page nor the brand's Page not found.
  */
 
+const SANITY_CDN = 'https://cdn.sanity.io/'
+
 type UploadsMap = { exact: Map<string, string>; lower: Map<string, string> }
 
 // The map never changes within a deployment. A failed read is retried on the next request rather than kept.
@@ -77,7 +79,8 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
   const key = wpUploadsKey(original)
   const target = resolveWpUpload(key, (k) => map.exact.get(k)) ?? resolveWpUpload(key.toLowerCase(), (k) => map.lower.get(k))
 
-  if (target === undefined) {
+  // A mis-built map must not send visitors anywhere but the Sanity CDN: treated as a miss.
+  if (target === undefined || !target.startsWith(SANITY_CDN)) {
     // Logged so misses under live traffic can be reviewed after cutover.
     console.warn(`wp upload redirect miss: ${original}`)
 

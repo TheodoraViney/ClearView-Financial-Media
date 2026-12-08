@@ -19,7 +19,9 @@ import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib
 /**
  * Redirects a legacy article URL (`/html/article.php/...`, `/article.php/...`)
  * to its archive page on the article's canonical brand (brandOrigin), the URL
- * the page names as canonical, in one hop. The proxy rewrites those paths here
+ * the page names as canonical, in one hop. Nothing here reads the request's
+ * Host or forwarding headers: a target on the request's own host is sent as a
+ * relative Location, which the browser resolves against the URL it asked for. The proxy rewrites those paths here
  * with the original path and query in the `x-legacy-url` request header.
  *
  * The other legacy pages (`section.php`, `page.php`, `index.php` and the like,
@@ -100,13 +102,25 @@ async function archiveTarget(id: number, brand: EditorialBrandKey): Promise<Targ
   return record && home && isEditorialBrandKey(home) ? { brand: home, path: archiveArticlePath(record) } : undefined
 }
 
-/** A map value as a target, if its brand is known. A value without a brand stays on the request's host. */
+/** A path on the current host: one leading `/`, not `//` or `/\`, which browsers read as another host. */
+const LOCAL_PATH = /^\/(?![/\\])/
+
+/**
+ * A map value as a target, if its brand is known and its path stays on a host of ours. A value without a brand stays
+ * on the request's host.
+ */
 function mapTarget(value: string | undefined): Target | undefined {
   const parsed = value === undefined ? undefined : parseLegacyTarget(value)
 
-  return parsed && (parsed.brand === null || isEditorialBrandKey(parsed.brand))
-    ? { brand: parsed.brand, path: parsed.path }
-    : undefined
+  if (!parsed || !LOCAL_PATH.test(parsed.path)) {
+    return undefined
+  }
+
+  if (parsed.brand === null) {
+    return { brand: null, path: parsed.path }
+  }
+
+  return isEditorialBrandKey(parsed.brand) ? { brand: parsed.brand, path: parsed.path } : undefined
 }
 
 /** Not a 404, which would tell search engines the page is gone. */
@@ -117,9 +131,8 @@ function unavailable(): Response {
 export async function GET(request: NextRequest, { params }: RouteContext<'/sites/[brand]/legacy-article'>) {
   const { brand } = await params
   const legacyUrl = request.headers.get(LEGACY_URL_HEADER)
-  const host = request.headers.get('host')
 
-  if (!isEditorialBrandKey(brand) || !legacyUrl || !host) {
+  if (!isEditorialBrandKey(brand) || !legacyUrl) {
     return notFound()
   }
 
@@ -163,26 +176,23 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
     throw error
   }
 
-  // The request URL itself carries the server's own host, not the reader's.
-  const protocol = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(/:$/, '')
-  const readerOrigin = `${protocol}://${host}`
-
   if (target === undefined) {
     // Logged so misses under live traffic can be reviewed after cutover.
-    console.warn(`legacy redirect miss: ${host} ${legacy.pathname}${legacy.search}`)
+    console.warn(`legacy redirect miss: ${brand} ${legacy.pathname}${legacy.search}`)
 
-    return brandNotFound(readerOrigin)
+    return brandNotFound(brand)
   }
 
   const status = process.env.LEGACY_REDIRECT_STATUS === '301' ? 301 : 302
   // A target with a brand goes to that brand's origin for this environment, the origin its canonical names. Otherwise
-  // the host the reader came in on; an absolute target (ClearView Publishing) keeps its own origin.
-  const base = target.brand ? brandOrigin(target.brand) : readerOrigin
+  // a relative path, so the reader stays on the host they came in on (also on previews and local ports); an absolute
+  // target (ClearView Publishing) keeps its own origin.
+  const location = target.brand ? new URL(target.path, brandOrigin(target.brand)).toString() : target.path
 
   return new Response(null, {
     status,
     headers: {
-      Location: new URL(target.path, base).toString(),
+      Location: location,
       // Browsers keep no copy of a 302, so a corrected map reaches them on the next visit.
       'Cache-Control': status === 301 ? 'public, max-age=86400' : 'no-store',
     },
@@ -195,11 +205,12 @@ const BRAND_NOT_FOUND_PATH = '/archive/missing'
 const BRAND_NOT_FOUND_TIMEOUT_MS = 3000
 
 /**
- * The brand's own Page not found, with header, footer and search, fetched from the site on the reader's host. A route
- * handler cannot render the not-found page itself. Should the fetch fail, the plain page below.
+ * The brand's own Page not found, with header, footer and search, fetched from the brand's origin for this environment
+ * (on a branch preview, the staging host). A route handler cannot render the not-found page itself. Should the fetch
+ * fail, the plain page below.
  */
-async function brandNotFound(origin: string): Promise<Response> {
-  const url = new URL(BRAND_NOT_FOUND_PATH, origin)
+async function brandNotFound(brand: EditorialBrandKey): Promise<Response> {
+  const url = new URL(BRAND_NOT_FOUND_PATH, brandOrigin(brand))
 
   try {
     const page = await fetch(url, {

@@ -12,9 +12,10 @@ import { isMissingExecutiveSummary } from '@/sanity/summary-route'
 /** A 301 may sit in browser and CDN caches for an hour; a 302 is never stored, so an editor can change it. */
 const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } as const
 
-function redirectResponse(location: string | URL, status: 301 | 302): NextResponse {
+/** `privateCache` for a redirect that depends on the visitor's `brand` cookie, which no cache may reuse for another. */
+function redirectResponse(location: string | URL, status: 301 | 302, privateCache = false): NextResponse {
   const response = NextResponse.redirect(location, status)
-  response.headers.set('Cache-Control', REDIRECT_CACHE_CONTROL[status])
+  response.headers.set('Cache-Control', privateCache ? 'private, no-store' : REDIRECT_CACHE_CONTROL[status])
 
   return response
 }
@@ -35,8 +36,9 @@ export default async function proxy(request: NextRequest) {
     return new NextResponse(null, { status: 404 })
   }
 
-  const brand = resolveBrandFromHost(request.headers.get('host') ?? '')
-  const resolved = brand ?? fallbackBrand(request.cookies.get('brand')?.value)
+  const host = request.headers.get('host') ?? ''
+  const brand = resolveBrandFromHost(host)
+  const resolved = brand ?? fallbackBrand(host, request.cookies.get('brand')?.value)
 
   if (!resolved) {
     return NextResponse.next()
@@ -48,7 +50,7 @@ export default async function proxy(request: NextRequest) {
   const cmsRedirect = await findCmsRedirect(resolved, { pathname, search, origin })
 
   if (cmsRedirect) {
-    return redirectResponse(cmsRedirect.location, cmsRedirect.status)
+    return redirectResponse(cmsRedirect.location, cmsRedirect.status, !brand)
   }
 
   // Legacy article URLs, and the other legacy .php pages, go to the redirect handler before the trailing-slash

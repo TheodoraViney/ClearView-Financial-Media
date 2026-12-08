@@ -33,7 +33,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     // Matched on the incoming path, before the proxy rewrites it, so every page and API route gets them.
-    // No Content-Security-Policy and no framing header: ad creative needs the first, Presentation frames the brand sites.
+    // No Content-Security-Policy and no framing header on the live site: ad creative needs the first, Presentation frames
+    // the brand sites. Draft-mode responses get a frame-ancestors-only policy below.
     return [
       {
         source: '/:path*',
@@ -41,7 +42,20 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           // The browsers' default, stated so older ones follow it too: other sites get the origin, never the path.
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // No preload at launch. Left out of `next dev`: HSTS ignores the port, so a pin picked up from
+          // `pnpm dev:https` would break plain-http `pnpm dev` on the same {brand}.localhost names.
+          ...(process.env.NODE_ENV === 'production'
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]
+            : []),
         ],
+      },
+      {
+        // Draft mode only: Visual Editing talks to whichever window frames the page, so only Studio may frame drafts.
+        // Studio can itself run inside the Sanity dashboard, and frame-ancestors checks every ancestor. No ads load in
+        // draft mode. Keyed on the cookie's presence alone, which can only restrict.
+        source: '/:path*',
+        has: [{ type: 'cookie', key: '__prerender_bypass' }],
+        headers: [{ key: 'Content-Security-Policy', value: `frame-ancestors ${studioOrigin()} https://www.sanity.io` }],
       },
     ]
   },

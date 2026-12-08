@@ -63,6 +63,7 @@ pnpm seo:check --origin <production|staging|url>  # per-host SEO checklist, opti
 ```
 
 Copy `.env.example` to `.env.local` and fill the two tokens.
+`SANITY_API_BROWSER_TOKEN` is optional: a separate Viewer token that draft-mode browsers receive instead of the read token.
 
 ### Brand resolution
 
@@ -70,7 +71,8 @@ Copy `.env.example` to `.env.local` and fill the two tokens.
 Pages live under `src/app/sites/[brand]/`.
 Direct requests to `/sites/*` return 404, so the internal prefix is never reachable.
 Unknown hosts (Vercel previews) fall back to `DEFAULT_BRAND`, switchable with the httpOnly `brand` cookie via `/api/brand/{key}`.
-The cookie is ignored on known hosts.
+The cookie is ignored on known hosts, and `/api/brand/{key}` returns 404 there.
+Outside development the fallback applies only to `*.vercel.app` and `localhost`; any other unknown host resolves no brand.
 
 The prefix is `/sites`, not `/_sites`.
 Next treats `_`-prefixed app folders as private and the URL-encoded workaround breaks `generateStaticParams`.
@@ -191,8 +193,12 @@ Google Ad Manager creative loads from origins nobody can enumerate in advance.
 A strict policy either degrades to `unsafe-inline` or blocks ad revenue.
 This is a contractual exclusion.
 
+The one exception is draft mode, which loads no ads.
+Draft-mode responses send `Content-Security-Policy: frame-ancestors` limited to Studio and the Sanity dashboard that can host it (`next.config.ts`).
+
 HSTS ships.
 Do not set the preload flag at launch.
+`next.config.ts` sends `max-age=63072000; includeSubDomains` on every path, except under `next dev`.
 
 ### Do not install @getbrevo/brevo
 

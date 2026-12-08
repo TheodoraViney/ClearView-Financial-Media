@@ -240,6 +240,9 @@ export type EmailCampaign = {
   recipients: { lists: number[]; exclusionLists: number[]; segments: number[]; excludedSegments: number[] }
 }
 
+// Encoded so an id that is not a plain number can never add segments or a query to the request path.
+const campaignPath = (id: number) => `/emailCampaigns/${encodeURIComponent(id)}`
+
 /** Creates a classic email campaign, as a draft unless scheduledAt is set. 201 with the id. */
 export async function createEmailCampaign({
   name,
@@ -260,7 +263,7 @@ export async function createEmailCampaign({
  * Setting scheduledAt schedules or reschedules it. 204.
  */
 export async function updateEmailCampaign(id: number, fields: Partial<EmailCampaignFields>): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}`, { method: 'PUT', body: fields })
+  await brevoFetch(campaignPath(id), { method: 'PUT', body: fields })
 }
 
 /**
@@ -269,12 +272,12 @@ export async function updateEmailCampaign(id: number, fields: Partial<EmailCampa
  * withoutListEmails).
  */
 export async function sendEmailCampaignTest(id: number, emailTo: string[]): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}/sendTest`, { method: 'POST', body: { emailTo } })
+  await brevoFetch(`${campaignPath(id)}/sendTest`, { method: 'POST', body: { emailTo } })
 }
 
 /** Sends the campaign to its recipients immediately. 204; 400 when it cannot be sent, 402 when credits run out. */
 export async function sendEmailCampaignNow(id: number): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}/sendNow`, { method: 'POST' })
+  await brevoFetch(`${campaignPath(id)}/sendNow`, { method: 'POST' })
 }
 
 /**
@@ -284,7 +287,7 @@ export async function sendEmailCampaignNow(id: number): Promise<void> {
  * scheduledAt then puts it back in the queue.
  */
 export async function unscheduleEmailCampaign(id: number): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}/status`, { method: 'PUT', body: { status: 'suspended' } })
+  await brevoFetch(`${campaignPath(id)}/status`, { method: 'PUT', body: { status: 'suspended' } })
 }
 
 /** One campaign without its HTML, with its global statistics only (for the sent count). 404 when the id is unknown. */
@@ -295,7 +298,7 @@ export async function getEmailCampaign(id: number): Promise<EmailCampaign> {
       // Required in Brevo's schema, but every stat inside is nullable, so all of it is treated as optional.
       statistics?: { globalStats?: { sent?: number | null } | null } | null
     }
-  >(`/emailCampaigns/${id}?excludeHtmlContent=true&statistics=globalStats`)
+  >(`${campaignPath(id)}?excludeHtmlContent=true&statistics=globalStats`)
 
   return {
     id: campaign.id,
