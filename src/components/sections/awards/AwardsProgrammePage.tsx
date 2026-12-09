@@ -604,7 +604,7 @@ function WinnersGroup({ group }: { group: WinnersGroupView }) {
         </ul>
       )}
       {rows.length > 0 && (
-        <ul className="grid gap-x-8 gap-y-2 @split:grid-cols-2">
+        <ul className="grid gap-x-8 gap-y-4 @split:grid-cols-2">
           {rows.map((winner) => (
             <li key={winner.key} className={cx(COPY, 'wrap-break-word')}>
               <WinnerLine winner={winner} />
@@ -683,19 +683,21 @@ function FinalistsGroup({ group }: { group: FinalistsGroupView }) {
   )
 }
 
-/** "Category — Winner": the category (a link to its award category page when it has one), then the winner's name. */
+/** The category (a link to its award category page when it has one), the winner's name on the line under it. */
 function WinnerLine({ winner }: { winner: WinnersGroupView['winners'][number] }) {
   return (
     <>
-      {winner.categoryHref ? (
-        <Link href={winner.categoryHref} prefetch={false} className="transition-colors duration-180 ease-out hover:text-accent">
-          {winner.category}
-        </Link>
-      ) : (
-        winner.category
-      )}
-      {' — '}
-      <span className="font-medium text-foreground">{winner.name}</span>
+      <span className="block">
+        {winner.categoryHref ? (
+          <Link href={winner.categoryHref} prefetch={false} className="transition-colors duration-180 ease-out hover:text-accent">
+            {winner.category}
+          </Link>
+        ) : (
+          winner.category
+        )}
+      </span>
+      <span className="sr-only"> — </span>
+      <span className="block font-medium text-foreground">{winner.name}</span>
     </>
   )
 }
