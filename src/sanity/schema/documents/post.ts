@@ -161,7 +161,6 @@ export const post = defineType({
             name: 'credit',
             title: 'Credit',
             type: 'string',
-            description: 'Shown as "Image: {credit}". Leave empty to hide the line.',
           }),
         ],
       }),
