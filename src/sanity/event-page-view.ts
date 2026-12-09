@@ -370,10 +370,7 @@ export function toEventPageView({
         ? {
             heading: sectionHeading(reportTitle),
             content: reportContent,
-            consent: {
-              text: rawCopy.embedConsent?.videoConsentText ?? '',
-              button: rawCopy.embedConsent?.videoConsentButton ?? '',
-            },
+            consent: { text: copy.embedConsentText, button: copy.embedConsentButton },
           }
         : null,
     relatedEvents: {
