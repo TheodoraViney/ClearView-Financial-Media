@@ -32,6 +32,8 @@ export const EVENT_PAGE_COPY_KEYS = [
   'showLessLabel',
   'sponsorSiteLabel',
   'sponsorDialogLinkLabel',
+  'embedConsentText',
+  'embedConsentButton',
 ] as const
 
 export type EventPageCopyKey = (typeof EVENT_PAGE_COPY_KEYS)[number]

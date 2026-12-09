@@ -36,6 +36,7 @@ export const conferenceEvent = defineType({
     { name: 'techDemos', title: 'Tech demos' },
     { name: 'sponsors', title: 'Sponsors' },
     { name: 'relatedCoverage', title: 'Related coverage' },
+    { name: 'postEventReport', title: 'Post-event report' },
     { name: 'seo', title: 'SEO' },
     // Legacy WordPress fields only, all hidden: tab hidden in the Studio. Remove before launch if unused.
     { name: 'media', title: 'Media', hidden: true },
@@ -297,6 +298,39 @@ export const conferenceEvent = defineType({
       group: 'relatedCoverage',
       of: [defineArrayMember({ type: 'reference', to: [{ type: 'post' }], options: { disableNew: true } })],
       validation: (Rule) => Rule.unique(),
+    }),
+    defineField({
+      name: 'postEventReport',
+      title: 'Post-event report',
+      type: 'object',
+      group: 'postEventReport',
+      options: { collapsible: false },
+      // The last section of the page, headed and linked in the section navigation by its title. Optional, but a
+      // title needs content and content needs a title.
+      fields: [
+        defineField({
+          name: 'title',
+          title: 'Title',
+          type: 'string',
+          validation: (Rule) =>
+            Rule.custom((value: string | undefined, context) => {
+              const content = (context.parent as { content?: unknown[] } | undefined)?.content
+
+              return value?.trim() || !content?.length ? true : 'Required'
+            }),
+        }),
+        defineField({
+          name: 'content',
+          title: 'Content',
+          type: 'richText',
+          validation: (Rule) =>
+            Rule.custom((value: unknown[] | undefined, context) => {
+              const title = (context.parent as { title?: string } | undefined)?.title
+
+              return value?.length || !title?.trim() ? true : 'Required'
+            }),
+        }),
+      ],
     }),
     defineField({
       name: 'photographs',

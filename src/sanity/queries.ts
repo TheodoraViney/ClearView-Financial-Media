@@ -742,7 +742,8 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         description[]{ ${ARTICLE_BODY} },
         "descriptionText": pt::text(description)
       },
-      "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands }
+      "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands },
+      postEventReport{ title, content[]{ ${ARTICLE_BODY} } }
     }
   }
 `)
@@ -844,7 +845,9 @@ export const EVENT_PAGE_QUERY = defineQuery(`
     relatedCoverageHeading,
     relatedEventsHeading,
     "defaultHeroImage": defaultHeroImage{ ${IMAGE} },
-    "relatedEvents": relatedEvents[]{ _key, title, "event": event->{ ${RELATED_EVENT} } }
+    "relatedEvents": relatedEvents[]{ _key, title, "event": event->{ ${RELATED_EVENT} } },
+    embedConsentText,
+    embedConsentButton
   }
 `)
 
