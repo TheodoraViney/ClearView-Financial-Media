@@ -57,9 +57,9 @@ const LINK_CLASS =
 
 // The look of each stored heading style; RichText `under` may render it at another level and keeps this look.
 const HEADING_CLASS: Partial<Record<HeadingLevel, string>> = {
-  h2: 'text-title-lg font-medium',
-  h3: 'text-title-md font-medium text-balance',
-  h4: 'text-base leading-title font-medium',
+  h2: 'text-title-lg font-medium text-foreground',
+  h3: 'text-title-md font-medium text-balance text-foreground',
+  h4: 'text-base leading-title font-semibold text-foreground',
 }
 
 const blocks = {
