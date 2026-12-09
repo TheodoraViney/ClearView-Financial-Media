@@ -227,7 +227,7 @@ async function ConferenceEvent({ event, options }: { event: ConferenceEventData;
   const today = await cachedUkToday()
   const [{ data: others }, { data: copy }, ads] = await Promise.all([
     cachedSanity({ query: RELATED_EVENTS_QUERY, params: { eventId: event._id, today }, ...options }),
-    cachedSanity({ query: EVENT_PAGE_QUERY, params: { id: EVENT_PAGE_ID }, ...options }),
+    cachedSanity({ query: EVENT_PAGE_QUERY, params: { id: EVENT_PAGE_ID, consentId: AWARDS_PROGRAMME_PAGE_ID }, ...options }),
     fetchAdUnits('clearview', 'other', options),
   ])
 

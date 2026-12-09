@@ -1,5 +1,6 @@
 import type { PortableTextProps } from 'next-sanity'
 
+import type { EmbedConsentCopy } from '@/components/ui/ConsentEmbed.client'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import type { Definition } from '@/components/ui/DefinitionList'
 import type { MediaImage } from '@/components/ui/Media'
@@ -22,6 +23,7 @@ export const EVENT_PAGE_SECTIONS = [
   'sponsors-and-partners',
   'venue',
   'related-coverage',
+  'post-event-report',
 ] as const
 
 export type EventPageSectionId = (typeof EVENT_PAGE_SECTIONS)[number]
@@ -208,6 +210,13 @@ export type EventPageView = {
   } | null
   venueInfo: { heading: HeadingView; items: Definition[] } | null
   relatedCoverage: { heading: HeadingView; links: RelatedCoverageItemView[] } | null
+  /** The post-summit or post-forum report, headed and linked in the nav by its own title. */
+  postEventReport: {
+    heading: HeadingView
+    content: RichTextValue
+    /** The texts shown instead of an embedded player until the reader allows functional cookies. */
+    consent: EmbedConsentCopy
+  } | null
   relatedEvents: { heading: HeadingView; items: OtherProgrammeView[] }
   ads: Pick<AdUnits, 'top' | 'side'>
 }

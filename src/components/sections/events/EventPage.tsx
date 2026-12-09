@@ -55,15 +55,60 @@ const GRID = 'grid gap-8 md:grid-cols-2 header:grid-cols-3'
  * label, title and status | date | venue | country beside the hero photo with the event logo over it, or the logo
  * alone on a dark box, stacked below the header breakpoint; with neither the text takes the row), the sticky section
  * navigation, then Overview with the event format, Speakers, Why attend, Agenda, Technology demos (v1.3), Sponsors &
- * partners, and Venue beside Related coverage (side by side from md). A person's name opens their biography when
+ * partners, and Venue beside Related coverage (side by side from md). The post-event report (not in the design: the
+ * legacy "Post Summit Report" tab, its own title as heading and nav label) goes between Venue and Related coverage,
+ * which then stack. A person's name opens their biography when
  * they have one, and a sponsor card opens the sponsor pop-up (v1.3).
  * Rail: Side banner, then Related events, which sticks 32px under the header on desktop. Each part without content is
  * left out, its heading and navigation link included.
  */
 export function EventPage({ view }: { view: EventPageView }) {
   const meta = [view.date, view.venue, view.country].filter((item): item is string => Boolean(item))
-  const { overview, speakers, whyAttend, agenda, techDemos, partners, venueInfo, relatedCoverage } = view
+  const { overview, speakers, whyAttend, agenda, techDemos, partners, venueInfo, relatedCoverage, postEventReport } = view
   const media = view.heroImage ?? view.logo
+
+  const venueSection = venueInfo && (
+    <Section id="venue" heading={venueInfo.heading} className="flex min-w-0 flex-col gap-6">
+      {(heading) => (
+        <>
+          {heading}
+          <DefinitionList items={venueInfo.items} variant="plain" />
+        </>
+      )}
+    </Section>
+  )
+  const coverageSection = relatedCoverage && (
+    <Section id="related-coverage" heading={relatedCoverage.heading} className="flex min-w-0 flex-col gap-6">
+      {(heading) => (
+        <>
+          {heading}
+          <ul className="flex flex-col">
+            {relatedCoverage.links.map((link) => (
+              <li key={link.key} className="flex">
+                <LinkRow href={link.href} label={link.label} chevronAlign="top" />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
+  )
+  const reportSection = postEventReport && (
+    <Section id="post-event-report" heading={postEventReport.heading} className={cx(SECTION, 'flex flex-col gap-6')}>
+      {(heading) => (
+        <>
+          {heading}
+          {/* Usually one Issuu publication, held until the reader allows functional cookies. */}
+          <RichText
+            value={postEventReport.content}
+            under={postEventReport.heading?.as ?? 'h1'}
+            embedCopy={postEventReport.consent}
+            className={TEXT}
+          />
+        </>
+      )}
+    </Section>
+  )
 
   return (
     <main className="mx-auto w-full max-w-page header:grid header:grid-cols-article">
@@ -309,38 +354,23 @@ export function EventPage({ view }: { view: EventPageView }) {
             </Section>
           )}
 
-          {(venueInfo || relatedCoverage) && (
-            // Side by side from md (gap 32), stacked 40 apart below it.
-            <div
-              className={cx(SECTION, 'grid items-start gap-10 md:gap-8', venueInfo && relatedCoverage && 'md:grid-cols-2')}
-            >
-              {venueInfo && (
-                <Section id="venue" heading={venueInfo.heading} className="flex min-w-0 flex-col gap-6">
-                  {(heading) => (
-                    <>
-                      {heading}
-                      <DefinitionList items={venueInfo.items} variant="plain" />
-                    </>
-                  )}
-                </Section>
-              )}
-              {relatedCoverage && (
-                <Section id="related-coverage" heading={relatedCoverage.heading} className="flex min-w-0 flex-col gap-6">
-                  {(heading) => (
-                    <>
-                      {heading}
-                      <ul className="flex flex-col">
-                        {relatedCoverage.links.map((link) => (
-                          <li key={link.key} className="flex">
-                            <LinkRow href={link.href} label={link.label} chevronAlign="top" />
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </Section>
-              )}
-            </div>
+          {/* Venue, the post-event report, then Related coverage. Venue and Related coverage sit side by side from md
+              (gap 32), stacked 40 apart below it; with a report between them each takes the row. */}
+          {postEventReport ? (
+            <>
+              {venueInfo && <div className={SECTION}>{venueSection}</div>}
+              {reportSection}
+              {relatedCoverage && <div className={SECTION}>{coverageSection}</div>}
+            </>
+          ) : (
+            (venueInfo || relatedCoverage) && (
+              <div
+                className={cx(SECTION, 'grid items-start gap-10 md:gap-8', venueInfo && relatedCoverage && 'md:grid-cols-2')}
+              >
+                {venueSection}
+                {coverageSection}
+              </div>
+            )
           )}
         </div>
       </div>

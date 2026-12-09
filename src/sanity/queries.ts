@@ -742,7 +742,8 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         description[]{ ${ARTICLE_BODY} },
         "descriptionText": pt::text(description)
       },
-      "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands }
+      "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands },
+      postEventReport{ title, content[]{ ${ARTICLE_BODY} } }
     }
   }
 `)
@@ -804,7 +805,9 @@ export const AWARDS_PROGRAMME_PAGE_QUERY = defineQuery(`
 
 // The event page labels, headings and the editor's sidebar picks (`$id` is EVENT_PAGE_ID), one cached result for every
 // event page. A pick whose event is unpublished or deleted dereferences to a null event and is dropped by the adapter.
-// The page 404s until the document is published.
+// The page 404s until the document is published. `embedConsent`: the cookie notice shown in an embedded player (the
+// post-event report's Issuu or Vimeo embed) until the reader allows it, the awards programme page's texts
+// (`$consentId` is AWARDS_PROGRAMME_PAGE_ID), so ClearView has one notice for its embeds.
 export const EVENT_PAGE_QUERY = defineQuery(`
   *[_id == $id && _type == "eventPage"][0]{
     breadcrumbHomeLabel,
@@ -844,7 +847,8 @@ export const EVENT_PAGE_QUERY = defineQuery(`
     relatedCoverageHeading,
     relatedEventsHeading,
     "defaultHeroImage": defaultHeroImage{ ${IMAGE} },
-    "relatedEvents": relatedEvents[]{ _key, title, "event": event->{ ${RELATED_EVENT} } }
+    "relatedEvents": relatedEvents[]{ _key, title, "event": event->{ ${RELATED_EVENT} } },
+    "embedConsent": *[_id == $consentId && _type == "awardsProgrammePage"][0]{ videoConsentText, videoConsentButton }
   }
 `)
 

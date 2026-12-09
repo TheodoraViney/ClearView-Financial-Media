@@ -290,6 +290,9 @@ export function toEventPageView({
   const techDemos = toTechDemos(event)
   const whyAttendPoints = (event.whyAttend?.points ?? []).filter(filled)
   const coverage = toRelatedCoverage(event)
+  const report = event.postEventReport
+  const reportTitle = filled(report?.title) ? report.title : null
+  const reportContent = richText(report?.content)
   const venue = filled(event.venue?.title) ? event.venue.title : null
   const date = hideDateTime ? null : formatWeekdayDate(startDate, endDate)
   const startTime = hideDateTime ? null : timeRange(event.startTime, event.endTime)
@@ -361,6 +364,18 @@ export function toEventPageView({
         : null,
     venueInfo: venueItems.length > 0 ? { heading: sectionHeading(rawCopy.venueHeading), items: venueItems } : null,
     relatedCoverage: coverage.length > 0 ? { heading: sectionHeading(rawCopy.relatedCoverageHeading), links: coverage } : null,
+    // Shown only with both a title and content; the title is the heading.
+    postEventReport:
+      reportTitle && reportContent
+        ? {
+            heading: sectionHeading(reportTitle),
+            content: reportContent,
+            consent: {
+              text: rawCopy.embedConsent?.videoConsentText ?? '',
+              button: rawCopy.embedConsent?.videoConsentButton ?? '',
+            },
+          }
+        : null,
     relatedEvents: {
       heading: sectionHeading(rawCopy.relatedEventsHeading),
       items: relatedEventItems(rawCopy.relatedEvents, others, { excludeId: event._id, clean: stegaClean }).map(
@@ -370,21 +385,23 @@ export function toEventPageView({
     ads: { top: ads.top, side: ads.side },
   }
 
-  // One link per section that has content, in page order.
-  const sections: [EventPageSectionId, unknown, EventPageCopyKey][] = [
-    ['overview', view.overview, 'navOverviewLabel'],
-    ['speakers', view.speakers, 'navSpeakersLabel'],
-    ['why-attend', view.whyAttend, 'navWhyAttendLabel'],
-    ['agenda', view.agenda, 'navAgendaLabel'],
-    ['technology-demos', view.techDemos, 'navTechDemosLabel'],
-    ['sponsors-and-partners', view.partners, 'navSponsorsLabel'],
-    ['venue', view.venueInfo, 'navVenueLabel'],
-    ['related-coverage', view.relatedCoverage, 'navRelatedCoverageLabel'],
-  ]
+  // One link per section that has content, in page order. A link whose label is not filled in yet is left out; its
+  // section still shows. The post-event report, after Venue, is linked by its own title.
+  const link = (id: EventPageSectionId, section: unknown, label: EventPageCopyKey) =>
+    section && filled(copy[label]) ? [{ id, label: copy[label] }] : []
 
-  // A link whose label is not filled in yet is left out; its section still shows.
   return {
     ...view,
-    nav: sections.flatMap(([id, section, label]) => (section && filled(copy[label]) ? [{ id, label: copy[label] }] : [])),
+    nav: [
+      ...link('overview', view.overview, 'navOverviewLabel'),
+      ...link('speakers', view.speakers, 'navSpeakersLabel'),
+      ...link('why-attend', view.whyAttend, 'navWhyAttendLabel'),
+      ...link('agenda', view.agenda, 'navAgendaLabel'),
+      ...link('technology-demos', view.techDemos, 'navTechDemosLabel'),
+      ...link('sponsors-and-partners', view.partners, 'navSponsorsLabel'),
+      ...link('venue', view.venueInfo, 'navVenueLabel'),
+      ...(view.postEventReport && reportTitle ? [{ id: 'post-event-report' as const, label: reportTitle }] : []),
+      ...link('related-coverage', view.relatedCoverage, 'navRelatedCoverageLabel'),
+    ],
   }
 }
