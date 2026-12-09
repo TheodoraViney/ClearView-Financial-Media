@@ -94,7 +94,7 @@ export function PublicationHeader({
       <HeaderStateProvider>
         {/* gap-3 below md: logo, brand switcher, search and menu fit 360px with the widest logo. */}
         <Container className="flex h-full items-center justify-between gap-3 md:gap-6 header:px-16">
-          <div className="flex shrink-0 items-center gap-2 header:gap-3">
+          <div className="flex shrink-0 items-center gap-2 self-stretch header:gap-3">
             <HeaderLogo
               logo={logo}
               homeHref={homeHref}

@@ -17,6 +17,9 @@ import type { HeaderBrand } from './types'
  * breakpoint a mouse opens it on hover; a click toggles it and a click on a hover-opened panel pins it. Escape closes
  * and returns focus to the button; focus leaving or a press outside closes. Opening it closes search and the menu.
  * Nothing between it and the header is positioned, so the panel is placed against the header.
+ *
+ * The hover area runs the header's full height and the panel starts right at its bottom edge, drawing the header's
+ * bottom rule as its own top border, so moving down from the button reaches the panel without leaving it.
  */
 export function BrandSwitcher({ brands }: { brands: HeaderBrand[] }) {
   const [open, setOpen] = useState(false)
@@ -63,7 +66,7 @@ export function BrandSwitcher({ brands }: { brands: HeaderBrand[] }) {
   return (
     <div
       ref={root}
-      className="flex items-center"
+      className="flex items-center self-stretch"
       onPointerEnter={(event) => {
         if (canHover(event) && !open) {
           show('hover')
@@ -116,7 +119,7 @@ export function BrandSwitcher({ brands }: { brands: HeaderBrand[] }) {
       <div
         id={panelId}
         className={cx(
-          'absolute inset-x-0 top-full z-10 mt-px border-b border-border bg-white shadow-dropdown transition-reveal duration-180 ease-smooth',
+          'absolute inset-x-0 top-full z-10 border-y border-border bg-white shadow-dropdown transition-reveal duration-180 ease-smooth',
           open ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1.5 opacity-0',
         )}
       >
