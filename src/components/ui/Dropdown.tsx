@@ -95,7 +95,7 @@ export function Dropdown({
         multi={multiple}
         syncKey={syncKey}
         value={
-          <span id={`${id}-value`} className="min-w-0 truncate">
+          <span id={`${id}-value`} className="min-w-0 truncate leading-normal">
             {value}
           </span>
         }

@@ -161,8 +161,6 @@ export const post = defineType({
             name: 'credit',
             title: 'Credit',
             type: 'string',
-            description: 'Shown as "Image: {credit}". Starts as the brand name.',
-            validation: (Rule) => Rule.required(),
           }),
         ],
       }),

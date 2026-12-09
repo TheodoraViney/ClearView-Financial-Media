@@ -94,7 +94,7 @@ export const legacyWpIdField = defineField({
  *
  * `required` makes the asset itself mandatory; alt text is always required
  * once an asset is attached. `fields` adds fields after the alt text, such as
- * a credit line.
+ * a credit line; they sit in one row with it.
  */
 export const imageField = (
   name: string,
@@ -113,7 +113,12 @@ export const imageField = (
     description: options.description,
     group: options.group,
     options: { hotspot: true },
-    fields: [altField, ...(options.fields ?? [])],
+    ...(options.fields?.length
+      ? {
+          fieldsets: [{ name: 'details', title: 'Details', options: { columns: 2 } }],
+          fields: [altField, ...options.fields].map((field) => ({ ...field, fieldset: 'details' })),
+        }
+      : { fields: [altField] }),
     validation: options.required ? (Rule) => Rule.required() : undefined,
   })
 
