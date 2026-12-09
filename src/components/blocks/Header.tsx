@@ -1,9 +1,9 @@
 import { stegaClean } from 'next-sanity'
 
-import type { BrandKey } from '@/brands'
+import { BRAND_KEYS, brandOrigin, isBrandKey, type BrandKey } from '@/brands'
 import { GroupHeader } from '@/components/sections/header/GroupHeader'
 import { PublicationHeader } from '@/components/sections/header/PublicationHeader'
-import type { HeaderItem } from '@/components/sections/header/types'
+import type { HeaderBrand, HeaderItem } from '@/components/sections/header/types'
 import { SEARCH_LABEL_DEFAULTS } from '@/lib/search-term'
 import { brandTitle } from '@/sanity/brand-title'
 
@@ -55,8 +55,35 @@ export function Header({ data, brand }: { data: ShellData; brand: BrandKey }) {
       ? [header.subscribeLabel, header.subscribe?.label].find((label) => stegaClean(label)?.trim())
       : undefined
 
-    return <PublicationHeader {...props} subscribe={subscribeLabel ? { label: subscribeLabel } : null} />
+    return (
+      <PublicationHeader
+        {...props}
+        brands={otherBrands(data)}
+        subscribe={subscribeLabel ? { label: subscribeLabel } : null}
+      />
+    )
   }
 
   return <GroupHeader {...props} />
+}
+
+/**
+ * The publication header's brand switcher: every other brand with a logo in Brand settings, linking to its home page
+ * on its own domain. ClearView's group header has none.
+ */
+function otherBrands(data: ShellData): HeaderBrand[] {
+  return (data.otherBrands ?? [])
+    .map((item): HeaderBrand | null => {
+      const key = stegaClean(item.key)
+
+      if (!key || !isBrandKey(key)) {
+        return null
+      }
+
+      const logo = toLogo(item.logo, brandTitle(key, item.title))
+
+      return logo ? { key, href: `${brandOrigin(key)}/`, domain: stegaClean(item.domain) ?? null, logo } : null
+    })
+    .filter(isPresent)
+    .sort((a, b) => BRAND_KEYS.indexOf(a.key) - BRAND_KEYS.indexOf(b.key))
 }
