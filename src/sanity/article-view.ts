@@ -199,7 +199,7 @@ export function fromPost({
           photo: toImage(post.author.photo),
         }
       : null,
-    hero: image ? { image, credit: post.image?.credit ?? null } : null,
+    hero: image ? { image, credit: post.image?.credit?.trim() || null } : null,
     readingMinutes: readingMinutes(bodyWords(post.content) + bodyWords(post.contentAfter)),
     body,
     shareUrl,
