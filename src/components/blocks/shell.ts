@@ -11,13 +11,18 @@ import type { SHELL_QUERY_RESULT } from '@/sanity/types'
 /** The site shell query result: header, footer and brand logo. */
 export type ShellData = StegaBranded<SHELL_QUERY_RESULT>
 
-export type NavLinkData = { _key: string; label: string | null; link: ResolvableLink | null }
+export type NavLinkData = {
+  _key: string
+  label: string | null
+  link: ResolvableLink | null
+  openInNewTab?: boolean | null
+}
 
 export function toLink(item: NavLinkData, brand: BrandKey): HeaderLink | null {
   // Cross-brand internal targets resolve to absolute URLs; a target with no route drops the item.
   const href = resolveHref(item.link, brand)
 
-  return href && item.label ? { key: item._key, label: item.label, href } : null
+  return href && item.label ? { key: item._key, label: item.label, href, newTab: item.openInNewTab === true } : null
 }
 
 export const isPresent = <T,>(value: T | null): value is T => value !== null

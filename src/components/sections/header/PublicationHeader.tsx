@@ -17,7 +17,7 @@ export type PublicationHeaderProps = HeaderProps & {
   subscribe: { label: string } | null
 }
 
-type NavLinkComponent = ComponentType<{ href: string; className?: string; children: ReactNode }>
+type NavLinkComponent = ComponentType<{ href: string; newTab?: boolean; className?: string; children: ReactNode }>
 
 // Hover and the current page both take the brand accent; the current item adds weight and a bottom bar.
 // The link fills the header height (for the current bar), so its keyboard outline is drawn on the label instead:
@@ -46,7 +46,7 @@ function NavItems({
     <ul className={className}>
       {links.map((link) => (
         <li key={link.key} className="flex flex-col">
-          <LinkComponent href={link.href} className={linkClassName}>
+          <LinkComponent href={link.href} newTab={link.newTab} className={linkClassName}>
             <span className={NAV_LABEL}>{link.label}</span>
           </LinkComponent>
         </li>
