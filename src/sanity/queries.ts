@@ -37,7 +37,8 @@ export const SHELL_QUERY = defineQuery(`
         _type,
         label,
         link{ ${LINK_TARGET} },
-        links[]{ _key, _type, label, link{ ${LINK_TARGET} } }
+        openInNewTab,
+        links[]{ _key, _type, label, link{ ${LINK_TARGET} }, openInNewTab }
       },
       searchPlaceholder,
       searchLabels,
@@ -51,7 +52,7 @@ export const SHELL_QUERY = defineQuery(`
       columns[]{
         _key,
         title,
-        links[]{ _key, label, link{ ${LINK_TARGET} } }
+        links[]{ _key, label, link{ ${LINK_TARGET} }, openInNewTab }
       },
       socialHeading,
       social[]{ _key, name, url, icon{ asset->{ url } } },

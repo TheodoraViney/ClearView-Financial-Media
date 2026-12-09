@@ -54,6 +54,12 @@ export const navLink = defineType({
       documentTypes: ['page', 'category', 'topic', 'region'],
       filter: menuTargets,
     }),
+    defineField({
+      name: 'openInNewTab',
+      title: 'Open in a new tab',
+      type: 'boolean',
+      initialValue: false,
+    }),
   ],
   preview: {
     select: {

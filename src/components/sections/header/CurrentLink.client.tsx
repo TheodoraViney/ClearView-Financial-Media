@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { createContext, use, type ReactNode } from 'react'
 
 import { type NavSection, sectionOfHref, sectionOfPath, useDeclaredNavSection } from './nav-section.client'
+import { newTabProps } from './new-tab'
 
 // The proxy rewrites `/{path}` to `/sites/{brand}/{path}`. Strip the internal prefix in case
 // the router reports the rewritten path, so server and client agree on the public one.
@@ -93,10 +94,12 @@ export function CurrentHrefScope({ hrefs, children }: { hrefs: readonly string[]
  */
 export function CurrentLink({
   href,
+  newTab,
   className,
   children,
 }: {
   href: string
+  newTab?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -108,6 +111,7 @@ export function CurrentLink({
   return (
     <Link
       href={href}
+      {...newTabProps(newTab)}
       aria-current={current ? 'page' : undefined}
       className={className}
     >

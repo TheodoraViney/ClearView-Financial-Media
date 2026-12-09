@@ -1,6 +1,6 @@
 export type HeaderLogo = { src: string; width: number; height: number; alt: string }
 
-/** `newTab`: the link leaves for another host (a sister publication in the ClearView "Publications" group). */
+/** `newTab`: the editor ticked "Open in a new tab" on the link. */
 export type HeaderLink = { key: string; label: string; href: string; newTab?: boolean }
 
 export type HeaderItem =

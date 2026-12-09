@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { IconButton } from '@/components/ui/IconButton'
 
 import { useHeaderState } from './HeaderState.client'
+import { newTabProps } from './new-tab'
 import type { HeaderLink } from './types'
 
 /** The menu button below the header breakpoint. */
@@ -124,7 +125,7 @@ export function MenuGroup({ label, links }: { label: string; links: HeaderLink[]
               <li key={link.key}>
                 <Link
                   href={link.href}
-                  {...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  {...newTabProps(link.newTab)}
                   className="flex min-h-11 items-center px-4 text-base leading-none text-grey transition-colors duration-180 ease-out hover:text-foreground"
                 >
                   {link.label}

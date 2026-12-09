@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { cx } from '@/components/ui/cx'
 import { Icon } from '@/components/ui/Icon'
 
+import { newTabProps } from './new-tab'
 import type { HeaderLink } from './types'
 
 /**
@@ -113,7 +114,7 @@ export function NavDropdown({ label, links }: { label: string; links: HeaderLink
           <li key={link.key}>
             <Link
               href={link.href}
-              {...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              {...newTabProps(link.newTab)}
               className="block px-5 py-2.5 text-sm leading-copy whitespace-nowrap text-grey transition-colors duration-180 ease-smooth hover:bg-surface-hover hover:text-foreground"
             >
               {link.label}
