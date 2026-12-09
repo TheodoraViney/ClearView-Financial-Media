@@ -124,6 +124,7 @@ export function MenuGroup({ label, links }: { label: string; links: HeaderLink[]
               <li key={link.key}>
                 <Link
                   href={link.href}
+                  {...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   className="flex min-h-11 items-center px-4 text-base leading-none text-grey transition-colors duration-180 ease-out hover:text-foreground"
                 >
                   {link.label}

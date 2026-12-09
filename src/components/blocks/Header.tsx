@@ -20,7 +20,11 @@ export function Header({ data, brand }: { data: ShellData; brand: BrandKey }) {
   const items: HeaderItem[] = (header.navigation ?? [])
     .map((item): HeaderItem | null => {
       if (item._type === 'navGroup') {
-        const links = (item.links ?? []).map((link) => toLink(link, brand)).filter(isPresent)
+        // Group links pointing at another host (the other publications) open in a new tab.
+        const links = (item.links ?? [])
+          .map((link) => toLink(link, brand))
+          .filter(isPresent)
+          .map((link) => ({ ...link, newTab: /^https?:\/\//.test(link.href) }))
 
         return links.length > 0 && item.label
           ? { kind: 'group', key: item._key, label: item.label, links }

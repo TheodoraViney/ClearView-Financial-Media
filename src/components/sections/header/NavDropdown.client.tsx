@@ -113,6 +113,7 @@ export function NavDropdown({ label, links }: { label: string; links: HeaderLink
           <li key={link.key}>
             <Link
               href={link.href}
+              {...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className="block px-5 py-2.5 text-sm leading-copy whitespace-nowrap text-grey transition-colors duration-180 ease-smooth hover:bg-surface-hover hover:text-foreground"
             >
               {link.label}

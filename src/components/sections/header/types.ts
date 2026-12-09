@@ -1,6 +1,7 @@
 export type HeaderLogo = { src: string; width: number; height: number; alt: string }
 
-export type HeaderLink = { key: string; label: string; href: string }
+/** `newTab`: the link leaves for another host (a sister publication in the ClearView "Publications" group). */
+export type HeaderLink = { key: string; label: string; href: string; newTab?: boolean }
 
 export type HeaderItem =
   | ({ kind: 'link' } & HeaderLink)
