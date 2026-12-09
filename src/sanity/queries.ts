@@ -71,6 +71,13 @@ export const SHELL_QUERY = defineQuery(`
       footerLogo{ "alt": asset->altText, asset->{ url, metadata{ dimensions{ width, height } } } },
       ${ADVERTISING}
     },
+    // The publication header's brand switcher: the other brands' Brand settings, one per fixed brand id.
+    "otherBrands": *[_type == "brand" && key.current != $brand && _id == "brand-" + key.current]{
+      "key": key.current,
+      title,
+      domain,
+      logo{ "alt": asset->altText, asset->{ url, metadata{ dimensions{ width, height } } } }
+    },
     "subscribeModal": *[_id == $subscribeModalId && _type == "subscribeModal"][0]{ ${SUBSCRIBE_MODAL} }
   }
 `)
