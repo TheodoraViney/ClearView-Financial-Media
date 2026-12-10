@@ -719,6 +719,16 @@ const searchPath = (q, kind) => `/search?${new URLSearchParams({ q, kind }).toSt
 /** `http://tom.burroughes@wealthbriefing.com` (192007): a mailto typed as http. */
 const HTTP_EMAIL = /^https?:\/\/([^/@:\s]+@[^/@:\s]+\.[a-z]{2,})\/?$/i
 
+/**
+ * Profound (`*.profundcom.net`) hosted the group's lead forms, mostly report downloads. The client no longer uses
+ * them, so a form link leads to ClearView Publishing's Research listing (RESEARCH_LISTING_PATH in src/lib/links.ts, on
+ * BRANDS.clearview.host in src/brands.ts; the legacy WordPress site serves the same path until cutover). Any other
+ * Profound link (`fwd.php`, `fd.php`, the bare host) is dead and is unwrapped.
+ */
+const PROFOUND_HOST = /(^|\.)profundcom\.net$/
+const PROFOUND_FORM = /^\/dms\/editor_forms\//i
+const RESEARCH_URL = 'https://clearviewpublishing.com/resource-categories/research'
+
 /** A legacy pixel length: `300`, `300px`, ` 300 ` -> 300. Percentages, `auto` and other units -> null. */
 function pixels(value) {
   const match = /^\s*(\d{1,5})(?:\.\d+)?\s*(?:px)?\s*$/i.exec(value ?? '')
@@ -941,6 +951,11 @@ function resolveHref(rawHref, ctx, base, issues) {
   if (url.protocol === 'mailto:') return { href: url.href }
 
   const bare = url.hostname.toLowerCase().replace(/^www\./, '')
+  if (PROFOUND_HOST.test(bare)) {
+    if (!PROFOUND_FORM.test(url.pathname)) return { unwrap: 'profound' }
+    issues.profoundFormLinks++
+    return { href: RESEARCH_URL, internal: true }
+  }
   const legacy = LEGACY_HOSTS[bare]
   const path = url.pathname.replace(/\/{2,}/g, '/')
   const kind = legacy && KEYWORD_KINDS.find(([pattern]) => pattern.test(path))?.[1]
@@ -1011,6 +1026,7 @@ function emptyIssues() {
     keywordBroken: [],
     escapedMarkup: false,
     externalMapped: 0,
+    profoundFormLinks: 0,
     droppedMediaValues: [],
     mediaRefs: [],
   }
@@ -1536,6 +1552,7 @@ export function normalizeRow(input, ctx) {
     for (const [kind, n] of Object.entries(issues.keywordLinks)) bump(report.keywordLinks, kind, n)
     report.shortcodes += issues.shortcodes
     report.externalMapped += issues.externalMapped
+    report.profoundFormLinks += issues.profoundFormLinks
     if (video.invalid) report.videoIdInvalid.push({ id, value: video.invalid })
     if (video.inBody) report.videoIdInBody.push(id)
     for (const key of Object.keys(deadStreams)) bump(report.deadStreams, key)
@@ -1621,6 +1638,7 @@ export function createReport() {
     videoIdInBody: [],
     deadStreams: {},
     externalMapped: 0,
+    profoundFormLinks: 0,
     externalImageHosts: {},
     externalImages: [],
     junkImages: [],
@@ -1740,6 +1758,7 @@ function summary(report, outDir) {
     `keyword links to /search: ${pairs(report.keywordLinks)} (shortcodes ${report.shortcodes})`,
     `keyword links unwrapped, keyword unreadable: ${ids(report.keywordBroken)}`,
     `links unwrapped: ${pairs(report.unwrappedLinks)}`,
+    `Profound form links pointed to Research: ${report.profoundFormLinks}`,
     `text fields that held markup: ${pairs(report.textMarkup)}`,
     `injected markup dropped (${report.injectedMarkup.length}): ${report.injectedMarkup.map((item) => `${item.id} ${item.field}`).join(', ') || '-'}`,
     `media values with markup dropped: ${ids(report.droppedMediaValues)}`,

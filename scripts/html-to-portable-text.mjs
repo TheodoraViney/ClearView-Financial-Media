@@ -570,6 +570,18 @@ function domClean(doc, notes) {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
+ * Profound (`*.profundcom.net`) hosted the group's lead forms. The client no longer uses them, so a link there loses
+ * its annotation and keeps its text, as the archive export unwraps it (scripts/archive/normalize.mjs).
+ */
+export const isProfoundUrl = (value) => {
+  try {
+    return /(^|\.)profundcom\.net$/i.test(new URL(String(value ?? '').trim()).hostname)
+  } catch {
+    return false
+  }
+}
+
+/**
  * -> {href, status: 'keep' | 'repair' | 'drop', scheme, reason}
  *
  * `drop` means the annotation goes and the text stays. Nothing here invents a
@@ -586,6 +598,9 @@ export function normaliseHref(raw) {
     const lower = scheme[1].toLowerCase()
     if (!LINK_SCHEMES.includes(lower)) {
       return { href, status: 'drop', scheme: lower, reason: `scheme not in the richText allowlist` }
+    }
+    if (isProfoundUrl(href)) {
+      return { href, status: 'drop', scheme: lower, reason: 'Profound form host, no longer used' }
     }
     // Sanity's uri rule matches the scheme case-sensitively.
     const normalised = lower + href.slice(scheme[1].length)
