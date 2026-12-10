@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Onest } from 'next/font/google'
+import { preconnect } from 'react-dom'
 
 import './globals.css'
 
@@ -14,6 +15,9 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
+  // Every content image, the LCP image of most pages among them, comes from the Sanity image CDN.
+  preconnect('https://cdn.sanity.io')
+
   return (
     <html
       lang="en-GB"

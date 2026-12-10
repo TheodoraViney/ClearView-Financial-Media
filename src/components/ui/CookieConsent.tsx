@@ -1,3 +1,5 @@
+import { preconnect } from 'react-dom'
+
 import { BRANDS, brandColorVars, type BrandKey } from '@/brands'
 
 /*
@@ -41,6 +43,9 @@ const gtmLoader = (brand: BrandKey) =>
 
 /** The consent scripts for the brand's live pages. Not rendered in draft mode, so the banner never covers previews. */
 export function CookieConsent({ brand }: { brand: BrandKey }) {
+  // The banner is the largest paint of text-led pages on a first visit, so its script host is connected early.
+  preconnect('https://cdn-cookieyes.com')
+
   return (
     <>
       {/* Adds CookieYes itself: an async <script src> here would be hoisted into <head> and could run before the defaults. */}
