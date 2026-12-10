@@ -375,6 +375,7 @@ export function toAwardsProgrammeView({
           heading: sectionHeading(rawCopy.marketingKitHeading),
           text: copy.marketingKitText,
           link: { label: copy.acclaimLinkLabel, href: acclaimLink },
+          thumbnail: toImage(edition.acclaimThumbnail),
         }
       : null,
     faq: faq.length > 0 ? { heading: sectionHeading(rawCopy.faqHeading), items: faq } : null,

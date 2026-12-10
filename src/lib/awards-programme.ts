@@ -165,7 +165,7 @@ export type AwardsProgrammeView = {
     allLabel: string
     groups: WinnersGroupView[]
   } | null
-  acclaim: { heading: HeadingView; text: string; link: LinkView } | null
+  acclaim: { heading: HeadingView; text: string; link: LinkView; thumbnail: MediaImage | null } | null
   faq: { heading: HeadingView; items: FaqItemView[] } | null
   /**
    * The right rail's "Other awards programmes" (design v1.11): every open edition, the editor's pins first; the
