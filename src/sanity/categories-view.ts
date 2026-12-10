@@ -22,6 +22,7 @@ import {
   type RelatedTopicsView,
 } from '@/lib/categories'
 import { resolveHref } from '@/lib/links'
+import { SEARCH_PATH } from '@/lib/search-page'
 
 import { toHeading } from './heading'
 import { toImage } from './image'
@@ -177,10 +178,22 @@ export function articleListingHrefs(context: Pick<ArticleListingContext, 'list' 
   return context.list.items.flatMap((item) => toCard(item, context.brand)?.href ?? [])
 }
 
-/** The articles list block's props: filters, the featured story (page 1), the cards and the pagination. */
+/**
+ * The note under the list that points to Search for the full archive: its text and button label as stored, or null
+ * while either is empty (no fallback to the design text).
+ */
+function toArchiveNote(labels: CategoriesLabels): ArticleListingView['archiveNote'] {
+  const text = labels.archiveNoteText
+  const buttonLabel = labels.archiveNoteButtonLabel
+
+  return stegaClean(text).trim() && stegaClean(buttonLabel).trim() ? { text, buttonLabel, href: SEARCH_PATH } : null
+}
+
+/** The articles list block's props: filters, featured story (page 1), cards, archive note and pagination. */
 export function toArticleListingView(block: BlockOf<'articleListing'>, context: ArticleListingContext): ArticleListingView {
   const { data, filters, list, brand } = context
   const { state } = filters
+  const labels = toLabels(block)
   const total = pageCount(list.total)
   const cards = list.items.map((item) => toCard(item, brand)).filter((card): card is CategoriesCardView => card !== null)
   const first = state.page === 1
@@ -205,7 +218,7 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
 
   return {
     state,
-    labels: toLabels(block),
+    labels,
     filters: {
       topics: data.topics.filter((item) => item.slug && inView(state.topics)(item)).map(option(state.topics, 'topics')),
       // Every region is listed; one with no posts in the view (the brand, the page and its category) is disabled
@@ -224,6 +237,7 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
     },
     featured: first ? (cards[0] ?? null) : null,
     items: first ? cards.slice(1) : cards,
+    archiveNote: toArchiveNote(labels),
     pagination: {
       current: state.page,
       total,

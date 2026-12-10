@@ -28,6 +28,8 @@ export const CATEGORIES_LABEL_KEYS = [
   'previousLabel',
   'nextLabel',
   'topicHintLabel',
+  'archiveNoteText',
+  'archiveNoteButtonLabel',
 ] as const
 
 export type CategoriesLabels = Record<(typeof CATEGORIES_LABEL_KEYS)[number], string>
@@ -243,6 +245,8 @@ export type ArticleListingView = {
   /** Page 1 only: the first post of the list. */
   featured: CategoriesCardView | null
   items: CategoriesCardView[]
+  /** The note under the list that points to Search. Null while either of its labels is empty. */
+  archiveNote: { text: string; buttonLabel: string; href: string } | null
   pagination: {
     current: number
     total: number

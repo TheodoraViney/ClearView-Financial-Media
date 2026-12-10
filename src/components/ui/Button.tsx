@@ -19,6 +19,8 @@ const VARIANTS = {
   'outline-accent': 'inset-ring inset-ring-accent text-accent hover:bg-accent hover:text-white',
   // Accent ring and label on white, the brand tint on hover (shared listings empty state "Clear filters").
   'outline-accent-tint': 'bg-white inset-ring inset-ring-accent text-accent hover:bg-surface-hover',
+  // The same on a `surface-hover` panel: a deeper tint on hover (Categories archive note).
+  'outline-accent-on-tint': 'bg-white inset-ring inset-ring-accent text-accent hover:bg-surface-tint',
   // Thin neutral ring, accent ring and label on hover (article Share and Copy link).
   subtle: 'bg-white inset-ring inset-ring-border text-foreground hover:inset-ring-accent hover:text-accent',
   // primary-button `filled-light`: white with a dark label, `border` grey on hover (awards programme masthead).
