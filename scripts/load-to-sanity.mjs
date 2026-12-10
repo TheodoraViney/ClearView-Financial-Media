@@ -72,7 +72,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createClient } from '@sanity/client'
 
-import { blockText, convert } from './html-to-portable-text.mjs'
+import { blockText, convert, isProfoundUrl } from './html-to-portable-text.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE_DIR = `${ROOT}/.migration-source`
@@ -1085,7 +1085,7 @@ function buildCompanies(plan, records) {
       title,
       slug: { _type: 'slug', current: slugify(record.slug || title) || `company-${record.id}` },
       logo: logoId ? image(plan, logoId, 'companyLogo', { where, parentTitle: title }) : undefined,
-      websiteUrl: cleanUrl(plan, record.fields?.pods_meta_website_url, `${where} websiteUrl`),
+      websiteUrl: withoutProfoundForm(cleanUrl(plan, record.fields?.pods_meta_website_url, `${where} websiteUrl`)),
       about: prose(record.fields?.pods_meta_comp_about, { where: `${where} about`, fallbackAlt: title }, plan),
       address: textOf(record.fields?.pods_meta_company_address),
       googleMapLocation: textOf(record.fields?.pods_meta_google_map_location),
@@ -1787,7 +1787,7 @@ function buildEvents(plan, records, ids) {
         title,
       ),
       photographs: gallery(plan, record.fields[`acf[${F.photographs}]`], where, title),
-      registerButtonLink: cleanUrl(plan, record.fields[`acf[${F.registerButtonLink}]`], `${where} registerButtonLink`),
+      registerButtonLink: withoutProfoundForm(cleanUrl(plan, record.fields[`acf[${F.registerButtonLink}]`], `${where} registerButtonLink`)),
       register: prose(record.fields[`acf[${F.register}]`], { where: `${where} register`, fallbackAlt: title }, plan),
       faqs: prose(record.fields[`acf[${F.faqs}]`], { where: `${where} faqs`, fallbackAlt: title }, plan),
       customTabs: keyed(
@@ -2054,6 +2054,15 @@ const textOf = (value) => {
 function countryOf(value) {
   if (isEmpty(value)) return undefined
   return String(value.value)
+}
+
+/**
+ * A company website or register button that points to a Profound form (`*.profundcom.net/dms/editor_forms/…`) is left
+ * empty: the client no longer uses those forms. Profound's own site, on the bare host, stays. A resource's download
+ * link is not passed through here.
+ */
+function withoutProfoundForm(url) {
+  return url && isProfoundUrl(url) && new URL(url).pathname.startsWith('/dms/editor_forms/') ? undefined : url
 }
 
 function cleanUrl(plan, value, where) {
