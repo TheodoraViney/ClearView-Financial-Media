@@ -427,7 +427,9 @@ const ARTICLE_LISTING = /* groq */ `
   readArticleLabel,
   previousLabel,
   nextLabel,
-  topicHintLabel
+  topicHintLabel,
+  archiveNoteText,
+  archiveNoteButtonLabel
 `
 
 // Related topics: the editor's categories and topics in order; unpublished ones dereference to null and drop out.

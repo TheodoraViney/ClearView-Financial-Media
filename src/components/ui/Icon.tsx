@@ -18,6 +18,7 @@ import { DownloadIcon } from './icons/download'
 import { DownloadTrayIcon } from './icons/download-tray'
 import { DropdownChevronIcon } from './icons/dropdown-chevron'
 import { GlassesIcon } from './icons/glasses'
+import { InfoIcon } from './icons/info'
 import { LinkIcon } from './icons/link'
 import { MenuIcon } from './icons/menu'
 import { MenuCloseIcon } from './icons/menu-close'
@@ -63,6 +64,7 @@ export const iconMap = {
   public: PublicIcon,
   document: DocumentIcon,
   glasses: GlassesIcon,
+  info: InfoIcon,
   comment: CommentIcon,
   'people-moves': PeopleMovesIcon,
   'stat-article': StatArticleIcon,

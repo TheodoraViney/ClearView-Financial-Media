@@ -8,7 +8,7 @@ import { adminLabelField } from '../fields'
 /*
  * The articles list of the Categories page (WB / WBA / FWR, /categories): the sticky Topics, Geographical focus and
  * Date sort filter bar with its "Select a topic" hint, the featured story on page 1, the cards with Banner 3, the empty
- * state and the pagination. The posts, the filter options and the URL state come from the Categories route; this block
+ * state, the archive note (a pointer to Search) and the pagination. The posts, the filter options and the URL state come from the Categories route; this block
  * holds every visible label. The design texts are the fields' initial values only: the page renders what is stored.
  */
 
@@ -49,6 +49,7 @@ export const articleListing = defineType({
   fieldsets: [
     { name: 'filters', title: 'Filters', options: { collapsible: true, collapsed: true, columns: 2 } },
     { name: 'list', title: 'List and empty state', options: { collapsible: true, collapsed: true, columns: 2 } },
+    { name: 'archiveNote', title: 'Archive note', options: { collapsible: true, collapsed: true } },
     { name: 'pagination', title: 'Pagination', options: { collapsible: true, collapsed: true, columns: 2 } },
   ],
   fields: [
@@ -73,6 +74,14 @@ export const articleListing = defineType({
     label('clearFiltersLabel', 'Clear filters button', 'filters', 'Clear filters'),
     label('emptyStateText', 'Empty state text', 'list', 'No articles match the selected filters.'),
     label('readArticleLabel', 'Read article link', 'list', 'Read article'),
+    // Under the list, before the pagination; the button links to the brand's Search page.
+    label(
+      'archiveNoteText',
+      'Archive note text',
+      'archiveNote',
+      'This page shows the most recent articles. To browse the full archive, use Search.',
+    ),
+    label('archiveNoteButtonLabel', 'Archive note button', 'archiveNote', 'Go to Search page'),
     label('previousLabel', 'Previous page', 'pagination', 'Previous'),
     label('nextLabel', 'Next page', 'pagination', 'Next'),
   ],
