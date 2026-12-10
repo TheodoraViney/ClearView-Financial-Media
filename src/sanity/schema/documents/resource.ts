@@ -473,6 +473,13 @@ export const resource = defineType({
         }),
     }),
     legacyWpIdField,
+    defineField({
+      name: 'legacyArticleId',
+      title: 'Legacy article ID',
+      type: 'number',
+      readOnly: true,
+      hidden: true,
+    }),
   ],
   orderings: [
     {

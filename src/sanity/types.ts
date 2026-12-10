@@ -3509,6 +3509,7 @@ export type Resource = {
   seo?: Seo;
   summarySeo?: Seo;
   legacyWpId?: number;
+  legacyArticleId?: number;
 };
 
 export type EventRegionReference = {
