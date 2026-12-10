@@ -24,17 +24,25 @@ const PAD = 'px-gutter header:px-16'
 // Space under the main column's last section, above the footer.
 const END = 'pb-16 md:pb-20'
 
-// The hero box: fixed height per breakpoint, the 728px text column once the column has room for it.
-const HERO_BOX = 'mx-auto h-55 w-full md:h-75 header:h-90 header:@article:max-w-182'
+// The hero's width: full main column, the 728px text column once the column has room for it.
+const HERO_WIDTH = 'mx-auto w-full header:@article:max-w-182'
+
+// The brand placeholder (no hero image): fixed height per breakpoint.
+const HERO_PLACEHOLDER_BOX = cx(HERO_WIDTH, 'h-55 md:h-75 header:h-90')
+
+// The hero image shows whole, at its own proportions. A box taller than square would push the text far down, so a
+// portrait image sits in a square box, fitted whole and centred over the light placeholder.
+const HERO_MIN_RATIO = 1
+const heroRatio = ({ width, height }: { width: number; height: number }) =>
+  width > 0 && height > 0 ? Math.max(width / height, HERO_MIN_RATIO) : 16 / 9
 
 // The hero's rendered width per layout:
 // - from 1356px (84.75rem) the column has room for the 728px text column: 728px;
 // - 1200–1355: the main column (viewport − 364px rail) minus 2 × 64px padding = 100vw − 492px (30.75rem);
 // - 768–1199: viewport minus 2 × 32px padding;
-// - below 768: viewport minus 2 × 16px, but the 220px-high box is narrower than 16:9 there and crops the sides,
-//   so the image needs at least 220 × 16/9 ≈ 391px (24.4375rem). Above 768 every box is wider than 16:9.
+// - below 768: viewport minus 2 × 16px.
 const HERO_SIZES =
-  '(min-width: 84.75rem) 728px, (min-width: 75rem) calc(100vw - 30.75rem), (min-width: 48rem) calc(100vw - 4rem), max(100vw - 2rem, 24.4375rem)'
+  '(min-width: 84.75rem) 728px, (min-width: 75rem) calc(100vw - 30.75rem), (min-width: 48rem) calc(100vw - 4rem), calc(100vw - 2rem)'
 
 /**
  * The article page: main column with header, hero, body, author and recommended articles, and the right rail
@@ -155,13 +163,15 @@ export function ArticlePage({ article }: { article: ArticleView }) {
                 caption={article.hero.credit ? `${copy.imageCreditPrefix} ${article.hero.credit}` : null}
                 captionClassName="mx-auto w-full header:@article:max-w-182"
               >
-                <Media image={article.hero.image} sizes={HERO_SIZES} priority className={HERO_BOX} />
+                <div className={HERO_WIDTH} style={{ aspectRatio: heroRatio(article.hero.image) }}>
+                  <Media image={article.hero.image} sizes={HERO_SIZES} priority fit="contain-center" className="size-full bg-light" />
+                </div>
               </Figure>
             </div>
           ) : (
             article.heroPlaceholder && (
               <div className={`@container ${PAD} pt-8 md:pt-10`}>
-                <div className={cx(HERO_BOX, 'flex items-center justify-center rounded-sm bg-light')}>
+                <div className={cx(HERO_PLACEHOLDER_BOX, 'flex items-center justify-center rounded-sm bg-light')}>
                   {/* Decorative: the header already names the brand. An SVG from the CMS, served as is, as in the header. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
