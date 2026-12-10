@@ -1,7 +1,7 @@
 import { defineField, defineType } from 'sanity'
 
 import { BRAND_KEYS, BRANDS, isBrandKey } from '@/brands'
-import { isCategoriesPageDocumentId, isResearchPageDocumentId } from '@/lib/categories'
+import { isCategoriesPageDocumentId } from '@/lib/categories'
 import { isCompanyEngagementPageId } from '@/lib/company-engagement'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
 
@@ -16,10 +16,6 @@ const notHome = ({ document }: { document?: unknown }) => !isHome(document)
 // The Categories page (the articles list) is one page per editorial brand with the fixed id `page-categories-{brand}`,
 // served at /categories by its own route, so its brand and slug are fixed. It is built from blocks like any page.
 const isCategoriesPage = (document: unknown) => isCategoriesPageDocumentId((document as { _id?: string } | undefined)?._id)
-
-// The Research page (the research articles list) is one page per editorial brand with the fixed id
-// `page-research-{brand}`, served by its own route like the Categories page, so its brand and slug are fixed.
-const isResearchPage = (document: unknown) => isResearchPageDocumentId((document as { _id?: string } | undefined)?._id)
 
 // The shared listings page (ClearView's awards, events and research lists) is the page with the fixed id
 // SHARED_LISTINGS_PAGE_DOCUMENT_ID and the slug "shared-listings". It is built from blocks like any page, but served only
@@ -36,7 +32,6 @@ const isCompanyEngagementPage = (document: unknown) => isCompanyEngagementPageId
 // Pages served by a route of their own, whose brand and slug the route relies on.
 const isFixedPage = (document: unknown) =>
   isCategoriesPage(document) ||
-  isResearchPage(document) ||
   isSharedListingsPage(document) ||
   isCompanyEngagementPage(document)
 
@@ -77,7 +72,7 @@ export const page = defineType({
       title: 'Slug',
       type: 'slug',
       group: 'content',
-      // Read-only on the Categories, Research, shared listings and Company Engagement pages, which their own routes serve.
+      // Read-only on the Categories, shared listings and Company Engagement pages, which their own routes serve.
       description: 'Changing it breaks the page’s live address.',
       readOnly: ({ document }) => isFixedPage(document),
       options: {

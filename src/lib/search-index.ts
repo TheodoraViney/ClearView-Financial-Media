@@ -59,8 +59,6 @@ export type SearchRecord = {
   location: string | null
   /** "Summit", "Briefing" or "Webinar" on a conference event. */
   eventType: string | null
-  /** Set on a research article (a post marked as research) only. */
-  research?: true
 }
 
 const EXTRACT_LENGTH = 300
@@ -161,8 +159,6 @@ export type CmsSearchSource = {
   image?: CmsSearchImage | null
   /** The logo of an event or awards edition, always its thumbnail. */
   logo?: CmsSearchImage | null
-  /** A post marked as a research article. */
-  isResearch?: boolean | null
 }
 
 type CmsSearchImage = Parameters<typeof toImage>[0]
@@ -238,7 +234,6 @@ export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
     category: target.kind === 'post' ? text(doc.category) : null,
     location: shared ? countryName(doc.country) : target.kind === 'post' ? text(doc.region) : null,
     eventType: target.kind === 'conferenceEvent' ? eventTypeLabel(doc.eventType) : null,
-    ...(target.kind === 'post' && doc.isResearch === true ? { research: true as const } : {}),
   }
 }
 

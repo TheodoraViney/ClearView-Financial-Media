@@ -1,4 +1,4 @@
-import { categoriesPageDocumentId, EDITORIAL_BRAND_KEYS, researchPageDocumentId } from '@/brands'
+import { categoriesPageDocumentId, EDITORIAL_BRAND_KEYS } from '@/brands'
 import type { HeadingValue } from '@/sanity/heading'
 import type { HeroIntro } from '@/sanity/page-hero'
 
@@ -7,10 +7,6 @@ import type { ArticleCardView, ArticleLink } from './article'
 /** Whether a document id (draft or published) is one of the Categories pages, `page-categories-{brand}`. */
 export const isCategoriesPageDocumentId = (id: unknown): boolean =>
   EDITORIAL_BRAND_KEYS.some((key) => String(id ?? '').replace(/^drafts\./, '') === categoriesPageDocumentId(key))
-
-/** Whether a document id (draft or published) is one of the Research pages, `page-research-{brand}`. */
-export const isResearchPageDocumentId = (id: unknown): boolean =>
-  EDITORIAL_BRAND_KEYS.some((key) => String(id ?? '').replace(/^drafts\./, '') === researchPageDocumentId(key))
 
 /** The articles list block's labels. All are required, so the page renders them as the CMS holds them. */
 export const CATEGORIES_LABEL_KEYS = [
@@ -35,10 +31,8 @@ export const CATEGORIES_LABEL_KEYS = [
 export type CategoriesLabels = Record<(typeof CATEGORIES_LABEL_KEYS)[number], string>
 
 /*
- * The articles list pages (Categories, and Research with research articles only) and their URL state, shared by the
- * server page and the filter controls. Pure: no Sanity or Next imports, so a client component can build the same hrefs.
- * The state carries its page's path (`basePath`), so filters and pagination stay on the page they were used on; links
- * to a category or topic from articles and Related topics always go to Categories.
+ * The articles list page (Categories) and its URL state, shared by the server page and the filter controls. Pure: no
+ * Sanity or Next imports, so a client component can build the same hrefs.
  *
  * URL state: `topic` and `region` repeat (slugs, OR within one filter, AND across filters), `category` is one slug
  * (set by links from article breadcrumbs and Related topics, no control of its own), `sort=oldest` (absent: latest
@@ -46,7 +40,6 @@ export type CategoriesLabels = Record<(typeof CATEGORIES_LABEL_KEYS)[number], st
  */
 
 export const CATEGORIES_PATH = '/categories'
-export const RESEARCH_PATH = '/research'
 
 /** Page 1: the featured story plus 10 cards. Every later page: 10 cards. */
 export const FIRST_PAGE_SIZE = 11
@@ -55,8 +48,6 @@ export const PAGE_SIZE = 10
 export type CategoriesSort = 'latest' | 'oldest'
 
 export type CategoriesState = {
-  /** The list page's path: CATEGORIES_PATH or RESEARCH_PATH. */
-  basePath: string
   topics: string[]
   regions: string[]
   category: string | null
@@ -84,11 +75,10 @@ const slugs = (value: string | string[] | undefined): string[] => [
 ].slice(0, MAX_VALUES)
 
 /** The URL state as written, before slugs are checked against the brand's topics, regions and categories. */
-export function parseCategoriesState(params: RawSearchParams, basePath: string = CATEGORIES_PATH): CategoriesState {
+export function parseCategoriesState(params: RawSearchParams): CategoriesState {
   const page = values(params.page)[0]
 
   return {
-    basePath,
     topics: slugs(params.topic),
     regions: slugs(params.region),
     category: slugs(params.category)[0] ?? null,
@@ -136,7 +126,7 @@ export function categoriesHref(state: CategoriesState): string {
 
   const query = params.toString()
 
-  return query ? `${state.basePath}?${query}` : state.basePath
+  return query ? `${CATEGORIES_PATH}?${query}` : CATEGORIES_PATH
 }
 
 /** A filter or sort change: the other parameters stay, the page goes back to 1. */

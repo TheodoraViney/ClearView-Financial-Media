@@ -1,7 +1,7 @@
 import { DocumentsIcon } from '@sanity/icons/Documents'
 import { defineField, defineType } from 'sanity'
 
-import { type CategoriesLabels, isCategoriesPageDocumentId, isResearchPageDocumentId } from '@/lib/categories'
+import { type CategoriesLabels, isCategoriesPageDocumentId } from '@/lib/categories'
 
 import { adminLabelField } from '../fields'
 
@@ -36,15 +36,12 @@ export const articleListing = defineType({
   title: 'Articles list',
   type: 'object',
   icon: DocumentsIcon,
-  // Only the Categories and Research routes give the block its posts and URL state: anywhere else it would render
-  // nothing.
+  // Only the Categories route gives the block its posts and URL state: anywhere else it would render nothing.
   validation: (Rule) =>
     Rule.custom((_value, context) => {
       const id = (context.document as { _id?: string } | undefined)?._id
 
-      return isCategoriesPageDocumentId(id) || isResearchPageDocumentId(id)
-        ? true
-        : 'This block works on the Categories and Research pages only'
+      return isCategoriesPageDocumentId(id) ? true : 'This block works on the Categories page only'
     }),
   fieldsets: [
     { name: 'filters', title: 'Filters', options: { collapsible: true, collapsed: true, columns: 2 } },
@@ -54,12 +51,6 @@ export const articleListing = defineType({
   ],
   fields: [
     adminLabelField,
-    defineField({
-      name: 'researchOnly',
-      title: 'Research articles only',
-      type: 'boolean',
-      initialValue: false,
-    }),
     // The "All" options are also the filter's text while nothing is selected.
     label('topicsLabel', 'Topics label', 'filters', 'Topics'),
     label('allTopicsLabel', 'All topics option', 'filters', 'All topics'),

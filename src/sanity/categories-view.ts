@@ -4,6 +4,7 @@ import { isBrandKey, type EditorialBrandKey } from '@/brands'
 import type { BlockOf, PageBlock } from '@/components/blocks/types'
 import {
   CATEGORIES_LABEL_KEYS,
+  CATEGORIES_PATH,
   type CategoriesLabels,
   categoryHref,
   clearFiltersHref,
@@ -32,9 +33,8 @@ import type { CATEGORIES_LATEST_QUERY_RESULT, CATEGORIES_PAGE_QUERY_RESULT } fro
 /*
  * The Categories page (`page-categories-{brand}`) is built from blocks like any page: a Two columns block with the page
  * heading, the articles list and the related topics in its main column, and Most read (which loads its own list) in
- * its sidebar. The Research page (`page-research-{brand}`) is the same with an articles list set to research articles
- * only. Their routes (src/sanity/article-listing-route.tsx) resolve the URL state and run the list query; the blocks
- * read that through `ArticleListingContext`.
+ * its sidebar. Its route (src/sanity/article-listing-route.tsx) resolves the URL state and runs the list query; the
+ * blocks read that through `ArticleListingContext`.
  */
 
 // Query results as cachedSanity returns them: strings may carry stega in draft mode.
@@ -140,7 +140,7 @@ export function toCategoriesHeading(block: BlockOf<'pageHero'>, context: Article
     breadcrumb: [
       { label: block.breadcrumbHomeLabel ?? '', href: '/' },
       ...(heading.term
-        ? [{ label: pageLabel, href: context.filters.state.basePath }, { label: heading.title }]
+        ? [{ label: pageLabel, href: CATEGORIES_PATH }, { label: heading.title }]
         : [{ label: pageLabel }]),
     ],
   }

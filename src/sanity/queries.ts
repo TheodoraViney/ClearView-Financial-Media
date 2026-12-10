@@ -105,7 +105,9 @@ export const PAGE_QUERY = defineQuery(`
 `)
 
 // The home page, the Categories page, the shared listings page and the Company Engagement page have routes of their own
-// (src/app/sites/[brand]/categories, /events-category, /resource-categories and /companies).
+// (src/app/sites/[brand]/categories, /events-category, /resource-categories and /companies). "research" is the former
+// Research page of the editorial brands: the proxy redirects /research to the ClearView research listing, so a page
+// with that slug is never served.
 export const PAGE_SLUGS_QUERY = defineQuery(`
   *[
     _type == "page"
@@ -235,20 +237,10 @@ export const MOST_READ_GROUP_LATEST_QUERY = defineQuery(`
   ] | order(publishedAt desc)[0...$limit]{ ${ARTICLE_CARD} }
 `)
 
-// Whether an articles list page (Categories or Research, `$id`) lists research articles only: its Articles list block
-// decides, at the top level or in a Two columns main column. Null when the page does not exist on the brand.
-export const ARTICLE_LISTING_RESEARCH_ONLY_QUERY = defineQuery(`
-  *[_type == "page" && _id == $id && brand == $brand][0]{
-    "researchOnly": count(blocks[_type == "articleListing" && researchOnly == true])
-      + count(blocks[_type == "splitLayout"].main[][_type == "articleListing" && researchOnly == true]) > 0
-  }.researchOnly
-`)
-
-// An articles list page (`$id`: the Categories page from categoriesPageDocumentId, or the Research page), built from
-// blocks, and its filter options. Topics and regions are the ones with at least one post on this brand (a research
-// post when `$researchOnly`), alphabetical, each with the categories of those posts so a category view lists only the
-// options it has posts for; categories are all of them, as links to the list come from articles and Related topics.
-// The page resolves URL slugs against these lists, so the list query takes ids only.
+// The Categories page (`$id` from categoriesPageDocumentId), built from blocks, and its filter options. Topics and
+// regions are the ones with at least one post on this brand, alphabetical, each with the categories of those posts so a
+// category view lists only the options it has posts for; categories are all of them, as links to the list come from
+// articles and Related topics. The page resolves URL slugs against these lists, so the list query takes ids only.
 export const CATEGORIES_PAGE_QUERY = defineQuery(`
   {
     "page": *[_type == "page" && _id == $id && brand == $brand][0]{
@@ -264,7 +256,6 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         _type == "post"
         && $brand in brands
         && defined(slug.current)
-        && (!$researchOnly || isResearch == true)
         && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
       ]) > 0
     ] | order(title asc){
@@ -276,7 +267,6 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         _type == "post"
         && $brand in brands
         && defined(slug.current)
-        && (!$researchOnly || isResearch == true)
         && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
       ].category._ref)
     },
@@ -288,14 +278,12 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         _type == "post"
         && $brand in brands
         && defined(slug.current)
-        && (!$researchOnly || isResearch == true)
         && region._ref == ^._id
       ]) > 0,
       "categoryIds": array::unique(*[
         _type == "post"
         && $brand in brands
         && defined(slug.current)
-        && (!$researchOnly || isResearch == true)
         && region._ref == ^._id
       ].category._ref)
     },
@@ -310,14 +298,13 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
 
 // The Categories page list: the brand's posts matching the filters, and the page's slice of them. Filters are ids
 // resolved from the URL by the page, always passed (an empty array or "" means no filter), never built into the query
-// string. A topic matches the main or a secondary topic; `$researchOnly` (the Research page) keeps research posts only.
+// string. A topic matches the main or a secondary topic.
 // Two queries because order() takes no parameter; the oldest order is the exact reverse of the latest, `_id` breaking
 // ties.
 const CATEGORIES_FILTER = /* groq */ `
   _type == "post"
   && $brand in brands
   && defined(slug.current)
-  && (!$researchOnly || isResearch == true)
   && (count($topicIds) == 0 || primaryTopic._ref in $topicIds || count(secondaryTopics[_ref in $topicIds]) > 0)
   && (count($regionIds) == 0 || region._ref in $regionIds)
   && ($categoryId == "" || category._ref == $categoryId)
@@ -438,7 +425,6 @@ const SEARCH_RECORD_PROJECTION = `
   "excerpt": select(_type == "post" => excerpt, standfirst),
   "author": author->name,
   "category": category->title,
-  isResearch,
   "bodyText": select(
     _type == "post" => pt::text(content),
     _type in ["resource", "conferenceEvent", "awardsProgramme"] => pt::text(body)
@@ -1154,7 +1140,7 @@ export const NOT_FOUND_PAGE_QUERY = defineQuery(`
 // Every document behind a public URL of `$brand`, for the brand's CMS sitemap (src/sanity/sitemap.ts), with what
 // decides whether the URL is listed: its noindex and canonical override, and the labels documents the ClearView
 // templates require (each page is a 404 without its own). The ClearView records (`cv`) are fetched on ClearView only.
-// `$categoriesId` and `$researchId` are the brand's Categories and Research page ids ("" on ClearView, which has none).
+// `$categoriesId` is the brand's Categories page id ("" on ClearView, which has none).
 const SITEMAP_SEO = /* groq */ `"seo": seo{ canonical, noIndex }`
 
 export const SITEMAP_QUERY = defineQuery(`
@@ -1167,11 +1153,9 @@ export const SITEMAP_QUERY = defineQuery(`
       && !(slug.current in ["home", "categories", "research", "shared-listings", "company-engagement"])
     ]{ "slug": slug.current, _updatedAt, ${SITEMAP_SEO} },
     "categoriesPage": *[_type == "page" && _id == $categoriesId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
-    "researchPage": *[_type == "page" && _id == $researchId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
     "posts": *[_type == "post" && defined(slug.current) && $brand in brands] | order(publishedAt desc){
       "slug": slug.current,
       "firstBrand": brands[0],
-      isResearch,
       _updatedAt,
       ${SITEMAP_SEO}
     },

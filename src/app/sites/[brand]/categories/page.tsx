@@ -26,7 +26,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     return {}
   }
 
-  return articleListingMetadata({ brand, page: 'categories', searchParams: await searchParams })
+  return articleListingMetadata({ brand, searchParams: await searchParams })
 }
 
 export default async function CategoriesRoute({ params, searchParams }: Props) {
@@ -37,5 +37,5 @@ export default async function CategoriesRoute({ params, searchParams }: Props) {
     notFound()
   }
 
-  return <ArticleListingRoute brand={brand} page="categories" searchParams={await searchParams} />
+  return <ArticleListingRoute brand={brand} searchParams={await searchParams} />
 }
