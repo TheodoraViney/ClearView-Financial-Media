@@ -13,8 +13,8 @@ function hasPdf(document: unknown): boolean {
  * The site has no Acclaim page: an awards edition links to its magazine through
  * `awardsProgramme.acclaim`, and the link opens the uploaded `pdf` in a new tab, or `link` when no PDF is uploaded
  * (`acclaimLink` in queries.ts, `acclaimHref`). `link` takes any address: the Issuu reader, a PDF, another page.
- * One of the two is required; with both, Link carries a warning that it is not used. The thumbnail shows whole above the
- * link, at its own aspect ratio (the migrated ones are 300×250 and 300×600 banners), so it has no hotspot.
+ * One of the two is required; with both, Link carries a warning that it is not used. The thumbnail is a small cover in
+ * the link row (`LinkRow` `image`): 112px wide at its own ratio, cut at the bottom past 160px, so it has no hotspot.
  *
  * Studio shows Title, Magazine PDF, Link, Thumbnail image and Awards programme. The rest is WordPress data the site does
  * not read, kept but hidden: the slug (kept for the legacy `/acclaim/{slug}/` redirects, so not required on new
