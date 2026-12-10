@@ -299,11 +299,28 @@ export function AwardsProgrammePage({ view }: { view: AwardsProgrammeView }) {
                   <p className={cx(COPY, 'min-w-0 whitespace-pre-line @split:col-span-5 @split:row-start-2')}>
                     {acclaim.text}
                   </p>
-                  <ul className="flex min-w-0 flex-col @split:col-span-6 @split:col-start-7 @split:row-start-2">
-                    <li className="flex">
-                      <LinkRow href={acclaim.link.href} label={acclaim.link.label} newTab />
-                    </li>
-                  </ul>
+                  <div className="flex min-w-0 flex-col gap-4 @split:col-span-6 @split:col-start-7 @split:row-start-2">
+                    {acclaim.thumbnail && (
+                      // The same address as the row below, so the image link is left out of the tab order and the
+                      // accessibility tree. Whole image at its own ratio, at most 300px wide (the banners' own width).
+                      <Link
+                        href={acclaim.link.href}
+                        prefetch={false}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        tabIndex={-1}
+                        aria-hidden
+                        className="group block w-full max-w-75"
+                      >
+                        <Media image={{ ...acclaim.thumbnail, alt: '' }} sizes="300px" natural zoom />
+                      </Link>
+                    )}
+                    <ul className="flex min-w-0 flex-col">
+                      <li className="flex">
+                        <LinkRow href={acclaim.link.href} label={acclaim.link.label} newTab />
+                      </li>
+                    </ul>
+                  </div>
                 </>
               )}
             </Section>

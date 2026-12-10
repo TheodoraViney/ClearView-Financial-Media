@@ -13,11 +13,12 @@ function hasPdf(document: unknown): boolean {
  * The site has no Acclaim page: an awards edition links to its magazine through
  * `awardsProgramme.acclaim`, and the link opens the uploaded `pdf` in a new tab, or `link` when no PDF is uploaded
  * (`acclaimLink` in queries.ts, `acclaimHref`). `link` takes any address: the Issuu reader, a PDF, another page.
- * One of the two is required; with both, Link carries a warning that it is not used.
+ * One of the two is required; with both, Link carries a warning that it is not used. The thumbnail shows whole above the
+ * link, at its own aspect ratio (the migrated ones are 300×250 and 300×600 banners), so it has no hotspot.
  *
- * Studio shows Title, Magazine PDF, Link and Awards programme. The rest is WordPress data the site does not read,
- * kept but hidden: the slug (kept for the legacy `/acclaim/{slug}/` redirects, so not required on new records), the
- * thumbnail, the Issuu id and embed code, and the legacy id. `programme` is not read by the site either; it tells
+ * Studio shows Title, Magazine PDF, Link, Thumbnail image and Awards programme. The rest is WordPress data the site does
+ * not read, kept but hidden: the slug (kept for the legacy `/acclaim/{slug}/` redirects, so not required on new
+ * records), the Issuu id and embed code, and the legacy id. `programme` is not read by the site either; it tells
  * editors which programme a magazine belongs to.
  */
 export const acclaim = defineType({
@@ -61,18 +62,16 @@ export const acclaim = defineType({
       ],
     }),
     defineField({
+      name: 'thumbnailImage',
+      title: 'Thumbnail image',
+      type: 'image',
+      fields: [altField],
+    }),
+    defineField({
       name: 'programme',
       title: 'Awards programme',
       type: 'reference',
       to: [{ type: 'awardsProgrammeGroup' }],
-    }),
-    defineField({
-      name: 'thumbnailImage',
-      title: 'Thumbnail image',
-      type: 'image',
-      options: { hotspot: true },
-      fields: [altField],
-      hidden: true,
     }),
     defineField({
       name: 'issuuId',
