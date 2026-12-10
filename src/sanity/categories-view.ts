@@ -208,7 +208,14 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
     labels: toLabels(block),
     filters: {
       topics: data.topics.filter((item) => item.slug && inView(state.topics)(item)).map(option(state.topics, 'topics')),
-      regions: data.regions.filter((item) => item.slug && inView(state.regions)(item)).map(option(state.regions, 'regions')),
+      // Every region is listed; one with no posts in the view (the brand, the page and its category) is disabled
+      // rather than hidden. A selected one stays enabled, so it can still be cleared.
+      regions: data.regions
+        .filter((item) => item.slug)
+        .map((item) => ({
+          ...option(state.regions, 'regions')(item),
+          disabled: !state.regions.includes(stegaClean(item.slug) ?? '') && !(item.hasPosts && inView([])(item)),
+        })),
       allTopicsHref: filterHref(state, { topics: [] }),
       allRegionsHref: filterHref(state, { regions: [] }),
       latestHref: filterHref(state, { sort: 'latest' }),

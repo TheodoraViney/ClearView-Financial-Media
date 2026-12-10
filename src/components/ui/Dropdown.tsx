@@ -4,7 +4,7 @@ import { cx } from './cx'
 import { DropdownDisclosure } from './Dropdown.client'
 import { Icon } from './Icon'
 
-/** `disabled` (single only): shown greyed, cannot be chosen; arrow keys skip it, as they skip any disabled radio. */
+/** `disabled`: shown greyed and cannot be chosen; arrow keys skip a disabled radio, Tab skips a disabled checkbox. */
 export type DropdownOption = { value: string; label: string; selected: boolean; disabled?: boolean }
 
 // Option rows: 44px on touch layouts, 36px from the header breakpoint (select-dropdown `touch` / `default`).
@@ -113,7 +113,14 @@ export function Dropdown({
                 </>
               )}
               {options.map((option) => (
-                <MultiRow key={option.value} label={option.label} name={name} value={option.value} checked={option.selected} />
+                <MultiRow
+                  key={option.value}
+                  label={option.label}
+                  name={name}
+                  value={option.value}
+                  checked={option.selected}
+                  disabled={option.disabled}
+                />
               ))}
             </div>
             {clear && (
@@ -169,27 +176,30 @@ function MultiRow({
   name,
   value,
   checked,
+  disabled = false,
   all = false,
 }: {
   label: string
   name?: string
   value?: string
   checked: boolean
+  disabled?: boolean
   all?: boolean
 }) {
   return (
-    <label className={cx(ROW, ROW_FOCUS, 'group gap-3 text-foreground')}>
+    <label className={cx(ROW, ROW_FOCUS, 'group gap-3', disabled ? 'cursor-default text-icon-muted' : 'text-foreground')}>
       <input
         type="checkbox"
         name={name}
         value={value}
         defaultChecked={checked}
+        disabled={disabled}
         data-all={all || undefined}
         className="peer sr-only"
       />
       <span
         aria-hidden="true"
-        className="flex size-4 shrink-0 items-center justify-center rounded-xs bg-white inset-ring inset-ring-input transition duration-180 ease-out peer-checked:bg-accent peer-checked:inset-ring-accent"
+        className="flex size-4 shrink-0 items-center justify-center rounded-xs bg-white inset-ring inset-ring-input transition duration-180 ease-out peer-checked:bg-accent peer-checked:inset-ring-accent peer-disabled:inset-ring-border"
       >
         <Icon name="tick" strokeWidth={1.5} className="size-2.5 text-white opacity-0 group-has-checked:opacity-100" />
       </span>
