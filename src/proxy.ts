@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { fallbackBrand, isEditorialBrandKey, resolveBrandFromHost } from '@/brands'
+import { brandOrigin, fallbackBrand, isEditorialBrandKey, resolveBrandFromHost } from '@/brands'
 import { archiveRequest } from '@/lib/archive'
 import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { isLegacyPagePath } from '@/lib/legacy-routes'
+import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
 import { isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
 import { findCmsRedirect } from '@/sanity/redirect-route'
@@ -51,6 +52,16 @@ export default async function proxy(request: NextRequest) {
 
   if (cmsRedirect) {
     return redirectResponse(cmsRedirect.location, cmsRedirect.status, !brand)
+  }
+
+  // The editorial brands' former Research page, and anything under it, goes to the ClearView research listing, where
+  // research reports now live. Before the trailing-slash redirect, so `/research/` takes one hop too. The query is
+  // dropped: the listing has filters of its own.
+  if (
+    isEditorialBrandKey(resolved) &&
+    (pathname === FORMER_RESEARCH_PATH || pathname.startsWith(`${FORMER_RESEARCH_PATH}/`))
+  ) {
+    return redirectResponse(`${brandOrigin('clearview')}${RESEARCH_LISTING_PATH}`, 301, !brand)
   }
 
   // Legacy article URLs, and the other legacy .php pages, go to the redirect handler before the trailing-slash

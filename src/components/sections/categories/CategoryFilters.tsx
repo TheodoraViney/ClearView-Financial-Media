@@ -5,7 +5,7 @@ import { cx } from '@/components/ui/cx'
 import { Dropdown } from '@/components/ui/Dropdown'
 import { StickyBar } from '@/components/ui/StickyBar.client'
 import type { CategoriesLabels } from '@/lib/categories'
-import { type ArticleListingView, categoriesHref } from '@/lib/categories'
+import { type ArticleListingView, CATEGORIES_PATH, categoriesHref } from '@/lib/categories'
 
 import { FILTER_BAR_ID } from './layout'
 import { TopicsFilterHint } from './TopicHint.client'
@@ -44,7 +44,7 @@ export function CategoryFilters({
       )}
     >
       <Form
-        action={state.basePath}
+        action={CATEGORIES_PATH}
         scroll={false}
         className="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap md:justify-between md:gap-x-6 md:gap-y-4 noscript:items-start"
       >

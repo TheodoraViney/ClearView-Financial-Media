@@ -36,9 +36,6 @@ export const articlePageDocumentId = (key: EditorialBrandKey): string => `articl
 /** Id of an editorial brand's Categories page (the articles list): the page document with the slug "categories". */
 export const categoriesPageDocumentId = (key: EditorialBrandKey): string => `page-categories-${key}`
 
-/** Id of an editorial brand's Research page (the research articles list): a page document built from blocks. */
-export const researchPageDocumentId = (key: EditorialBrandKey): string => `page-research-${key}`
-
 /** Id of a brand's "Search page" document: the search results page's copy. One per brand, ClearView included. */
 export const searchPageDocumentId = (key: BrandKey): string => `search-page-${key}`
 

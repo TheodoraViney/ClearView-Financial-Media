@@ -54,17 +54,6 @@ const postByBrandTemplate: Template = {
   value: postByBrandValue,
 }
 
-// A research article is a post with the research flag set, started the same way as any post.
-const researchPostByBrandTemplate: Template = {
-  ...postByBrandTemplate,
-  id: 'research-post-by-brand',
-  title: 'Research article',
-  value: async (params: { brand?: string } | undefined, context: InitialValueResolverContext) => ({
-    ...(await postByBrandValue(params, context)),
-    isResearch: true,
-  }),
-}
-
 /**
  * A new issue starts with the brand's latest published articles (Brand settings → Newsletter → Articles per
  * issue). A failed lookup still creates the issue, just with no posts.
@@ -177,7 +166,6 @@ export default defineConfig({
       ),
       pageByBrandTemplate,
       postByBrandTemplate,
-      researchPostByBrandTemplate,
       newsletterIssueByBrandTemplate,
     ],
   },

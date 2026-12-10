@@ -245,6 +245,12 @@ export const EVENT_LISTING_PATHS = {
  */
 export const RESEARCH_LISTING_PATH = '/resource-categories/research'
 
+/**
+ * The editorial brands' former Research page. Research reports live on ClearView only, so the proxy redirects this
+ * path, and every path under it, to RESEARCH_LISTING_PATH on the ClearView origin (brandOrigin).
+ */
+export const FORMER_RESEARCH_PATH = '/research'
+
 /** The company directory, Industry Engagement (ClearView only); each company's profile sits under it at /companies/{slug}. */
 export const COMPANY_ENGAGEMENT_PATH = '/companies'
 
