@@ -24,17 +24,9 @@ const PAD = 'px-gutter header:px-16'
 // Space under the main column's last section, above the footer.
 const END = 'pb-16 md:pb-20'
 
-// The hero's width: full main column, the 728px text column once the column has room for it.
-const HERO_WIDTH = 'mx-auto w-full header:@article:max-w-182'
-
-// The brand placeholder (no hero image): fixed height per breakpoint.
-const HERO_PLACEHOLDER_BOX = cx(HERO_WIDTH, 'h-55 md:h-75 header:h-90')
-
-// The hero image shows whole, at its own proportions. A box taller than square would push the text far down, so a
-// portrait image sits in a square box, fitted whole and centred over the light placeholder.
-const HERO_MIN_RATIO = 1
-const heroRatio = ({ width, height }: { width: number; height: number }) =>
-  width > 0 && height > 0 ? Math.max(width / height, HERO_MIN_RATIO) : 16 / 9
+// The hero box: fixed height per breakpoint, the 728px text column once the column has room for it. The image fits
+// whole inside it (`contain`), centred over the light placeholder, so a square or portrait upload is never cropped.
+const HERO_BOX = 'mx-auto h-55 w-full md:h-75 header:h-90 header:@article:max-w-182'
 
 // The hero's rendered width per layout:
 // - from 1356px (84.75rem) the column has room for the 728px text column: 728px;
@@ -163,15 +155,13 @@ export function ArticlePage({ article }: { article: ArticleView }) {
                 caption={article.hero.credit ? `${copy.imageCreditPrefix} ${article.hero.credit}` : null}
                 captionClassName="mx-auto w-full header:@article:max-w-182"
               >
-                <div className={HERO_WIDTH} style={{ aspectRatio: heroRatio(article.hero.image) }}>
-                  <Media image={article.hero.image} sizes={HERO_SIZES} priority fit="contain-center" className="size-full bg-light" />
-                </div>
+                <Media image={article.hero.image} sizes={HERO_SIZES} priority fit="contain-center" className={cx(HERO_BOX, 'bg-light')} />
               </Figure>
             </div>
           ) : (
             article.heroPlaceholder && (
               <div className={`@container ${PAD} pt-8 md:pt-10`}>
-                <div className={cx(HERO_PLACEHOLDER_BOX, 'flex items-center justify-center rounded-sm bg-light')}>
+                <div className={cx(HERO_BOX, 'flex items-center justify-center rounded-sm bg-light')}>
                   {/* Decorative: the header already names the brand. An SVG from the CMS, served as is, as in the header. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
