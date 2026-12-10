@@ -17,8 +17,8 @@ const ROW =
 /**
  * shared-shell link-row: a full-width 16/500 label with a 16px chevron, a rule above, 56px minimum (16px padding).
  * Hover: accent label and the chevron moves 2px, 180ms ease-out (awards programme marketing kit → Annual Acclaim).
- * `image` puts a 112px-wide cover before the label, at most 160px tall (the Acclaim magazine); it is decorative, the
- * label names the link.
+ * `image` puts a cover before the label, 160px wide (224 from md) and at most A4 tall (the Acclaim magazine); it is
+ * decorative, the label names the link.
  */
 export function LinkRow({
   href,
@@ -45,8 +45,14 @@ export function LinkRow({
     >
       {image ? (
         <span className="flex min-w-0 items-center gap-4">
-          {/* 112px wide at its own ratio, cut at the bottom past 160px (an A4 cover is 112×158). */}
-          <Media image={{ ...image, alt: '' }} sizes="112px" natural zoom className="max-h-40 w-28" />
+          {/* 160px wide (224 from md) at its own ratio, cut at the bottom past 228px (320): an A4 cover fits whole. */}
+          <Media
+            image={{ ...image, alt: '' }}
+            sizes="(min-width: 768px) 224px, 160px"
+            natural
+            zoom
+            className="max-h-57 w-40 md:max-h-80 md:w-56"
+          />
           <span className="min-w-0 text-pretty wrap-anywhere">{label}</span>
         </span>
       ) : (
