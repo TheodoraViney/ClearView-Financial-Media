@@ -3,17 +3,22 @@ import { defineField, defineType } from 'sanity'
 
 import { altField, legacyWpIdField } from '../fields'
 
+function hasPdf(document: unknown): boolean {
+  return Boolean((document as { pdf?: { asset?: { _ref?: string } } } | undefined)?.pdf?.asset?._ref)
+}
+
 /**
  * An Acclaim magazine. 8 records, migrated from WordPress.
  *
  * The site has no Acclaim page: an awards edition links to its magazine through
- * `awardsProgramme.acclaim`, and the link opens `link` in a new tab
- * (`acclaimHref`). Any address works: the Issuu reader, a PDF, another page.
+ * `awardsProgramme.acclaim`, and the link opens the uploaded `pdf` in a new tab, or `link` when no PDF is uploaded
+ * (`acclaimLink` in queries.ts, `acclaimHref`). `link` takes any address: the Issuu reader, a PDF, another page.
+ * One of the two is required; with both, Link carries a warning that it is not used.
  *
- * Studio shows Title, Link and Awards programme. The rest is WordPress data the site does not read, kept but hidden:
- * the slug (kept for the legacy `/acclaim/{slug}/` redirects, so not required on new records), the thumbnail, the
- * Issuu id and embed code, and the legacy id. `programme` is not read by the site either; it tells editors which
- * programme a magazine belongs to.
+ * Studio shows Title, Magazine PDF, Link and Awards programme. The rest is WordPress data the site does not read,
+ * kept but hidden: the slug (kept for the legacy `/acclaim/{slug}/` redirects, so not required on new records), the
+ * thumbnail, the Issuu id and embed code, and the legacy id. `programme` is not read by the site either; it tells
+ * editors which programme a magazine belongs to.
  */
 export const acclaim = defineType({
   name: 'acclaim',
@@ -35,11 +40,25 @@ export const acclaim = defineType({
       hidden: true,
     }),
     defineField({
+      name: 'pdf',
+      title: 'Magazine PDF',
+      type: 'file',
+      options: { accept: 'application/pdf' },
+    }),
+    defineField({
       name: 'link',
       title: 'Link',
       type: 'url',
-      description: 'Opened in a new tab from the awards page: Issuu, a PDF or any page.',
-      validation: (Rule) => Rule.required().uri({ scheme: ['https'] }),
+      description: 'Used when no PDF is uploaded: Issuu or any page.',
+      validation: (Rule) => [
+        Rule.uri({ scheme: ['https'] }),
+        Rule.custom((link, { document }) =>
+          link || hasPdf(document) ? true : 'Upload a PDF or add a link.',
+        ),
+        Rule.custom((link, { document }) =>
+          link && hasPdf(document) ? 'The awards page opens the PDF. This link is not used.' : true,
+        ).warning(),
+      ],
     }),
     defineField({
       name: 'programme',

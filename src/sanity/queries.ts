@@ -668,7 +668,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         }
       },
       faq[]{ _key, question, answer[]{ ${ARTICLE_BODY} } },
-      "acclaimLink": acclaim->link,
+      "acclaimLink": coalesce(acclaim->pdf.asset->url, acclaim->link),
       "previous": *[
         _type == "awardsProgramme"
         && defined(^.programme._ref)
