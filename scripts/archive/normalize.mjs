@@ -51,6 +51,8 @@
  *    not), then the same path under `app/za/`, which mirrors `app/` and holds
  *    files missing from it. A miss nulls the field or drops the `<img>`.
  *    `_media.json` lists the files the records reference: the upload manifest.
+ *    A body image without a legacy size (or with a width only) takes it from
+ *    the file's header, so the page reserves its box before it loads.
  *
  * 7. Legacy keyword searches (~59,400 links, plus the `[tag|...]`
  *    shortcodes) become `/search?q=…&kind=company|person|topic` on the new
@@ -84,7 +86,7 @@
  * jsdom (MIT), already a devDependency. Nothing else.
  */
 
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, writeFileSync } from 'node:fs'
 import { availableParallelism, homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
@@ -737,6 +739,76 @@ function pixels(value) {
 }
 
 /**
+ * A raster file's pixel size from its header (PNG, GIF, JPEG, WebP), or null. Read from the first 256 KB: a JPEG's
+ * frame header follows its EXIF and ICC blocks, which stay well under that.
+ */
+export function pixelSize(file) {
+  let buf
+  try {
+    const fd = openSync(file, 'r')
+    try {
+      buf = Buffer.alloc(256 * 1024)
+      buf = buf.subarray(0, readSync(fd, buf, 0, buf.length, 0))
+    } finally {
+      closeSync(fd)
+    }
+  } catch {
+    return null
+  }
+  const size = (width, height) => (width > 0 && height > 0 ? { width, height } : null)
+  if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) return size(buf.readUInt32BE(16), buf.readUInt32BE(20))
+  if (buf.length >= 10 && buf.toString('latin1', 0, 4) === 'GIF8') return size(buf.readUInt16LE(6), buf.readUInt16LE(8))
+  if (buf.length >= 30 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') {
+    const chunk = buf.toString('latin1', 12, 16)
+    if (chunk === 'VP8 ') return size(buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff)
+    if (chunk === 'VP8L') {
+      const bits = buf.readUInt32LE(21)
+      return size((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1)
+    }
+    if (chunk === 'VP8X') return size(buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1)
+    return null
+  }
+  if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let at = 2
+    while (at + 9 < buf.length) {
+      if (buf[at] !== 0xff) return null
+      const marker = buf[at + 1]
+      if (marker === 0xff) {
+        at++
+        continue
+      }
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+        at += 2
+        continue
+      }
+      // SOF0-SOF15, except DHT (C4), JPG (C8) and DAC (CC).
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return size(buf.readUInt16BE(at + 7), buf.readUInt16BE(at + 5))
+      }
+      at += 2 + buf.readUInt16BE(at + 2)
+    }
+  }
+  return null
+}
+
+/**
+ * The display size an `<img>` gets when the legacy markup gave none, or a width without a height: the file's own
+ * pixel size, or the legacy width at the file's aspect ratio. Only a file in the media mirror can be measured; any
+ * other image keeps what it had.
+ */
+function completeSize(size, src, ctx, issues) {
+  if (size?.height || !ctx.media?.root || !src.startsWith(ARCHIVE_MEDIA_PREFIX)) return size
+  const disk = locateMedia(src, ctx.media).disk
+  const file = disk && pixelSize(join(ctx.media.root, disk))
+  if (!file) {
+    issues.unsizedImages++
+    return size
+  }
+  issues.sizedFromFile++
+  return size ? { width: size.width, height: Math.round((size.width * file.height) / file.width) } : file
+}
+
+/**
  * An `<img>`'s legacy display size from `width`/`height` attributes (987 of 4,117 body images in the full export) or
  * an inline `style="width: Npx; height: Npx"` (~2,940, the CMS editor's form); the style wins, as it did in the
  * browser. Null without a pixel width; the height only together with a width, else it would only stretch the image.
@@ -846,7 +918,7 @@ export function buildMediaIndex(root) {
     exact.set(key, rel)
     if (!folded.has(key.toLowerCase())) folded.set(key.toLowerCase(), rel)
   }
-  return { exact, folded, files: files.length }
+  return { root, exact, folded, files: files.length }
 }
 
 /**
@@ -1026,6 +1098,8 @@ function emptyIssues() {
     keywordBroken: [],
     escapedMarkup: false,
     externalMapped: 0,
+    sizedFromFile: 0,
+    unsizedImages: 0,
     profoundFormLinks: 0,
     droppedMediaValues: [],
     mediaRefs: [],
@@ -1176,9 +1250,11 @@ function walk(doc, parent, ctx, base, issues) {
       // The legacy pixel size reserves the box before the file loads (no layout shift); `.archive-prose` caps it at
       // the column width with `height: auto`. Body images sit below the headline, so they load lazily and off the
       // main thread.
-      if (size) {
-        el.setAttribute('width', String(size.width))
-        if (size.height) el.setAttribute('height', String(size.height))
+      // Without a legacy size, the file's own (see `completeSize()`).
+      const box = completeSize(size, el.getAttribute('src'), ctx, issues)
+      if (box) {
+        el.setAttribute('width', String(box.width))
+        if (box.height) el.setAttribute('height', String(box.height))
       }
       el.setAttribute('loading', 'lazy')
       el.setAttribute('decoding', 'async')
@@ -1552,6 +1628,8 @@ export function normalizeRow(input, ctx) {
     for (const [kind, n] of Object.entries(issues.keywordLinks)) bump(report.keywordLinks, kind, n)
     report.shortcodes += issues.shortcodes
     report.externalMapped += issues.externalMapped
+    report.sizedFromFile += issues.sizedFromFile
+    report.unsizedImages += issues.unsizedImages
     report.profoundFormLinks += issues.profoundFormLinks
     if (video.invalid) report.videoIdInvalid.push({ id, value: video.invalid })
     if (video.inBody) report.videoIdInBody.push(id)
@@ -1638,6 +1716,8 @@ export function createReport() {
     videoIdInBody: [],
     deadStreams: {},
     externalMapped: 0,
+    sizedFromFile: 0,
+    unsizedImages: 0,
     profoundFormLinks: 0,
     externalImageHosts: {},
     externalImages: [],
@@ -1777,7 +1857,7 @@ function summary(report, outDir) {
     `bodies with escaped or spaced ("< b>") markup decoded: ${ids(report.escapedMarkup)}`,
     `mojibake still flagged (${report.mojibake.length}): ${ids(report.mojibake)}`,
     media
-      ? `media: mirrored clearviewpublishing.com uploads mapped ${report.externalMapped}; ${media.distinct} paths, exact ${media.exact}, case fixed ${media.caseFixed}, via za/ ${media.viaZa}, missing ${media.missing} (${report.mediaMissing.length} references), manifest ${media.manifest}`
+      ? `media: mirrored clearviewpublishing.com uploads mapped ${report.externalMapped}; body images sized from the file ${report.sizedFromFile}, unreadable ${report.unsizedImages}; ${media.distinct} paths, exact ${media.exact}, case fixed ${media.caseFixed}, via za/ ${media.viaZa}, missing ${media.missing} (${report.mediaMissing.length} references), manifest ${media.manifest}`
       : 'media: not checked (no --media)',
     `report: ${join(outDir, '_report.json')}`,
   ]
