@@ -164,6 +164,7 @@ export function SearchControl({
       <Form
         action={SEARCH_PATH}
         role="search"
+        aria-label="Site search"
         onSubmit={onSubmit}
         className={cx(
           'absolute top-1.5 right-17 z-10 flex h-11 items-center overflow-hidden rounded-sm bg-white inset-ring transition-search md:top-0 md:right-0',

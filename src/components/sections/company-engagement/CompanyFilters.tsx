@@ -25,6 +25,7 @@ export function CompanyFilters({ view }: { view: CompanyFiltersView }) {
         scroll={false}
         prefetch={false}
         role="search"
+        aria-label={view.search.label}
         className="grid items-center gap-4 border-t border-border pt-10 md:grid-cols-3 md:gap-x-8 md:gap-y-6 header:grid-cols-company-filters header:gap-8 noscript:items-start"
       >
         <div className="flex min-w-0 md:col-span-2 header:col-span-1">
