@@ -24,6 +24,7 @@ import {
   parseArchiveId,
   type ArchiveRecord,
 } from '@/lib/archive'
+import { movedToCms } from '@/lib/archive-moved'
 import { jsonLdGraph } from '@/lib/json-ld'
 import { fromArchiveRecord, toEmbedConsentCopy } from '@/sanity/article-view'
 import { brandTitle, fetchAdUnits, fetchShell } from '@/sanity/brand-title'
@@ -58,6 +59,13 @@ async function loadArticle(params: Params): Promise<{ brand: EditorialBrandKey; 
   }
 
   const id = parseArchiveId(rawId)
+  // An article brought into the CMS lives on as a post or a ClearView resource; its archive address leads there.
+  const moved = id === null ? undefined : movedToCms(id)
+
+  if (moved) {
+    permanentRedirect(new URL(moved.path, brandOrigin(moved.brand)).toString())
+  }
+
   const record = id === null ? null : await getArchiveRecord(id)
 
   if (!record) {

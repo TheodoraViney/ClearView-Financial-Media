@@ -3,8 +3,9 @@ import path from 'node:path'
 
 import type { NextRequest } from 'next/server'
 
-import { brandOrigin, canonicalBrand, isEditorialBrandKey, type EditorialBrandKey } from '@/brands'
+import { brandOrigin, canonicalBrand, isEditorialBrandKey, type BrandKey, type EditorialBrandKey } from '@/brands'
 import { archiveArticlePath, getArchiveRecord } from '@/lib/archive'
+import { movedToCms } from '@/lib/archive-moved'
 import {
   LEGACY_REDIRECTS_DIR,
   LEGACY_URL_HEADER,
@@ -19,7 +20,8 @@ import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib
 /**
  * Redirects a legacy article URL (`/html/article.php/...`, `/article.php/...`)
  * to its archive page on the article's canonical brand (brandOrigin), the URL
- * the page names as canonical, in one hop. Nothing here reads the request's
+ * the page names as canonical, in one hop; an article brought into the CMS
+ * (`src/lib/archive-moved.ts`) goes to its post, or to its ClearView resource. Nothing here reads the request's
  * Host or forwarding headers: a target on the request's own host is sent as a
  * relative Location, which the browser resolves against the URL it asked for. The proxy rewrites those paths here
  * with the original path and query in the `x-legacy-url` request header.
@@ -92,10 +94,18 @@ async function lookupLegacyTarget(keys: readonly string[]): Promise<string | und
   return undefined
 }
 
-type Target = { brand: EditorialBrandKey | null; path: string }
+// ClearView only for a moved article's resource.
+type Target = { brand: BrandKey | null; path: string }
 
-/** Archive article `id` on its canonical brand, or undefined when the archive has no such article. Throws when the archive cannot answer. */
+/** Archive article `id` on its canonical brand (or the post or resource it became), or undefined when the archive has no such article. Throws when the archive cannot answer. */
 async function archiveTarget(id: number, brand: EditorialBrandKey): Promise<Target | undefined> {
+  // An article brought into the CMS: the post or ClearView resource it became.
+  const moved = movedToCms(id)
+
+  if (moved) {
+    return moved
+  }
+
   const record = await read(`archive record ${id}`, () => getArchiveRecord(id))
   const home = record && canonicalBrand(record.publications, brand)
 
@@ -120,7 +130,14 @@ function mapTarget(value: string | undefined): Target | undefined {
     return { brand: null, path: parsed.path }
   }
 
-  return isEditorialBrandKey(parsed.brand) ? { brand: parsed.brand, path: parsed.path } : undefined
+  if (isEditorialBrandKey(parsed.brand)) {
+    return { brand: parsed.brand, path: parsed.path }
+  }
+
+  // ClearView Publishing carries no archive: only the resource a moved article became.
+  return parsed.brand === 'clearview' && parsed.path.startsWith('/resource/')
+    ? { brand: 'clearview', path: parsed.path }
+    : undefined
 }
 
 /** Not a 404, which would tell search engines the page is gone. */

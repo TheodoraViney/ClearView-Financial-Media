@@ -17,6 +17,9 @@
  *   - target is https://{canonical host}/archive/{id}/{record.slug}: the article's canonical brand
  *     (canonicalBrand in src/brands.ts, as archiveCanonicalUrl), on its primary host, so the redirect
  *     lands on the canonical URL in one hop. Column `brand` holds that brand key.
+ *   - an article brought into the CMS (data/archive-moved-to-cms.json, see scripts/archive/moved-to-cms.ts):
+ *     https://{host of the post's canonical brand}/posts/{slug}, or for a ClearView resource
+ *     https://{ClearView Publishing host}/resource/{slug}.
  *   - no published article (an empty slug, an unpublished id): the Categories list on the URL's own
  *     brand, the nearest section.
  *
@@ -31,6 +34,7 @@ import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { legacySlugs, readExport, mergeRows } from './normalize.mjs'
 import { BRANDS, canonicalBrand, isEditorialBrandKey } from '../../src/brands.ts'
+import { movedToCms } from '../../src/lib/archive-moved.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../..')
@@ -312,6 +316,7 @@ const report = {
   coverage: {},
   missingRecordSlug: [],
   canonicalElsewhere: {},
+  movedToCms: {},
   unresolvedLinks: null,
 }
 const bump = (obj, k, n = 1) => (obj[k] = (obj[k] ?? 0) + n)
@@ -369,10 +374,13 @@ for (let i = 1; i < lines.length; i++) {
       bump(perDomain(report.methods, host), 'categories')
       continue
     }
-    const brand = canonicalBrand(info.publications, DOMAIN_BRAND[host])
-    if (!isEditorialBrandKey(brand)) throw new Error(`record ${res.id}: canonical brand ${brand} carries no archive`)
+    // An article brought into the CMS (data/archive-moved-to-cms.json) leads to its post or ClearView resource instead.
+    const moved = movedToCms(res.id)
+    const brand = moved ? moved.brand : canonicalBrand(info.publications, DOMAIN_BRAND[host])
+    if (!moved && !isEditorialBrandKey(brand)) throw new Error(`record ${res.id}: canonical brand ${brand} carries no archive`)
     if (brand !== DOMAIN_BRAND[host]) bump(perDomain(report.canonicalElsewhere, host), brand)
-    const target = `https://${BRANDS[brand].host}/archive/${res.id}/${info.slug}`
+    if (moved) bump(report.movedToCms, host)
+    const target = moved ? `https://${BRANDS[brand].host}${moved.path}` : `https://${BRANDS[brand].host}/archive/${res.id}/${info.slug}`
     redirects.push({ url, domain: host, method: res.method, id: res.id, brand, target })
     bump(perDomain(report.methods, host), res.method)
     covered[host].add(res.id)
@@ -508,6 +516,7 @@ for (const d of DOMAINS) {
 md.push('', `Redirects ${redirects.length}, unmatched ${unmatched.length}.`, '')
 md.push('## Canonical on another brand (target host differs from the legacy domain)', '')
 for (const d of DOMAINS) md.push(`- ${d}: ${JSON.stringify(report.canonicalElsewhere[d] ?? {})}`)
+md.push('', `Moved to the CMS (target is the post or resource): ${JSON.stringify(report.movedToCms)}`)
 md.push('')
 md.push('## Unmatched by reason', '')
 for (const d of DOMAINS) md.push(`- ${d}: ${JSON.stringify(report.unmatched[d] ?? {})}`)
