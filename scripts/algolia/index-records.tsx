@@ -22,6 +22,7 @@ import { createClient } from 'next-sanity'
 
 import { algoliaBatch, algoliaSetSettings, algoliaWaitTask } from '@/lib/algolia'
 import type { ArchiveRecord } from '@/lib/archive'
+import { movedToCms } from '@/lib/archive-moved'
 import {
   archiveSearchRecord,
   cmsSearchRecord,
@@ -70,6 +71,7 @@ function add(record: SearchRecord | null, source: string) {
 
 if (flag('archive')) {
   let skipped = 0
+  let moved = 0
 
   for (const name of readdirSync(recordsDir).filter((file) => /^\d+\.json$/.test(file))) {
     const record = JSON.parse(readFileSync(join(recordsDir, name), 'utf8')) as ArchiveRecord
@@ -79,10 +81,18 @@ if (flag('archive')) {
       continue
     }
 
+    // An article brought into the CMS is indexed as its post or resource (the CMS records), not as an archive record.
+    if (movedToCms(record.id)) {
+      moved++
+      continue
+    }
+
     add(archiveSearchRecord(record), name)
   }
 
-  console.log(`Archive: ${records.length} records${since ? `, ${skipped} before ${since} left out` : ''}`)
+  console.log(
+    `Archive: ${records.length} records${since ? `, ${skipped} before ${since} left out` : ''}${moved ? `, ${moved} moved to the CMS left out` : ''}`,
+  )
 }
 
 if (flag('cms')) {

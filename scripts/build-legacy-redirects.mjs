@@ -7,9 +7,11 @@
  * The CSV has a header row and the columns `legacy_url, domain, method, id,
  * target_url, brand`. Each row becomes an entry `{ [legacy key]: target }` in
  * `data/legacy-redirects/{shard}.json`. Keys hold no domain, so the same path
- * on two domains is one entry. An archive target is stored with its canonical
- * brand, `{brand}:/archive/{id}/{slug}`, and may sit on another brand than the
- * legacy URL; any other target is a bare path on the legacy URL's own brand.
+ * on two domains is one entry. An article target is stored with its canonical
+ * brand, `{brand}:/archive/{id}/{slug}` or, for an article brought into the CMS,
+ * `{brand}:/posts/{slug}` or `clearview:/resource/{slug}`, and may sit on another
+ * brand than the legacy URL; any other target is a bare path on the legacy URL's
+ * own brand.
  * A map without the `brand` column (older runs) gives bare paths only. Keys,
  * shards and values come from `src/lib/legacy-redirects.ts`, which Node loads
  * directly (Node 22.18+).
@@ -21,8 +23,9 @@
  * in case but lead to different articles also keep their own keys.
  *
  * Fails, writing nothing, on a target off its brand's host, a target path
- * starting `//` or holding a backslash, a non-archive
- * target off the legacy URL's own brand, or one key with two different targets.
+ * starting `//` or holding a backslash, a target that is not an article's off
+ * the legacy URL's own brand, a ClearView target that is not a resource, or one
+ * key with two different targets.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -30,7 +33,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { BRANDS, EDITORIAL_BRAND_KEYS } from '../src/brands.ts'
+import { BRANDS, EDITORIAL_BRAND_KEYS, isBrandKey } from '../src/brands.ts'
 import {
   LEGACY_REDIRECTS_DIR,
   legacyKey,
@@ -44,6 +47,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DOMAIN_BRAND = new Map(EDITORIAL_BRAND_KEYS.map((key) => [BRANDS[key].domain, key]))
 /** A target may name the brand's primary host or its apex. */
 const onBrandHost = (hostname, key) => hostname === BRANDS[key].host || hostname === BRANDS[key].domain
+/** An article's target path: its archive page, or the post or ClearView resource it became. */
+const ARTICLE_TARGET = /^\/(?:archive|posts|resource)\//
 /** The bare article script, kept under both spellings. */
 const BARE_ARTICLE_SCRIPT = /^\/(?:html\/)?article\.php\/$/
 
@@ -132,7 +137,7 @@ for (const line of lines.slice(1)) {
     continue
   }
 
-  if (!DOMAIN_BRAND.has(BRANDS[brand]?.domain) || !onBrandHost(target.hostname, brand)) {
+  if (!isBrandKey(brand) || !onBrandHost(target.hostname, brand)) {
     errors.push(`target off its brand's host: ${line}`)
     continue
   }
@@ -143,10 +148,18 @@ for (const line of lines.slice(1)) {
     continue
   }
 
-  const isArchive = 'brand' in column && target.pathname.startsWith('/archive/')
+  // An article's target (its archive page, or the post or ClearView resource it became:
+  // data/archive-moved-to-cms.json) sits on the article's canonical brand and is stored with it.
+  const isArticle = 'brand' in column && ARTICLE_TARGET.test(target.pathname)
 
-  if (!isArchive && brand !== own) {
-    errors.push(`non-archive target off the legacy URL's brand: ${line}`)
+  // ClearView Publishing carries no archive or posts: only a moved article's resource leads there.
+  if (brand === 'clearview' && !(isArticle && target.pathname.startsWith('/resource/'))) {
+    errors.push(`ClearView target that is not a resource: ${line}`)
+    continue
+  }
+
+  if (!isArticle && brand !== own) {
+    errors.push(`non-article target off the legacy URL's brand: ${line}`)
     continue
   }
 
@@ -155,7 +168,7 @@ for (const line of lines.slice(1)) {
   }
 
   const key = legacyKey(legacy.pathname, legacy.searchParams)
-  const value = legacyTargetValue(isArchive ? brand : null, path)
+  const value = legacyTargetValue(isArticle ? brand : null, path)
 
   add(key, value)
 

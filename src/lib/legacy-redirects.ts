@@ -6,8 +6,9 @@ import { createHash } from 'node:crypto'
  * The map lives in `data/legacy-redirects/{shard}.json`, each shard an object
  * of `{ [legacy key]: target }`. The key holds no domain: on all three
  * editorial domains a legacy path leads to the same article. The target is
- * `{brand key}:/archive/{id}/{slug}` for an article, so the redirect lands on
- * the article's canonical brand in one hop, or a bare path for a target on the
+ * `{brand key}:/archive/{id}/{slug}` for an article (`{brand key}:/posts/{slug}`
+ * or `clearview:/resource/{slug}` for one brought into the CMS), so the redirect
+ * lands on the article's canonical brand in one hop, or a bare path for a target on the
  * domain the request came in on. `scripts/build-legacy-redirects.mjs` writes
  * the shards with the functions below, so lookups and the build always agree
  * on the key and the target. Keep this file free of `@/` imports: the scripts
