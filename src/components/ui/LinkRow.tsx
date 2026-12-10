@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { cx } from './cx'
 import { Icon } from './Icon'
+import { Media, type MediaImage } from './Media'
 
 // The chevron beside the label: centred on the row (default), or on the label's first line for labels that wrap
 // (shared-shell link-row `chevron-align="top"`: event page Related coverage).
@@ -16,18 +17,22 @@ const ROW =
 /**
  * shared-shell link-row: a full-width 16/500 label with a 16px chevron, a rule above, 56px minimum (16px padding).
  * Hover: accent label and the chevron moves 2px, 180ms ease-out (awards programme marketing kit → Annual Acclaim).
+ * `image` puts a cover before the label, 160px wide (224 from md) and at most A4 tall (the Acclaim magazine); it is
+ * decorative, the label names the link.
  */
 export function LinkRow({
   href,
   label,
   chevronAlign = 'center',
   newTab = false,
+  image,
 }: {
   href: string
   label: string
   chevronAlign?: keyof typeof CHEVRON_ALIGN
   /** Opens in a new tab, for links that leave the site (Acclaim on Issuu). */
   newTab?: boolean
+  image?: MediaImage | null
 }) {
   const align = CHEVRON_ALIGN[chevronAlign]
 
@@ -38,7 +43,21 @@ export function LinkRow({
       {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       className={cx('group', ROW, align.row, 'transition-colors duration-180 ease-out hover:text-accent')}
     >
-      <span className="min-w-0 text-pretty wrap-anywhere">{label}</span>
+      {image ? (
+        <span className="flex min-w-0 items-center gap-4">
+          {/* 160px wide (224 from md) at its own ratio, cut at the bottom past 228px (320): an A4 cover fits whole. */}
+          <Media
+            image={{ ...image, alt: '' }}
+            sizes="(min-width: 768px) 224px, 160px"
+            natural
+            zoom
+            className="max-h-57 w-40 md:max-h-80 md:w-56"
+          />
+          <span className="min-w-0 text-pretty wrap-anywhere">{label}</span>
+        </span>
+      ) : (
+        <span className="min-w-0 text-pretty wrap-anywhere">{label}</span>
+      )}
       <Icon
         name="row-chevron"
         className={cx('shrink-0 transition-transform duration-180 ease-out group-hover:translate-x-0.5', align.icon)}
