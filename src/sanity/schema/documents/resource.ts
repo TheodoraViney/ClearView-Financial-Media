@@ -473,6 +473,13 @@ export const resource = defineType({
         }),
     }),
     legacyWpIdField,
+    defineField({
+      name: 'legacyArticleId',
+      title: 'Legacy article ID',
+      description: 'The wealthbriefing.com article this report replaces: its legacy URLs lead here.',
+      type: 'number',
+      readOnly: true,
+    }),
   ],
   orderings: [
     {
