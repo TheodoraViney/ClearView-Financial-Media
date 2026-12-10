@@ -1,14 +1,13 @@
 'use client'
 
 import { stegaClean } from 'next-sanity'
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react'
 
 import { Checkbox } from '@/components/ui/Checkbox'
 import { cx } from '@/components/ui/cx'
 import { FormField } from '@/components/ui/FormField'
 import {
   HoneypotField,
-  SendError,
   SubmitButton,
   useFieldValidation,
   validateFields,
@@ -16,20 +15,14 @@ import {
 } from '@/components/ui/FormFieldControl.client'
 import { Heading } from '@/components/ui/Heading'
 import { Input } from '@/components/ui/Input'
-import { track } from '@/lib/analytics'
-import { HONEYPOT_FIELD } from '@/lib/honeypot'
 import {
-  REPORT_ACCESS_ENDPOINT,
   REPORT_ACCESS_FIELD_ORDER,
   REPORT_ACCESS_FIELDS,
   reportUnlockKey,
   UNLOCKED_VALUE,
   type ReportAccessField,
-  type ReportAccessRequest,
-  type ReportAccessResponse,
 } from '@/lib/report-access'
 import type { ResearchReportBodyView } from '@/lib/research-report'
-import { turnstileHeaders } from '@/lib/turnstile'
 
 export type ReportGateView = ResearchReportBodyView['gate']
 
@@ -157,15 +150,8 @@ function useSendLockedAnchorLinksToForm(
   }, [locked, contentRef, formRef])
 }
 
-const text = (data: FormData, name: string) => {
-  const value = data.get(name)
-
-  return typeof value === 'string' ? value.trim() : ''
-}
-
 export function ReportGate({
   slug,
-  reportTitle,
   gate,
   children,
 }: {
@@ -182,10 +168,7 @@ export function ReportGate({
   const fieldErrorId = `${id}-field-error`
   const contentRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
-  const sending = useRef(false)
   const focusOnUnlock = useRef(false)
-  const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
   const { labels } = gate
 
   useEffect(() => {
@@ -202,68 +185,18 @@ export function ReportGate({
     ...(data.get('consent') ? {} : { consent: labels.fieldError }),
   })
 
-  const { errors, onSubmit, onChange, showErrors } = useFieldValidation<ReportAccessField>(REPORT_ACCESS_FIELD_ORDER, validate)
+  const { errors, onSubmit, onChange } = useFieldValidation<ReportAccessField>(REPORT_ACCESS_FIELD_ORDER, validate)
   const hasFieldError = REPORT_ACCESS_FIELD_ORDER.some((name) => errors[name])
   const describe = (name: ReportAccessField) => (errors[name] ? fieldErrorId : undefined)
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    const form = event.currentTarget
-    const data = new FormData(form)
-
-    if (!onSubmit(event) || sending.current) {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (!onSubmit(event)) {
       return
     }
 
-    const cleanSlug = stegaClean(slug)
-    const request: ReportAccessRequest = {
-      slug: cleanSlug,
-      firstName: text(data, 'firstName'),
-      lastName: text(data, 'lastName'),
-      company: text(data, 'company'),
-      email: text(data, 'email'),
-      consent: true,
-      [HONEYPOT_FIELD]: text(data, HONEYPOT_FIELD),
-    }
-
-    sending.current = true
-    setPending(true)
-    setFailed(false)
-
-    let answer: ReportAccessResponse | null = null
-
-    try {
-      const response = await fetch(REPORT_ACCESS_ENDPOINT, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...(await turnstileHeaders()) },
-        body: JSON.stringify(request),
-      })
-
-      answer = (await response.json().catch(() => null)) as ReportAccessResponse | null
-    } catch {
-      answer = null
-    }
-
-    sending.current = false
-    setPending(false)
-
-    if (answer?.status === 'success') {
-      track('report_unlock', { report: stegaClean(reportTitle) })
-      focusOnUnlock.current = true
-      markUnlocked(cleanSlug)
-      return
-    }
-
-    if (answer?.status === 'error' && answer.reason === 'invalid-email') {
-      showErrors(form, { email: labels.fieldError })
-      return
-    }
-
-    if (answer?.status === 'error' && answer.reason === 'invalid' && answer.fields.length > 0) {
-      showErrors(form, Object.fromEntries(answer.fields.map((name) => [name, labels.fieldError])))
-      return
-    }
-
-    setFailed(true)
+    // Demo: nothing is sent; the form only unlocks the report in this browser.
+    focusOnUnlock.current = true
+    markUnlocked(stegaClean(slug))
   }
 
   return (
@@ -301,7 +234,6 @@ export function ReportGate({
             noValidate
             aria-labelledby={gate.heading ? headingId : undefined}
             aria-describedby={gate.text ? textId : undefined}
-            aria-busy={pending}
             onSubmit={handleSubmit}
             onInput={onChange}
             onChange={onChange}
@@ -348,10 +280,8 @@ export function ReportGate({
 
             <HoneypotField />
 
-            {failed && <SendError>{labels.error}</SendError>}
-
             <div className="flex">
-              <SubmitButton pending={pending} motion={MOTION}>
+              <SubmitButton pending={false} motion={MOTION}>
                 {labels.submit}
               </SubmitButton>
             </div>

@@ -262,6 +262,7 @@ export function toResearchReportView({
   const mostReadItems = mostRead.map(toMostReadCard).filter((item): item is ArticleCardView => item !== null)
 
   const view: Omit<ResearchReportView, 'nav'> = {
+    web,
     title: report.title ?? '',
     slug: stegaClean(report.slug) ?? '',
     breadcrumb: [
@@ -277,20 +278,20 @@ export function toResearchReportView({
     cover: withAlt(toImage(report.downloadThumbnail), report.title),
     // Shown when there is a short summary or a full Executive Summary page, so the page is always linked.
     summary:
-      summaryText || summaryPath
+      !web && (summaryText || summaryPath)
         ? {
             heading: sectionHeading(rawCopy.executiveSummaryHeading),
             text: summaryText,
             fullSummary: summaryPath ? { label: copy.readFullSummaryLabel, href: summaryPath } : null,
           }
         : null,
-    keyFindings: findings.length > 0 ? { heading: sectionHeading(rawCopy.keyFindingsHeading), items: findings } : null,
+    keyFindings: !web && findings.length > 0 ? { heading: sectionHeading(rawCopy.keyFindingsHeading), items: findings } : null,
     methodology:
-      methodologyIntro || rows.length > 0 || contributors.length > 0
+      !web && (methodologyIntro || rows.length > 0 || contributors.length > 0)
         ? { heading: sectionHeading(rawCopy.methodologyHeading), intro: methodologyIntro, rows, contributors }
         : null,
     insights:
-      chartCards.length > 0 || insights.length > 0
+      !web && (chartCards.length > 0 || insights.length > 0)
         ? {
             heading: sectionHeading(rawCopy.insightsHeading),
             charts: chartCards,
@@ -321,7 +322,7 @@ export function toResearchReportView({
     ['key-findings', view.keyFindings, 'navKeyFindingsLabel'],
     ['contributors-methodology', view.methodology, 'navMethodologyLabel'],
     ['charts-insights', view.insights, 'navInsightsLabel'],
-    ['research-partner', view.researchPartner, 'navResearchPartnerLabel'],
+    ['research-partner', web ? null : view.researchPartner, 'navResearchPartnerLabel'],
     ['related-research', view.relatedResearch, 'navRelatedResearchLabel'],
   ]
   const links = sections.flatMap(([id, section, label]) => (section ? [{ id, label: copy[label] }] : []))

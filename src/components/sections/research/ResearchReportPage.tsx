@@ -286,7 +286,7 @@ export function ResearchReportPage({ view }: { view: ResearchReportView }) {
             </Section>
           )}
 
-          {researchPartner && (
+          {researchPartner && !view.web && (
             <section
               id="research-partner"
               data-section-anchor

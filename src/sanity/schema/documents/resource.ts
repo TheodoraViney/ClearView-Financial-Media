@@ -91,7 +91,7 @@ export const resource = defineType({
     { name: 'details', title: 'Header', default: true },
     { name: 'download', title: 'Download', hidden: isWeb },
     { name: 'report', title: 'Report' },
-    { name: 'page', title: 'Landing sections' },
+    { name: 'page', title: 'Landing sections', hidden: isWeb },
     { name: 'summary', title: 'Executive summary page', hidden: isWeb },
     { name: 'seo', title: 'SEO' },
   ],
@@ -236,6 +236,7 @@ export const resource = defineType({
     }),
     defineField({
       name: 'summary',
+      hidden: isWeb,
       title: 'Short summary',
       type: 'array',
       group: 'page',
@@ -249,6 +250,7 @@ export const resource = defineType({
     }),
     defineField({
       name: 'keyFindings',
+      hidden: isWeb,
       title: 'Key findings',
       type: 'array',
       group: 'page',
@@ -258,6 +260,7 @@ export const resource = defineType({
     }),
     defineField({
       name: 'methodologyIntro',
+      hidden: isWeb,
       title: 'Methodology introduction',
       type: 'array',
       group: 'page',
@@ -265,6 +268,7 @@ export const resource = defineType({
     }),
     defineField({
       name: 'authors',
+      hidden: isWeb,
       title: 'Participants and authors',
       type: 'array',
       group: 'page',
@@ -274,6 +278,7 @@ export const resource = defineType({
     }),
     defineField({
       name: 'methodology',
+      hidden: isWeb,
       title: 'Methodology details',
       type: 'array',
       group: 'page',
@@ -400,6 +405,7 @@ export const resource = defineType({
     }),
     defineField({
       name: 'insights',
+      hidden: isWeb,
       title: 'Selected insights',
       type: 'array',
       group: 'page',
@@ -409,7 +415,8 @@ export const resource = defineType({
       name: 'researchPartner',
       title: 'Research partner',
       type: 'object',
-      group: 'page',
+      // Demo: a web report shows the partner only on the PDF title page, so it sits in Header.
+      group: ['details', 'page'],
       options: { collapsible: false },
       fields: [
         defineField({
@@ -444,6 +451,7 @@ export const resource = defineType({
     }),
     defineField({
       name: 'relatedResearch',
+      hidden: isWeb,
       title: 'Related research',
       type: 'array',
       group: 'page',

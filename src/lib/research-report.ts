@@ -209,6 +209,8 @@ export type ResearchReportView = {
   } | null
   /** Charts and selected insights: shown when either list has items; the subheading only with insights. */
   insights: { heading: HeadingView; charts: ResearchChart[]; subheading: HeadingView; items: string[] } | null
+  /** Demo: a web report shows only its body on the page; the partner stays in the view for the PDF title page. */
+  web: boolean
   researchPartner: {
     heading: HeadingView
     name: string
