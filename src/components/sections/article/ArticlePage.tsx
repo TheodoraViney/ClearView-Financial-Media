@@ -213,15 +213,19 @@ export function ArticlePage({ article }: { article: ArticleView }) {
 
       <aside
         aria-label="Sidebar"
-        className="border-t border-border px-gutter pt-10 pb-16 header:border-t-0 header:p-8"
+        className="flex flex-col gap-8 border-t border-border px-gutter pt-10 pb-16 header:border-t-0 header:p-8"
       >
-        {/* The sidebar is already a complementary landmark: its banner gets no landmark of its own. */}
-        <div className="flex flex-col gap-8 header:sticky header:top-rail">
-          <div className={cx(!article.ads.side && AD_SLOT_UNSET)}>
-            <AdSlot size="mpu" unit={article.ads.side} label={adPositionLabel('side')} />
-          </div>
-          {article.mostRead && <MostRead title={article.mostRead.title} items={article.mostRead.items} />}
+        {/* The sidebar is already a complementary landmark: its banner gets no landmark of its own. The banner scrolls
+            away and Most read sticks 32px under the header, as on the Categories page: sticking both together hid the
+            bottom of Most read until the end of the article. */}
+        <div className={cx(!article.ads.side && AD_SLOT_UNSET)}>
+          <AdSlot size="mpu" unit={article.ads.side} label={adPositionLabel('side')} />
         </div>
+        {article.mostRead && (
+          <div className="header:sticky header:top-rail">
+            <MostRead title={article.mostRead.title} items={article.mostRead.items} />
+          </div>
+        )}
       </aside>
     </main>
   )
