@@ -187,17 +187,19 @@ export function rankListing<T>(records: ListingRecord<T>[]): ListingRecord<T>[] 
   )
 }
 
-/** The filter options of a tab, from its records; `regionOrder` is every region slug in option order. */
+/**
+ * The filter options of a tab, from its records; `regionOrder` is every region slug in option order. Every region is an
+ * option on a tab with the region filter, one with no records shown disabled (`toFilterFields`), not hidden.
+ */
 export function listingOptions<T>(
   tab: SharedListingsTab,
   records: ListingRecord<T>[],
   regionOrder: readonly string[],
 ): ListingOptions {
-  const regions = new Set(records.map((record) => record.region))
   const years = new Set(records.flatMap((record) => yearOf(record.date) ?? []))
 
   return {
-    regions: REGION_TABS.includes(tab) ? regionOrder.filter((region) => regions.has(region)) : [],
+    regions: REGION_TABS.includes(tab) ? [...regionOrder] : [],
     years: [...years].sort((a, b) => b.localeCompare(a)),
     statuses: Object.keys(STATUS_PARAMS[tab]) as StatusParam[],
   }

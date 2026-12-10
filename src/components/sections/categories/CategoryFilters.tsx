@@ -75,7 +75,12 @@ export function CategoryFilters({
             allLabel={labels.allRegionsLabel}
             selectedLabel={labels.selectedLabel}
             clear={{ label: labels.clearFiltersLabel, href: filters.allRegionsHref }}
-            options={filters.regions.map((option) => ({ value: option.slug, label: option.title, selected: option.selected }))}
+            options={filters.regions.map((option) => ({
+              value: option.slug,
+              label: option.title,
+              selected: option.selected,
+              disabled: option.disabled,
+            }))}
             syncKey={syncKey}
             className="md:w-55 md:shrink-0"
           />

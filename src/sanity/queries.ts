@@ -280,20 +280,17 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
       ].category._ref)
     },
-    "regions": *[
-      _type == "region"
-      && defined(slug.current)
-      && count(*[
+    "regions": *[_type == "region" && defined(slug.current)] | order(title asc){
+      _id,
+      title,
+      "slug": slug.current,
+      "hasPosts": count(*[
         _type == "post"
         && $brand in brands
         && defined(slug.current)
         && (!$researchOnly || isResearch == true)
         && region._ref == ^._id
-      ]) > 0
-    ] | order(title asc){
-      _id,
-      title,
-      "slug": slug.current,
+      ]) > 0,
       "categoryIds": array::unique(*[
         _type == "post"
         && $brand in brands

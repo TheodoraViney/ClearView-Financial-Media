@@ -213,7 +213,8 @@ export type CategoriesCardView = ArticleCardView & {
 }
 
 /** One option of the topics or regions filter, with the href that toggles it. */
-export type FilterOptionView = { slug: string; title: string; selected: boolean; href: string }
+/** `disabled`: no article would match it in the current view; shown greyed so the full list stays visible. */
+export type FilterOptionView = { slug: string; title: string; selected: boolean; href: string; disabled?: boolean }
 
 /** The Categories page heading: the page title and intro, or the category's or the single topic's when one heads it. */
 export type CategoriesHeadingView = {
