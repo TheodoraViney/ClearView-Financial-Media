@@ -20,10 +20,13 @@
  *   5. every /archive/{id}/{slug} link in the body names an existing record
  *      with that slug.
  * Across the data:
- *   6. every redirect target in data/legacy-redirects names an existing
- *      record with that slug;
+ *   6. every redirect target in data/legacy-redirects, read as the site reads
+ *      it (parseLegacyTarget), is a bare path, an existing record with that slug
+ *      on its canonical brand, or the post or resource of an article moved into
+ *      the CMS (data/archive-moved-to-cms.json); a moved id never leads to the
+ *      archive, and a key with `?id=N` leads to article N;
  *   7. data/archive-sitemap lists every record exactly once, under its first
- *      publication, with its slug.
+ *      publication, with its slug, except the articles moved into the CMS.
  *
  * Writes failures to <records>/../check-records-failures.csv and exits 1 when
  * there are any.
@@ -36,11 +39,13 @@ import { fileURLToPath } from 'node:url'
 
 import { renderToString } from 'react-dom/server'
 
-import { isEditorialBrandKey } from '@/brands'
+import { brandPath, canonicalBrand, isBrandKey, isEditorialBrandKey } from '@/brands'
 import { ArchiveBody } from '@/components/sections/article/ArchiveBody'
 import { ArticlePage } from '@/components/sections/article/ArticlePage'
 import type { ArchiveRecord } from '@/lib/archive'
+import { ARCHIVE_MOVED_TO_CMS_FILE, movedToCms } from '@/lib/archive-moved'
 import { toAdUnits } from '@/lib/gam'
+import { legacyArticleId, parseLegacyTarget } from '@/lib/legacy-redirects'
 import { fromArchiveRecord, toEmbedConsentCopy } from '@/sanity/article-view'
 
 const args = process.argv.slice(2)
@@ -208,23 +213,48 @@ for (const [index, id] of ids.entries()) {
 const redirectsDir = join(repo, 'data/legacy-redirects')
 let redirectRows = 0
 
+/** The shard value of an article moved into the CMS: its post or resource, as the redirect build writes it. */
+const movedValue = (id: number | string) => {
+  const moved = movedToCms(id)
+
+  return moved && `${moved.brand}:${brandPath(moved.brand, moved.path)}`
+}
+const movedValues = new Set(
+  Object.keys(JSON.parse(readFileSync(join(repo, ARCHIVE_MOVED_TO_CMS_FILE), 'utf8')) as object).map((id) => movedValue(id)),
+)
+
 for (const file of readdirSync(redirectsDir).filter((name) => name.endsWith('.json'))) {
   const shard = JSON.parse(readFileSync(join(redirectsDir, file), 'utf8')) as Record<string, string>
 
   for (const [legacy, target] of Object.entries(shard)) {
     redirectRows++
-    const match = /^\/archive\/(\d+)\/(.+)$/.exec(target)
+    const { brand, path } = parseLegacyTarget(target)
+    const keyId = legacyArticleId(legacy)
 
-    if (!match) {
-      // Rows pointing at a home page or another non-archive path.
-      if (!target.startsWith('/')) fail(legacy, 'redirect', `target ${target}`)
+    if (keyId !== null && movedToCms(keyId)) {
+      if (target !== movedValue(keyId)) fail(legacy, 'redirect', `moved ${keyId}: target ${target} != ${movedValue(keyId)}`)
       continue
     }
 
-    const record = records.get(Number(match[1]))
+    const match = /^\/archive\/(\d+)\/(.+)$/.exec(path)
+
+    if (!match) {
+      // A moved article's post or resource, or (bare) a home page or another non-article path on the request's host.
+      if (brand ? !movedValues.has(target) : !path.startsWith('/') || /^\/(?:archive|posts|resource)\//.test(path)) {
+        fail(legacy, 'redirect', `target ${target}`)
+      }
+      continue
+    }
+
+    const id = Number(match[1])
+    const record = records.get(id)
 
     if (!record) fail(legacy, 'redirect', `no record ${match[1]}`)
+    else if (movedToCms(id)) fail(legacy, 'redirect', `${id} moved to the CMS, target ${target}`)
     else if (decodeURIComponent(match[2] ?? '') !== record.slug) fail(legacy, 'redirect', `slug ${match[2]} != ${record.slug}`)
+    else if (!brand || !isBrandKey(brand) || canonicalBrand(record.publications, brand) !== brand) {
+      fail(legacy, 'redirect', `brand ${brand}, first publication ${record.publications[0]}`)
+    } else if (keyId !== null && records.has(keyId) && keyId !== id) fail(legacy, 'redirect', `key id ${keyId}, target ${target}`)
   }
 }
 
@@ -241,6 +271,7 @@ for (const brand of readdirSync(sitemapDir)) {
       inSitemap.set(id, brand)
 
       if (!record) fail(id, 'sitemap', 'no record')
+      else if (movedToCms(id)) fail(id, 'sitemap', 'moved to the CMS')
       else {
         if (record.slug !== slug) fail(id, 'sitemap', `slug ${slug} != ${record.slug}`)
         if (record.publications[0] !== brand) fail(id, 'sitemap', `under ${brand}, first publication ${record.publications[0]}`)
@@ -250,7 +281,8 @@ for (const brand of readdirSync(sitemapDir)) {
 }
 
 for (const id of ids) {
-  if (!inSitemap.has(id)) fail(id, 'sitemap', 'missing')
+  // An article moved into the CMS is left out (build-archive-sitemap.mjs).
+  if (!inSitemap.has(id) && !movedToCms(id)) fail(id, 'sitemap', 'missing')
 }
 
 const byCheck = new Map<string, number>()
