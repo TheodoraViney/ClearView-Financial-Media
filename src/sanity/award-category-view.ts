@@ -1,5 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
+import { brandPath } from '@/brands'
 import type { Definition } from '@/components/ui/DefinitionList'
 import {
   categoryGroupLabel,
@@ -191,7 +192,7 @@ export function toAwardCategoryView({
     title,
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
-      { label: copy.breadcrumbAwardsLabel, href: AWARDS_LISTING_PATH },
+      { label: copy.breadcrumbAwardsLabel, href: brandPath('clearview', AWARDS_LISTING_PATH) },
       { label: title },
     ],
     edition: latest?.title ? { title: latest.title, href: sharedRecordHref('awardsProgramme', latest.slug, 'clearview') } : null,

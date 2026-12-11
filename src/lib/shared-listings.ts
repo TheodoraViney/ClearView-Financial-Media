@@ -1,3 +1,4 @@
+import { brandPath } from '@/brands'
 import type { MediaImage } from '@/components/ui/Media'
 
 import type { EditionStatus } from './awards-status'
@@ -279,7 +280,7 @@ export function listingCanonical(tabPath: string, state: ListingState): { path: 
     : { path: listingHref(tabPath, state), indexable: true }
 }
 
-/** The listing's URL for a state, parameters in a fixed order so one state has one URL. */
+/** The listing's URL for a state, parameters in a fixed order so one state has one URL, in ClearView's form (brandPath). */
 export function listingHref(path: string, state: ListingState): string {
   const params = new URLSearchParams()
 
@@ -290,7 +291,7 @@ export function listingHref(path: string, state: ListingState): string {
 
   const query = params.toString()
 
-  return query ? `${path}?${query}` : path
+  return brandPath('clearview', query ? `${path}?${query}` : path)
 }
 
 /** The records a tab shows under its filters, in the order given. */

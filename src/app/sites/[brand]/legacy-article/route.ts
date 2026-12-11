@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import type { NextRequest } from 'next/server'
 
-import { brandOrigin, canonicalBrand, isEditorialBrandKey, type BrandKey, type EditorialBrandKey } from '@/brands'
+import { brandOrigin, brandPath, canonicalBrand, isEditorialBrandKey, type BrandKey, type EditorialBrandKey } from '@/brands'
 import { archiveArticlePath, getArchiveRecord } from '@/lib/archive'
 import { movedToCms } from '@/lib/archive-moved'
 import {
@@ -203,8 +203,11 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
   const status = process.env.LEGACY_REDIRECT_STATUS === '301' ? 301 : 302
   // A target with a brand goes to that brand's origin for this environment, the origin its canonical names. Otherwise
   // a relative path, so the reader stays on the host they came in on (also on previews and local ports); an absolute
-  // target (ClearView Publishing) keeps its own origin.
-  const location = target.brand ? new URL(target.path, brandOrigin(target.brand)).toString() : target.path
+  // target (ClearView Publishing) keeps its own origin. The path takes the target brand's form (brandPath): ClearView's
+  // ends in `/`, so the reader gets there in one hop.
+  const location = target.brand
+    ? new URL(brandPath(target.brand, target.path), brandOrigin(target.brand)).toString()
+    : target.path
 
   return new Response(null, {
     status,

@@ -93,9 +93,14 @@ export const RESEARCH_SUMMARY_DEFAULT_SLUG = 'executive-summary'
 /** A summary slug: lowercase letters, digits and hyphens, no hyphen at either end. */
 export const RESEARCH_SUMMARY_SLUG = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
 
-/** The Executive Summary page's path under a report's own path: /resource/{slug}/{summary slug}. */
+/**
+ * The Executive Summary page's path under a report's own path: /resource/{slug}/{summary slug}, in the report path's
+ * form: with a trailing slash when the report path has one (ClearView's, brandPath).
+ */
 export const executiveSummaryPath = (reportPath: string, summarySlug: string): string =>
-  `${reportPath}/${encodeURIComponent(summarySlug)}`
+  reportPath.endsWith('/')
+    ? `${reportPath}${encodeURIComponent(summarySlug)}/`
+    : `${reportPath}/${encodeURIComponent(summarySlug)}`
 
 /** A block array, or null for an empty one or any other value (a string left from before the rich text change). */
 export const blocksOrNull = <T>(value: T[] | null | undefined): T[] | null =>

@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { brandOrigin, fallbackBrand, isEditorialBrandKey, resolveBrandFromHost } from '@/brands'
+import {
+  BRANDS,
+  brandUrl,
+  fallbackBrand,
+  isEditorialBrandKey,
+  resolveBrandFromHost,
+  takesTrailingSlash,
+  withoutTrailingSlash,
+} from '@/brands'
 import { archiveRequest } from '@/lib/archive'
 import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { isLegacyPagePath } from '@/lib/legacy-routes'
@@ -22,7 +30,7 @@ function redirectResponse(location: string | URL, status: 301 | 302, privateCach
 }
 
 export default async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  let pathname = request.nextUrl.pathname
 
   // The sitemap index handler is reachable only as /sitemap.xml (rewritten below), never under its internal name.
   // The same for the legacy redirect handler, reached only through a legacy article path, and the WordPress upload
@@ -61,7 +69,7 @@ export default async function proxy(request: NextRequest) {
     isEditorialBrandKey(resolved) &&
     (pathname === FORMER_RESEARCH_PATH || pathname.startsWith(`${FORMER_RESEARCH_PATH}/`))
   ) {
-    return redirectResponse(`${brandOrigin('clearview')}${RESEARCH_LISTING_PATH}`, 301, !brand)
+    return redirectResponse(brandUrl('clearview', RESEARCH_LISTING_PATH), 301, !brand)
   }
 
   // Legacy article URLs, and the other legacy .php pages, go to the redirect handler before the trailing-slash
@@ -97,27 +105,28 @@ export default async function proxy(request: NextRequest) {
     return response
   }
 
-  // Trailing slashes are removed here, not by Next (skipTrailingSlashRedirect in next.config), so the CMS lookup above
-  // sees the address as requested. One 301 to the same path without them, query kept.
-  if (pathname.length > 1 && pathname.endsWith('/')) {
-    // A plain URL: NextURL would put the slash back when it formats the path. One leading slash, so the result can
-    // never read as a protocol-relative address (`//host`).
-    const path = `/${pathname.replace(/^\/+|\/+$/g, '')}`
-    const bare = new URL(`${path}${search}`, origin)
-
-    return redirectResponse(bare, 301)
-  }
+  // Trailing slashes are handled here, not by Next (skipTrailingSlashRedirect in next.config), so the CMS lookup above
+  // sees the address as requested. A `trailingSlash` brand (ClearView Publishing, takesTrailingSlash in src/brands.ts) addresses
+  // its pages with one slash at the end; the other brands without. Below, `pathname` is the form the routes use.
+  const bare = withoutTrailingSlash(pathname)
+  const target = BRANDS[resolved].trailingSlash && takesTrailingSlash(bare) ? `${bare}/` : bare
 
   // The shared listings filters submitted without JavaScript: empty parameters go, with a real redirect before any
   // rendering (a redirect from the page would stream after the layout, as a 200).
-  const listingQuery = resolved === 'clearview' ? withoutEmptyListingParams(pathname, request.nextUrl.searchParams) : null
+  const listingQuery = resolved === 'clearview' ? withoutEmptyListingParams(bare, request.nextUrl.searchParams) : null
 
-  if (listingQuery !== null) {
-    const clean = request.nextUrl.clone()
-    clean.search = listingQuery
+  // One 301 to the address in the brand's form, the query kept, the empty listing parameters dropped in the same hop.
+  if (target !== pathname || listingQuery !== null) {
+    // A plain URL: NextURL would reformat the path when it formats it. One leading slash, so the result can never read
+    // as a protocol-relative address (`//host`).
+    const path = `/${target.replace(/^\/+/, '')}`
+    const query = listingQuery === null ? search : listingQuery && `?${listingQuery}`
 
-    return NextResponse.redirect(clean)
+    // Private on a host resolved from the `brand` cookie: the form depends on the brand.
+    return redirectResponse(new URL(`${path}${query}`, origin), 301, !brand)
   }
+
+  pathname = bare
 
   // Archive articles: an unknown article or a non-canonical slug gets its status here, before the layout streams.
   const archive = pathname.startsWith('/archive/') ? await archiveRequest(pathname, isEditorialBrandKey(resolved)) : null

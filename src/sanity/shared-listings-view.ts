@@ -1,5 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
+import { brandPath } from '@/brands'
 import type { BlockOf } from '@/components/blocks/types'
 import type { EditionStatusCopy } from '@/lib/awards-programme-copy'
 import { EDITION_STATUS_LABELS, editionStatus } from '@/lib/awards-status'
@@ -419,11 +420,11 @@ export function toRecordListingView(block: RecordListingBlock, context: RecordLi
     tabs: SHARED_LISTINGS_TABS.map((key) => ({
       key,
       label: copy[TAB_LABELS[key]],
-      href: SHARED_LISTINGS_TAB_PATHS[key],
+      href: brandPath('clearview', SHARED_LISTINGS_TAB_PATHS[key]),
       current: key === tab,
     })),
     filters: {
-      action: path,
+      action: brandPath('clearview', path),
       fields: toFilterFields(tab, ranked, copy, regions, statuses, options, state),
     },
     rows,

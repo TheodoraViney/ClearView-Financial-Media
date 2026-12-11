@@ -23,7 +23,7 @@ const AI_CRAWLERS = [
  * Paths no crawler needs: the API, the Studio, the search results page (also noindex) and the internal `/sites`
  * prefix (a 404 anyway). Exact or prefix-with-slash forms, so a page slug that merely starts with one stays open.
  */
-const DISALLOW = ['/api/', '/studio$', '/studio/', '/search$', '/search?', '/sites/']
+const DISALLOW = ['/api/', '/studio$', '/studio/', '/search$', '/search?', '/search/', '/sites/']
 
 /**
  * `/robots.txt` per brand. Production lets every crawler in, AI crawlers named explicitly, keeps them out of the

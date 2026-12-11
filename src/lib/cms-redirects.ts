@@ -1,4 +1,4 @@
-import { isBrandKey, resolveBrandFromHost, type BrandKey } from '@/brands'
+import { brandPath, isBrandKey, resolveBrandFromHost, type BrandKey } from '@/brands'
 
 import { resolveHref, type ResolvableLink } from './links'
 
@@ -291,8 +291,8 @@ export function buildRedirectMap(
 
 /**
  * The absolute Location for a matched redirect. A target on the request's own brand stays on the request origin; a
- * target on another brand goes to that brand's origin (`brandOrigin`); an outside address is used as it is. The
- * request's query is carried over when the target has none of its own.
+ * target on another brand goes to that brand's origin (`brandOrigin`); an outside address is used as it is. A path on a
+ * brand site takes that brand's form (brandPath). The request's query is carried over when the target has none of its own.
  */
 export function redirectLocation(
   target: RedirectTarget,
@@ -301,6 +301,12 @@ export function redirectLocation(
 ): string {
   if (target.kind === 'external') {
     const url = new URL(target.url)
+    const brand = resolveBrandFromHost(url.host)
+
+    // A typed address on a brand host takes that brand's form (brandPath), so it needs no second hop.
+    if (brand) {
+      url.pathname = brandPath(brand, url.pathname)
+    }
 
     if (!url.search && request.search) {
       url.search = request.search
@@ -313,7 +319,8 @@ export function redirectLocation(
   // Set as the pathname, not resolved against the origin, so a path like "//host" can never change the host.
   const url = new URL(origin)
 
-  url.pathname = target.path
+  // In the target brand's form (brandPath): ClearView's paths end in `/`, so the redirect takes one hop.
+  url.pathname = brandPath(target.brand, target.path)
   url.search = target.search || request.search
 
   return url.href

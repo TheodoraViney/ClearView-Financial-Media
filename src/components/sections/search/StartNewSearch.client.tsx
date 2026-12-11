@@ -4,13 +4,12 @@ import Link from 'next/link'
 import type { MouseEvent } from 'react'
 
 import { buttonClasses } from '@/components/ui/Button'
-import { SEARCH_PATH } from '@/lib/search-page'
 
 /**
  * The empty states' "Start New Search": empties the search field and moves focus into it, as the design. A link to
  * the bare search page underneath, which is where it goes without JavaScript or when opened in a new tab.
  */
-export function StartNewSearch({ inputId, label }: { inputId: string; label: string }) {
+export function StartNewSearch({ href, inputId, label }: { href: string; inputId: string; label: string }) {
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const input = document.getElementById(inputId)
 
@@ -27,7 +26,7 @@ export function StartNewSearch({ inputId, label }: { inputId: string; label: str
 
   return (
     <Link
-      href={SEARCH_PATH}
+      href={href}
       prefetch={false}
       onClick={onClick}
       className={buttonClasses({ variant: 'outline-accent', size: 'compact', className: 'px-5' })}

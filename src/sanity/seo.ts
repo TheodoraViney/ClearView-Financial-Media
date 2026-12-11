@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { stegaClean } from 'next-sanity'
 
-import { brandOrigin, type BrandKey } from '@/brands'
+import { brandUrl, type BrandKey } from '@/brands'
 
 import { brandTitle, fetchShell } from './brand-title'
 import { toImage, toShareImage, type SanityImage } from './image'
@@ -126,9 +126,9 @@ export async function fetchBrandSeo(brand: BrandKey) {
   }
 }
 
-/** The canonical URL: the editor's override when it is an https URL, else `path` on the brand's origin. Null without either. */
+/** The canonical URL: the editor's override when it is an https URL, else `path` on the brand's origin, in its form (brandUrl). Null without either. */
 export function canonicalUrl({ brand, path, seo }: { brand: BrandKey; path: string | null; seo?: SeoFields }): string | null {
-  return httpsUrl(seo?.canonical) ?? (path ? `${brandOrigin(brand)}${path}` : null)
+  return httpsUrl(seo?.canonical) ?? (path ? brandUrl(brand, path) : null)
 }
 
 /**

@@ -47,6 +47,7 @@ export function SearchPage({
           {copy.title}
         </h1>
         <SearchForm
+          action={state.path}
           inputId={INPUT_ID}
           titleId={TITLE_ID}
           label={label}
@@ -62,7 +63,7 @@ export function SearchPage({
           <EmptyState
             title={copy.emptyQueryTitle}
             text={copy.emptyQueryText}
-            action={<StartNewSearch inputId={INPUT_ID} label={copy.newSearchLabel} />}
+            action={<StartNewSearch href={state.path} inputId={INPUT_ID} label={copy.newSearchLabel} />}
             className="mt-10"
           />
         )}
@@ -134,7 +135,7 @@ function SearchResults({
         <EmptyState
           title={copy.noResultsTitle}
           text={searchNoResultsText(copy, state.q)}
-          action={<StartNewSearch inputId={INPUT_ID} label={copy.newSearchLabel} />}
+          action={<StartNewSearch href={state.path} inputId={INPUT_ID} label={copy.newSearchLabel} />}
           className="mt-10"
         />
       )}

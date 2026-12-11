@@ -1,3 +1,4 @@
+import { brandPath } from '@/brands'
 import type { MediaImage } from '@/components/ui/Media'
 import type { PaginationPage } from '@/components/ui/Pagination'
 
@@ -162,7 +163,8 @@ export function companyEngagementHref(state: CompanyEngagementState): string {
 
   const query = params.toString()
 
-  return query ? `${state.path}?${query}` : state.path
+  // ClearView's form, with the trailing slash (brandPath).
+  return brandPath('clearview', query ? `${state.path}?${query}` : state.path)
 }
 
 /** The state with the search and filters cleared and every list on its first page. */

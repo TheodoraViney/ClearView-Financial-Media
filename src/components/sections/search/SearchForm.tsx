@@ -1,7 +1,7 @@
 import Form from 'next/form'
 
 import { Button } from '@/components/ui/Button'
-import { SEARCH_PATH, type SearchType } from '@/lib/search-page'
+import type { SearchType } from '@/lib/search-page'
 
 import { SearchField } from './SearchField.client'
 
@@ -11,6 +11,7 @@ import { SearchField } from './SearchField.client'
  * `next/form` navigates client-side; without JavaScript it is a plain form.
  */
 export function SearchForm({
+  action,
   inputId,
   titleId,
   label,
@@ -19,6 +20,8 @@ export function SearchForm({
   placeholder,
   submitLabel,
 }: {
+  /** The search page's address on the brand (SearchState `path`). */
+  action: string
   inputId: string
   /** The page heading, the search landmark's name. */
   titleId: string
@@ -31,7 +34,7 @@ export function SearchForm({
 }) {
   return (
     <Form
-      action={SEARCH_PATH}
+      action={action}
       prefetch={false}
       role="search"
       aria-labelledby={titleId}
