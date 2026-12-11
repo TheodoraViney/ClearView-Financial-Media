@@ -33,7 +33,7 @@ import { homedir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { legacySlugs, readExport, mergeRows } from './normalize.mjs'
-import { BRANDS, canonicalBrand, isEditorialBrandKey } from '../../src/brands.ts'
+import { BRANDS, brandPath, canonicalBrand, isEditorialBrandKey } from '../../src/brands.ts'
 import { movedToCms } from '../../src/lib/archive-moved.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -380,7 +380,7 @@ for (let i = 1; i < lines.length; i++) {
     if (!moved && !isEditorialBrandKey(brand)) throw new Error(`record ${res.id}: canonical brand ${brand} carries no archive`)
     if (brand !== DOMAIN_BRAND[host]) bump(perDomain(report.canonicalElsewhere, host), brand)
     if (moved) bump(report.movedToCms, host)
-    const target = moved ? `https://${BRANDS[brand].host}${moved.path}` : `https://${BRANDS[brand].host}/archive/${res.id}/${info.slug}`
+    const target = moved ? `https://${BRANDS[brand].host}${brandPath(brand, moved.path)}` : `https://${BRANDS[brand].host}/archive/${res.id}/${info.slug}`
     redirects.push({ url, domain: host, method: res.method, id: res.id, brand, target })
     bump(perDomain(report.methods, host), res.method)
     covered[host].add(res.id)

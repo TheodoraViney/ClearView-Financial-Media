@@ -6,6 +6,7 @@ import { connection } from 'next/server'
 import {
   articlePageDocumentId,
   brandOrigin,
+  brandUrl,
   isBrandKey,
   isEditorialBrandKey,
   mostReadDocumentId,
@@ -63,7 +64,7 @@ async function loadArticle(params: Params): Promise<{ brand: EditorialBrandKey; 
   const moved = id === null ? undefined : movedToCms(id)
 
   if (moved) {
-    permanentRedirect(new URL(moved.path, brandOrigin(moved.brand)).toString())
+    permanentRedirect(brandUrl(moved.brand, moved.path))
   }
 
   const record = id === null ? null : await getArchiveRecord(id)

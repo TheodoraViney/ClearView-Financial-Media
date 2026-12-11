@@ -1,6 +1,6 @@
 import moved from '../../data/archive-moved-to-cms.json' with { type: 'json' }
 
-import { brandPath, type BrandKey } from '../brands'
+import type { BrandKey } from '../brands'
 
 /**
  * Legacy articles brought into the CMS before launch: as posts (`post-legacy-{id}`) on an editorial brand, or as
@@ -27,6 +27,5 @@ export function movedToCms(id: number | string): { brand: BrandKey; path: string
 
   const base = entry.type === 'resource' ? '/resource/' : '/posts/'
 
-  // In the brand's form (brandPath): a resource's ClearView path ends in `/`.
-  return { brand: entry.brand, path: brandPath(entry.brand, `${base}${encodeURIComponent(entry.slug)}`) }
+  return { brand: entry.brand, path: `${base}${encodeURIComponent(entry.slug)}` }
 }
