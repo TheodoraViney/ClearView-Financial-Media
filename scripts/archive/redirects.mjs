@@ -39,7 +39,7 @@ import { movedToCms } from '../../src/lib/archive-moved.ts'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../..')
 const DATA = join(homedir(), 'wb-archive-data')
-const SNAPSHOT = '2026-11-30'
+const SNAPSHOT = '2026-12-11'
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
