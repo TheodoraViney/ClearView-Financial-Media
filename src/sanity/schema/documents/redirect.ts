@@ -202,7 +202,8 @@ async function destinationErrors(value: RedirectValue['destination'], context: V
       return 'Archive, legacy article and old WordPress upload addresses redirect on their own. Choose the final address.'
     }
 
-    if (site.path.length > 1 && site.path.endsWith('/')) {
+    // ClearView Publishing's addresses end in `/` (BRANDS.clearview.trailingSlash); the other brands' do not.
+    if (site.path.length > 1 && site.path.endsWith('/') && !BRANDS[site.brand].trailingSlash) {
       return 'Remove the trailing / from the address'
     }
 
