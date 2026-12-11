@@ -50,10 +50,13 @@ const FOCUS_INSIDE = 'focus-visible:-outline-offset-2'
  * until the field is used again, and ArrowDown in the field moves to the first one.
  */
 export function SearchControl({
+  action = SEARCH_PATH,
   variant,
   placeholder,
   labels,
 }: {
+  /** The search page's address on the brand (brandPath): ClearView's ends in `/`. */
+  action?: string
   variant: keyof typeof VARIANTS
   placeholder: string
   labels: SearchLabels
@@ -162,7 +165,7 @@ export function SearchControl({
       }}
     >
       <Form
-        action={SEARCH_PATH}
+        action={action}
         role="search"
         aria-label="Site search"
         onSubmit={onSubmit}

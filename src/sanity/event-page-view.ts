@@ -1,5 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
+import { brandPath } from '@/brands'
 import type { OtherProgrammeView } from '@/lib/award-category'
 import { countryName } from '@/lib/countries'
 import { formatDateRange, formatWeekdayDate } from '@/lib/dates'
@@ -308,7 +309,7 @@ export function toEventPageView({
     title: event.title ?? '',
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
-      { label: copy.breadcrumbEventsLabel, href: type ? EVENT_LISTING_PATHS[type] : null },
+      { label: copy.breadcrumbEventsLabel, href: type ? brandPath('clearview', EVENT_LISTING_PATHS[type]) : null },
       { label: event.title ?? '' },
     ],
     typeLabel: type ? copy[TYPE_LABELS[type]] : null,

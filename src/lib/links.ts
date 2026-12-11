@@ -1,6 +1,6 @@
 import { stegaClean } from '@sanity/client/stega'
 
-import { brandOrigin, isBrandKey, isEditorialBrandKey, type BrandKey } from '@/brands'
+import { brandPath, brandUrl, isBrandKey, isEditorialBrandKey, resolveBrandFromHost, type BrandKey } from '@/brands'
 
 import { CATEGORIES_PATH } from './categories'
 
@@ -96,11 +96,34 @@ function pathFor(slug: string, prefix = ''): string {
 }
 
 /**
- * Absolute URL of a post on a brand's own origin (`brandOrigin`), for places with no current host such as emails.
+ * Absolute URL of a post on a brand's own origin (`brandUrl`), for places with no current host such as emails.
  * Same `/posts/{slug}` path as resolveHref builds.
  */
 export function absolutePostUrl(brand: BrandKey, slug: string): string {
-  return `${brandOrigin(brand)}${pathFor(stegaClean(slug), '/posts')}`
+  return brandUrl(brand, pathFor(stegaClean(slug), '/posts'))
+}
+
+/**
+ * A typed link address in the form its brand addresses it (brandPath): a site path in the current brand's form, an
+ * https address on a brand host in that brand's form. Anything else is returned as it is.
+ */
+function typedHref(href: string, currentBrand: BrandKey): string {
+  if (href.startsWith('/')) {
+    return brandPath(currentBrand, href)
+  }
+
+  if (!/^https:\/\//i.test(href)) {
+    return href
+  }
+
+  try {
+    const url = new URL(href)
+    const brand = resolveBrandFromHost(url.host)
+
+    return brand ? `${url.origin}${brandPath(brand, `${url.pathname}${url.search}${url.hash}`)}` : href
+  } catch {
+    return href
+  }
 }
 
 /**
@@ -122,7 +145,9 @@ export function resolveHref(
   const kind = stegaClean(link.kind)
 
   if (kind === 'external') {
-    return safeHref(link.external)
+    const href = safeHref(link.external)
+
+    return href && typedHref(href, currentBrand)
   }
 
   if (kind === 'hub') {
@@ -146,19 +171,19 @@ export function resolveHref(
 
       const path = slug === HOME_PAGE_SLUG ? '/' : pathFor(slug)
 
-      return brand === currentBrand ? path : `${brandOrigin(brand)}${path}`
+      return brand === currentBrand ? brandPath(brand, path) : brandUrl(brand, path)
     }
     case 'post': {
       const brands = (target.brands ?? []).map((brand) => stegaClean(brand))
       const path = pathFor(slug, '/posts')
 
       if (brands.includes(currentBrand)) {
-        return path
+        return brandPath(currentBrand, path)
       }
 
       const home = brands.find(isBrandKey)
 
-      return home ? `${brandOrigin(home)}${path}` : null
+      return home ? brandUrl(home, path) : null
     }
     case 'conferenceEvent':
     case 'awardsProgramme':
@@ -201,9 +226,8 @@ const isSharedRecordType = (type: string): type is SharedRecordType =>
  * The detail pages for these types are not built yet. The links point at the
  * final URLs on purpose and 404 until those routes exist.
  *
- * No trailing slash, unlike the WordPress URLs: the proxy answers
- * `/events/{slug}/` with a 301 to the slashless form, and post and page links
- * are built without one too.
+ * With the trailing slash, as the WordPress URLs had it (brandPath): the
+ * proxy answers `/events/{slug}` with a 301 to `/events/{slug}/`.
  */
 export function sharedRecordHref(
   type: string | null | undefined,
@@ -217,9 +241,15 @@ export function sharedRecordHref(
     return null
   }
 
-  const path = pathFor(cleanSlug, SHARED_RECORD_PREFIXES[cleanType])
+  return clearviewHref(pathFor(cleanSlug, SHARED_RECORD_PREFIXES[cleanType]), currentBrand)
+}
 
-  return currentBrand === 'clearview' ? path : `${brandOrigin('clearview')}${path}`
+/**
+ * A ClearView path as a link from `currentBrand`: relative on the ClearView host, absolute to the ClearView origin on
+ * every other brand host, in ClearView's form (brandPath, with the trailing slash).
+ */
+export function clearviewHref(path: string, currentBrand: BrandKey): string {
+  return currentBrand === 'clearview' ? brandPath('clearview', path) : brandUrl('clearview', path)
 }
 
 /**
@@ -282,11 +312,7 @@ export function hubHref(hub: string | null | undefined, currentBrand: BrandKey):
   const value = stegaClean(hub)
   const path = LINK_HUBS.find((candidate) => candidate.value === value)?.path
 
-  if (!path) {
-    return null
-  }
-
-  return currentBrand === 'clearview' ? path : `${brandOrigin('clearview')}${path}`
+  return path ? clearviewHref(path, currentBrand) : null
 }
 
 export const isEventType = (value: unknown): value is EventType =>
@@ -295,7 +321,7 @@ export const isEventType = (value: unknown): value is EventType =>
 /**
  * Href of an award category page: `/awards/{programme}/{category}`, the category as awarded by one evergreen
  * programme (awardsProgrammeGroup). Shared record rules as `sharedRecordHref`: relative on the ClearView host,
- * absolute to the ClearView origin on every other brand host, no trailing slash. Null without both slugs.
+ * absolute to the ClearView origin on every other brand host, with the trailing slash. Null without both slugs.
  */
 export function awardCategoryHref(
   programmeSlug: string | null | undefined,
@@ -309,9 +335,7 @@ export function awardCategoryHref(
     return null
   }
 
-  const path = `${pathFor(programme, '/awards')}${pathFor(category)}`
-
-  return currentBrand === 'clearview' ? path : `${brandOrigin('clearview')}${path}`
+  return clearviewHref(`${pathFor(programme, '/awards')}${pathFor(category)}`, currentBrand)
 }
 
 /**

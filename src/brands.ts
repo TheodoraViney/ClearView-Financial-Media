@@ -132,6 +132,11 @@ interface BrandDefaults {
    * awards and research items, and the Explore post items. Empty or missing: every list shows its meta.
    */
   listsWithoutMeta?: readonly ListWithoutMeta[]
+  /**
+   * The brand's page addresses end in `/`, as on the WordPress site it replaces (takesTrailingSlash): the proxy
+   * redirects to them and brandPath builds them. Missing: no trailing slash, the proxy removes one.
+   */
+  trailingSlash?: boolean
 }
 
 /** A home list that a brand can draw without meta lines (see `listsWithoutMeta`). */
@@ -220,6 +225,7 @@ export const BRANDS: Record<BrandKey, BrandDefaults> = {
     gtmId: 'GTM-N9LBW5C',
     headerType: 'clearviewHeader',
     footerType: 'clearviewFooter',
+    trailingSlash: true,
   },
 }
 
@@ -254,6 +260,61 @@ export function brandOrigin(key: BrandKey): string {
   const protocol = process.env.NEXT_PUBLIC_DEV_HTTPS === 'true' ? 'https' : 'http'
 
   return `${protocol}://${key}.localhost:3000`
+}
+
+/*
+ * The trailing-slash rule of a brand whose addresses end in `/` (BRANDS[key].trailingSlash: ClearView Publishing, so
+ * its URLs match the WordPress site they replace, `/about/`, `/events/{slug}/`). The proxy redirects a page address
+ * without the slash to the one with it, and every URL the site builds for such a brand carries it (brandPath). The
+ * other brands' addresses have none. Kept here, with no imports, because scripts load this file directly in Node.
+ */
+
+// Served as they are, never with a slash added: API routes, Studio's redirect, Next's own files and the old WordPress
+// upload paths. Matched on the start of the path.
+const BARE_PREFIXES = ['/api/', '/studio/', '/_next/', '/wp-content/']
+const BARE_PATHS = ['/api', '/studio']
+
+/**
+ * Whether a page path takes a trailing slash: not the root, not one already ending in `/`, not a file (a last segment
+ * with a dot: sitemap.xml, robots.txt, llms.txt, images) and not a path under BARE_PREFIXES.
+ */
+export function takesTrailingSlash(pathname: string): boolean {
+  if (!pathname.startsWith('/') || pathname === '/' || pathname.endsWith('/')) {
+    return false
+  }
+
+  const lower = pathname.toLowerCase()
+
+  if (BARE_PATHS.includes(lower) || BARE_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
+    return false
+  }
+
+  return !pathname.slice(pathname.lastIndexOf('/') + 1).includes('.')
+}
+
+/** A site path or href (`/path?query#hash`) with the trailing slash added when takesTrailingSlash says so. */
+export function withTrailingSlash(href: string): string {
+  const end = href.search(/[?#]/)
+  const path = end === -1 ? href : href.slice(0, end)
+  const rest = end === -1 ? '' : href.slice(end)
+
+  return takesTrailingSlash(path) ? `${path}/${rest}` : href
+}
+
+/** A path without its trailing slashes, the root kept: the form the app's routes and lookups use. */
+export const withoutTrailingSlash = (pathname: string): string => pathname.replace(/\/+$/, '') || '/'
+
+/**
+ * A site path or href as the brand addresses it: with the trailing slash on a `trailingSlash` brand (ClearView
+ * Publishing, `/events/{slug}/?page=2`), as it is on the others. An absolute URL or an anchor is returned as it is.
+ */
+export function brandPath(key: BrandKey, href: string): string {
+  return BRANDS[key].trailingSlash && href.startsWith('/') ? withTrailingSlash(href) : href
+}
+
+/** The absolute URL of a site path on the brand's origin (brandOrigin), in the brand's form (brandPath). */
+export function brandUrl(key: BrandKey, path: string): string {
+  return `${brandOrigin(key)}${brandPath(key, path.startsWith('/') ? path : `/${path}`)}`
 }
 
 // Keyed without `www`: resolveBrandFromHost strips it, so the apex and `www` hosts both resolve, whichever is primary.

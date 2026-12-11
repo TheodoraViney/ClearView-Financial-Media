@@ -1,7 +1,7 @@
 import type { PluginOptions } from 'sanity'
 import { defineDocuments, defineLocations, presentationTool } from 'sanity/presentation'
 
-import { BRAND_KEYS, BRANDS, brandOrigin } from '@/brands'
+import { BRAND_KEYS, BRANDS, brandOrigin, brandPath } from '@/brands'
 import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, isCompanyEngagementPageId } from '@/lib/company-engagement'
 import { COMPANY_ENGAGEMENT_PATH, HOME_PAGE_SLUG } from '@/lib/links'
 import { RESEARCH_SUMMARY_DEFAULT_SLUG } from '@/lib/research-report'
@@ -11,7 +11,7 @@ import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
 const eventLocations = defineLocations({
   select: { title: 'title', slug: 'slug.current' },
   resolve: (doc) =>
-    doc?.slug ? { locations: [{ title: doc.title ?? 'Untitled', href: `/events/${doc.slug}` }] } : null,
+    doc?.slug ? { locations: [{ title: doc.title ?? 'Untitled', href: brandPath('clearview', `/events/${doc.slug}`) }] } : null,
 })
 
 // A research report: its page and its Executive Summary page (/resource/{slug}/{summarySlug}) on ClearView. The
@@ -23,10 +23,10 @@ const resourceLocations = defineLocations({
     doc?.slug
       ? {
           locations: [
-            { title: doc.title ?? 'Untitled', href: `/resource/${doc.slug}` },
+            { title: doc.title ?? 'Untitled', href: brandPath('clearview', `/resource/${doc.slug}`) },
             {
               title: 'Executive Summary',
-              href: `/resource/${doc.slug}/${encodeURIComponent(doc.summarySlug || RESEARCH_SUMMARY_DEFAULT_SLUG)}`,
+              href: brandPath('clearview', `/resource/${doc.slug}/${encodeURIComponent(doc.summarySlug || RESEARCH_SUMMARY_DEFAULT_SLUG)}`),
             },
           ],
         }
@@ -39,7 +39,7 @@ const companyLocations = defineLocations({
   select: { title: 'title', slug: 'slug.current' },
   resolve: (doc) =>
     doc?.slug
-      ? { locations: [{ title: doc.title ?? 'Untitled', href: `/companies/${encodeURIComponent(doc.slug)}` }] }
+      ? { locations: [{ title: doc.title ?? 'Untitled', href: brandPath('clearview', `/companies/${encodeURIComponent(doc.slug)}`) }] }
       : null,
 })
 
@@ -151,18 +151,18 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
             }
 
             if (doc.id?.replace(/^drafts\./, '') === SHARED_LISTINGS_PAGE_DOCUMENT_ID) {
-              return { locations: SHARED_LISTINGS_ROUTES }
+              return { locations: SHARED_LISTINGS_ROUTES.map((route) => ({ ...route, href: brandPath(key, route.href) })) }
             }
 
             if (isCompanyEngagementPageId(doc.id)) {
-              return { locations: [{ title: doc.title ?? 'Untitled', href: COMPANY_ENGAGEMENT_PATH }] }
+              return { locations: [{ title: doc.title ?? 'Untitled', href: brandPath(key, COMPANY_ENGAGEMENT_PATH) }] }
             }
 
             return {
               locations: [
                 {
                   title: doc?.title ?? 'Untitled',
-                  href: doc?.slug === HOME_PAGE_SLUG ? '/' : `/${doc?.slug}`,
+                  href: doc?.slug === HOME_PAGE_SLUG ? '/' : brandPath(key, `/${doc?.slug}`),
                 },
               ],
             }

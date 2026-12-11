@@ -1,4 +1,4 @@
-import { brandOrigin } from '@/brands'
+import { brandUrl } from '@/brands'
 
 import { CATEGORIES_PATH } from './categories'
 import { withoutLegacyPhpSuffix } from './legacy-redirects'
@@ -82,7 +82,7 @@ function sectionTarget(searchParams: URLSearchParams): string {
   const type = normalizeLegacyValue(searchParams.get('type'))
   const clearview = type ? SECTION_TYPES[type] : SECTION_CATEGORIES[normalizeLegacyValue(searchParams.get('category'))]
 
-  return clearview ? `${brandOrigin('clearview')}${clearview}` : CATEGORIES_PATH
+  return clearview ? brandUrl('clearview', clearview) : CATEGORIES_PATH
 }
 
 /**

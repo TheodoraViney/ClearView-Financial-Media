@@ -1,5 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
+import { brandPath } from '@/brands'
 import { toLinkProps } from '@/components/blocks/post-card'
 import type { EmbedConsentCopy } from '@/components/ui/ConsentEmbed.client'
 import { categoryGroupLabel, openProgrammeEditions, winnerName, type OtherProgrammeView } from '@/lib/award-category'
@@ -301,7 +302,7 @@ export function toAwardsProgrammeView({
     title: edition.title ?? '',
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
-      { label: copy.breadcrumbAwardsLabel, href: AWARDS_LISTING_PATH },
+      { label: copy.breadcrumbAwardsLabel, href: brandPath('clearview', AWARDS_LISTING_PATH) },
       { label: edition.title ?? '' },
     ],
     standfirst: filled(edition.standfirst) ? edition.standfirst : null,

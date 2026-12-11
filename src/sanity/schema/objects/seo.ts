@@ -227,6 +227,8 @@ export const seo = defineType({
       name: 'canonical',
       title: 'Canonical URL',
       type: 'url',
+      // Hidden for now: the site sets every page's canonical itself.
+      hidden: true,
       description: 'Leave empty. Only for a copy of a page published elsewhere: the original’s full address.',
       validation: (Rule) => [Rule.uri({ scheme: ['https'] }), Rule.custom(canonicalWarning).warning()],
     }),

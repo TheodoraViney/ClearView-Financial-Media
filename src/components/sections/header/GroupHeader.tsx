@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { type ReactNode, Suspense } from 'react'
 
+import { brandPath } from '@/brands'
 import { Container } from '@/components/ui/Container'
+import { SEARCH_PATH } from '@/lib/search-page'
 
 import { CurrentLink } from './CurrentLink.client'
 import { HeaderLogo } from './HeaderLogo'
@@ -78,7 +80,12 @@ export function GroupHeader({ logo, homeHref, items, searchPlaceholder, searchLa
             </nav>
           )}
           <div className="flex shrink-0 items-center gap-2 header:border-l header:border-border header:px-6">
-            <SearchControl variant="group" placeholder={searchPlaceholder} labels={searchLabels} />
+            <SearchControl
+              action={brandPath('clearview', SEARCH_PATH)}
+              variant="group"
+              placeholder={searchPlaceholder}
+              labels={searchLabels}
+            />
             {items.length > 0 && <MenuTrigger />}
           </div>
         </Container>

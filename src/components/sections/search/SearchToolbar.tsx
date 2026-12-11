@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Dropdown } from '@/components/ui/Dropdown'
 import { FilterChip } from '@/components/ui/FilterChip'
 import { Icon } from '@/components/ui/Icon'
-import { SEARCH_PATH, SEARCH_TYPES, searchHref, type SearchState } from '@/lib/search-page'
+import { SEARCH_TYPES, searchHref, type SearchState } from '@/lib/search-page'
 import type { SearchPageCopy } from '@/lib/search-page-copy'
 import type { SearchResultsView } from '@/lib/search-results'
 
@@ -37,7 +37,7 @@ export function SearchToolbar({
     key: type ?? 'all',
     label: type ? copy[SEARCH_TYPE_CHIP_LABELS[type]] : copy.allLabel,
     count: view.counts[type ?? 'all'],
-    href: searchHref({ q: state.q, type, years: [], page: 1 }),
+    href: searchHref({ q: state.q, type, years: [], page: 1, path: state.path }),
     selected: state.type === type,
   }))
 
@@ -65,7 +65,7 @@ export function SearchToolbar({
         </div>
         {years.length > 0 && (
           <Form
-            action={SEARCH_PATH}
+            action={state.path}
             scroll={false}
             prefetch={false}
             aria-label="Filter results"

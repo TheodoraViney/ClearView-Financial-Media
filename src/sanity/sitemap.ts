@@ -4,6 +4,7 @@ import {
   AWARD_CATEGORY_PAGE_ID,
   AWARDS_PROGRAMME_PAGE_ID,
   brandOrigin,
+  brandUrl,
   categoriesPageDocumentId,
   EVENT_PAGE_ID,
   isEditorialBrandKey,
@@ -74,7 +75,7 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
       return
     }
 
-    const loc = `${origin}${path === '/' ? '' : path}`
+    const loc = path === '/' ? origin : brandUrl(brand, path)
     const known = urls.get(loc)
 
     urls.set(loc, { loc, lastmod: newest(known?.lastmod, lastmod) })

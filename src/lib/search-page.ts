@@ -48,6 +48,8 @@ export type SearchState = {
   /** Four-digit years, newest first. */
   years: string[]
   page: number
+  /** The search page's address on the brand (brandPath): `/search`, ClearView's `/search/`. */
+  path: string
 }
 
 export type RawSearchParams = Record<string, string | string[] | undefined>
@@ -65,7 +67,7 @@ const isSearchType = (value: string | undefined): value is SearchType =>
   (SEARCH_TYPES as readonly string[]).includes(value ?? '')
 
 /** The URL state. An invalid page reads as page 1; a page past the last is the page's to answer with a 404. */
-export function parseSearchState(params: RawSearchParams): SearchState {
+export function parseSearchState(params: RawSearchParams, path: string = SEARCH_PATH): SearchState {
   const type = values(params.type)[0]
   const page = values(params.page)[0]
   const years = values(params.year)
@@ -78,6 +80,7 @@ export function parseSearchState(params: RawSearchParams): SearchState {
     type: isSearchType(type) ? type : null,
     years: [...new Set(years)].sort((a, b) => b.localeCompare(a)).slice(0, MAX_YEARS),
     page: page && PAGE_PATTERN.test(page) ? Number(page) : 1,
+    path,
   }
 }
 
@@ -101,5 +104,5 @@ export function searchHref(state: SearchState): string {
 
   const query = params.toString()
 
-  return query ? `${SEARCH_PATH}?${query}` : SEARCH_PATH
+  return query ? `${state.path}?${query}` : state.path
 }

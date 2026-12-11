@@ -1,6 +1,6 @@
 import { stegaClean } from 'next-sanity'
 
-import { brandOrigin, isEditorialBrandKey, type BrandKey } from '@/brands'
+import { brandOrigin, brandUrl, isEditorialBrandKey, type BrandKey } from '@/brands'
 import type { JsonLdNode } from '@/lib/json-ld'
 
 import { toImage, toShareImage, type SanityImage } from './image'
@@ -22,9 +22,9 @@ function compact<T extends Record<string, unknown>>(node: T): T {
   ) as T
 }
 
-/** An absolute URL on the brand's origin for a site path; an absolute URL is returned as it is. */
+/** An absolute URL on the brand's origin for a site path, in the brand's form (brandUrl); an absolute URL is returned as it is. */
 export function absoluteUrl(brand: BrandKey, href: string): string {
-  return /^https?:\/\//i.test(href) ? href : `${brandOrigin(brand)}${href.startsWith('/') ? href : `/${href}`}`
+  return /^https?:\/\//i.test(href) ? href : brandUrl(brand, href)
 }
 
 const organizationId = (brand: BrandKey) => `${brandOrigin(brand)}/#organization`
@@ -102,7 +102,7 @@ export async function brandWebSite(brand: BrandKey): Promise<JsonLdNode> {
     publisher: { '@id': organizationId(brand) },
     potentialAction: {
       '@type': 'SearchAction',
-      target: { '@type': 'EntryPoint', urlTemplate: `${origin}/search?q={search_term_string}` },
+      target: { '@type': 'EntryPoint', urlTemplate: brandUrl(brand, '/search?q={search_term_string}') },
       'query-input': 'required name=search_term_string',
     },
   })
