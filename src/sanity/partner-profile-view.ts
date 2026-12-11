@@ -2,7 +2,7 @@ import { stegaClean, type StegaBranded } from 'next-sanity'
 
 import type { AdUnits } from '@/lib/gam'
 import { blocksOrNull } from '@/lib/research-report'
-import { resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
+import { companyHref, resolveHref, safeHref } from '@/lib/links'
 import { type LinkView, type PartnerProfileView, type RecognitionView, winLabel, yearOf } from '@/lib/partner-profile'
 import {
   COMPANY_NAME_TOKEN,
@@ -31,9 +31,12 @@ function toCopy(copy: CopyData): PartnerProfilePageCopy {
   return Object.fromEntries(PARTNER_PROFILE_PAGE_COPY_KEYS.map((key) => [key, copy[key] ?? ''])) as PartnerProfilePageCopy
 }
 
-/** The profile's own path, /companies/{slug} (relative: the page is served on ClearView only). */
-export const partnerProfilePath = (company: Pick<PartnerProfileData, 'slug'>): string | null =>
-  sharedRecordHref('company', company.slug, 'clearview')
+/**
+ * The profile's own path, /{engagement}/{slug} under the Company Engagement page's current slug (relative: the page is
+ * served on ClearView only).
+ */
+export const partnerProfilePath = (company: Pick<PartnerProfileData, 'slug'>, engagementSlug: string): string | null =>
+  companyHref(engagementSlug, company.slug, 'clearview')
 
 /** The metadata description: the start of About cut at a word boundary, or null without one. */
 export const partnerProfileDescription = (company: PartnerProfileData): string | null => clipDescription(plain(company.aboutText))

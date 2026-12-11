@@ -947,8 +947,30 @@ async function checkPages(target, files, r) {
   return picked
 }
 
-async function checkStatuses(target, picked, r) {
+// ClearView's two-segment sitemap URLs that are not company profiles: shared records and listings.
+const FIXED_PREFIXES = new Set(['events', 'resource', 'events-category', 'resource-categories', 'awards'])
+
+/**
+ * The Company Engagement page's slug on ClearView, read from the sitemap (the slug is editable, so no constant): the
+ * first segment that most two-segment URLs share, the fixed prefixes aside. Null without one.
+ */
+function companyEngagementSlug(target, files) {
+  const counts = new Map()
+
+  for (const url of files.flatMap((file) => file.urls)) {
+    const segments = url.slice(target.origin.length).split('/').filter(Boolean)
+
+    if (segments.length === 2 && !FIXED_PREFIXES.has(segments[0])) {
+      counts.set(segments[0], (counts.get(segments[0]) ?? 0) + 1)
+    }
+  }
+
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+}
+
+async function checkStatuses(target, files, picked, r) {
   const slug = random()
+  const engagement = target.key === 'clearview' ? companyEngagementSlug(target, files) : null
   const notFound = [
     `/${slug}`,
     `/${slug}/${slug}`,
@@ -958,7 +980,8 @@ async function checkStatuses(target, picked, r) {
     `/awards/${slug}/${slug}`,
     `/resource/${slug}`,
     `/resource/${slug}/executive-summary`,
-    `/companies/${slug}`,
+    // An unknown company under the Company Engagement page.
+    ...(engagement ? [`/${engagement}/${slug}/`] : []),
     '/archive/999999999/x',
     `/sites/${target.key}/robots.txt`,
     `/sites/${target.key}`,
@@ -1059,7 +1082,7 @@ async function checkBrand(target) {
   const files = await checkSitemaps(target, r)
   const picked = files.length > 0 ? await checkPages(target, files, r) : []
 
-  await checkStatuses(target, picked ?? [], r)
+  await checkStatuses(target, files, picked ?? [], r)
   await checkLlms(target, r)
 
   return r

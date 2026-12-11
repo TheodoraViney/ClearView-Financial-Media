@@ -2,7 +2,7 @@ import { stegaClean } from 'next-sanity'
 
 import { isBrandKey } from '@/brands'
 import { SponsoredContent as SponsoredContentSection } from '@/components/sections/SponsoredContent'
-import { resolveHref, sharedRecordHref } from '@/lib/links'
+import { companyHref, resolveHref } from '@/lib/links'
 import { toImage } from '@/sanity/image'
 
 import type { BlockProps } from './types'
@@ -24,8 +24,8 @@ export function SponsoredContent({ block, brand }: BlockProps<'sponsoredContent'
     return null
   }
 
-  // The final URL of the company profile, relative on ClearView and absolute elsewhere; no page is built yet, so it 404s until one is.
-  const profileHref = sharedRecordHref('company', sponsor.slug, brand)
+  // The company profile under the Company Engagement page's current slug, relative on ClearView and absolute elsewhere.
+  const profileHref = companyHref(post.companyEngagementSlug, sponsor.slug, brand)
   const logo = toImage(sponsor.logo)
 
   return (

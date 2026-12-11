@@ -4,11 +4,13 @@ import type { PaginationPage } from '@/components/ui/Pagination'
 
 import type { HeadingView } from './awards-programme'
 import { pageWindow } from './categories'
-import { COMPANY_ENGAGEMENT_PATH } from './links'
 
 /*
- * The Company Engagement page (/companies on ClearView Publishing): one `page` document
- * (COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID) built from blocks, served at /companies only. Its search and filters, company
+ * The Company Engagement page ("Industry Engagement" on ClearView Publishing): one `page` document
+ * (COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID) built from blocks, served at its own slug (`/{slug}/`), with each company's
+ * profile under it (`/{slug}/{company}/`). The slug is editable; every link reads it from the document, and the
+ * proxy answers the page's former slugs (`formerSlugs`, FORMER_SLUG_SEED) with a 301 to the same path under the
+ * current one. Its search and filters, company
  * directory, awards, events and sponsored content blocks share the URL state and the records the route loads once.
  * Pure: the URL state, the filtering and the blocks' plain props live here;
  * src/sanity/company-engagement-view.ts maps the query result onto them. No Sanity or Next imports beyond types.
@@ -19,13 +21,105 @@ import { COMPANY_ENGAGEMENT_PATH } from './links'
  * 1); a page past the end is a 404. A filter change submits the GET form, which drops every list's page.
  */
 
-/** The Company Engagement page document: fixed id and slug. The slug is never served at /{slug}, only at /companies. */
+/** The Company Engagement page document's fixed id. Its slug is the document's own: never assume it. */
 export const COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID = 'page-company-engagement'
-export const COMPANY_ENGAGEMENT_PAGE_SLUG = 'company-engagement'
 
 /** Whether a document id (published or draft) is the Company Engagement page's. */
 export const isCompanyEngagementPageId = (id: unknown): boolean =>
   String(id ?? '').replace(/^drafts\./, '') === COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID
+
+/**
+ * Slugs the page answered at before `formerSlugs` existed: `/companies/` was its address until the slug became
+ * editable. The proxy treats them as former slugs too (unless one is the current slug again), so moving the page never
+ * depends on the field having been filled.
+ */
+export const FORMER_SLUG_SEED: readonly string[] = ['companies']
+
+/** The form the page's slug must take: lowercase letters and digits in hyphen-separated words, so it is one plain segment. */
+export const COMPANY_ENGAGEMENT_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/**
+ * First path segments a ClearView page slug cannot take: the site's own routes and the prefixes the proxy or the
+ * platform answers before the page routes (src/app/sites/[brand]/, src/proxy.ts, next.config.ts). A page there would
+ * never be served.
+ */
+export const RESERVED_PAGE_SLUGS: readonly string[] = [
+  '_next',
+  'api',
+  'archive',
+  'archive-media',
+  'awards',
+  'categories',
+  'events',
+  'events-category',
+  'html',
+  'legacy-article',
+  'posts',
+  'research',
+  'resource',
+  'resource-categories',
+  'search',
+  'sitemap',
+  'sitemap-index',
+  'sites',
+  'studio',
+  'wp-content',
+  'wp-upload',
+]
+
+/** The page's path for its slug, without the trailing slash (brandPath adds ClearView's). */
+export const companyEngagementPath = (slug: string): string => `/${encodeURIComponent(slug)}`
+
+/** A company profile's path under the page's slug, without the trailing slash; null without either slug. */
+export function companyProfilePath(engagementSlug: string | null | undefined, companySlug: string | null | undefined): string | null {
+  const base = engagementSlug?.trim()
+  const company = companySlug?.trim()
+
+  return base && company ? `${companyEngagementPath(base)}/${encodeURIComponent(company)}` : null
+}
+
+/**
+ * The page's former slugs after a publish that moves it from `previous` to `next`: the previous slug is added (once),
+ * the new one removed, so going back to an old slug takes it off the list. Null when nothing changes.
+ */
+export function formerSlugsAfterPublish(
+  formerSlugs: readonly (string | null | undefined)[] | null | undefined,
+  previous: string | null | undefined,
+  next: string | null | undefined,
+): string[] | null {
+  const current = (formerSlugs ?? []).filter((slug): slug is string => typeof slug === 'string' && slug !== '')
+  const updated = [...new Set([...current, ...(previous && previous !== next ? [previous] : [])])].filter((slug) => slug !== next)
+
+  return updated.length === current.length && updated.every((slug, index) => slug === current[index]) ? null : updated
+}
+
+/** What the proxy knows of the page: its published slug and the slugs it moved away from. */
+export type CompanyEngagementSlugs = { slug: string | null; formerSlugs: readonly string[] }
+
+/**
+ * The path a request under a former slug moves to (`/{former}{rest}` to `/{slug}{rest}`, rest kept as requested), or
+ * null when the first segment is no former slug or the page has no slug. The seed (FORMER_SLUG_SEED) counts as former.
+ * Matched on the percent-decoded, lowercase first segment.
+ */
+export function formerSlugPath(pathname: string, { slug, formerSlugs }: CompanyEngagementSlugs): string | null {
+  const match = /^\/([^/]+)(\/.*)?$/.exec(pathname)
+
+  if (!slug || !match) {
+    return null
+  }
+
+  let first: string
+
+  try {
+    first = decodeURIComponent(match[1]).toLowerCase()
+  } catch {
+    return null
+  }
+
+  const former = new Set([...FORMER_SLUG_SEED, ...formerSlugs].map((value) => value.toLowerCase()))
+
+  return first !== slug.toLowerCase() && former.has(first) ? `${companyEngagementPath(slug)}${match[2] ?? ''}` : null
+}
 
 /** Cards per page of every list. */
 export const COMPANY_ENGAGEMENT_PAGE_SIZE = 12
@@ -122,7 +216,7 @@ export const searchKey = (text: string): string =>
 export function parseCompanyEngagementState(
   params: RawSearchParams,
   years: string[],
-  path: string = COMPANY_ENGAGEMENT_PATH,
+  path: string,
 ): CompanyEngagementState {
   const activities = new Set(all(params.activity).filter(isActivityType))
   const chosenYears = new Set(all(params.year).filter((year) => YEAR_PATTERN.test(year) && years.includes(year)))
@@ -182,7 +276,7 @@ export const withoutFilters = (state: CompanyEngagementState): CompanyEngagement
  */
 export function companyEngagementCanonical(state: CompanyEngagementState): { path: string; indexable: boolean } {
   return hasFilters(state)
-    ? { path: COMPANY_ENGAGEMENT_PATH, indexable: false }
+    ? { path: state.path, indexable: false }
     : { path: companyEngagementHref(state), indexable: true }
 }
 

@@ -8,7 +8,7 @@ import type { HeadingView } from './awards-programme'
 import type { AdUnitView } from './gam'
 
 /*
- * The partner profile page, "Company profile" to editors and readers (/companies/{slug} on ClearView Publishing), as
+ * The partner profile page, "Company profile" to editors and readers (/{engagement}/{slug} on ClearView Publishing), as
  * plain props built by src/sanity/partner-profile-view.ts. Every section is null when it has nothing to show, and the page leaves it out.
  * Pure: no Sanity or Next imports beyond types.
  */

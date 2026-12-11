@@ -171,7 +171,7 @@ async function checkTarget(url: string, domain: string): Promise<Result> {
 async function checkRow(row: { url: string; domain: string }): Promise<Result & { expected: string }> {
   const legacy = new URL(row.url)
   const origin = origins.get(row.domain)!
-  const resolved = resolveLegacyPage(legacy.pathname, legacy.searchParams)
+  const resolved = resolveLegacyPage(legacy.pathname, legacy.searchParams, DOMAINS[row.domain])
   const requestPath =
     values['php-suffix'] && legacy.pathname.endsWith('.php') ? `${legacy.pathname}${LEGACY_PHP_SUFFIX}` : legacy.pathname
   const legacyUrl = `${origin}${requestPath}${legacy.search}`

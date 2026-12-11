@@ -21,7 +21,7 @@ import { EDITION_STATUS_LABELS, editionStatus } from '@/lib/awards-status'
 import { countryName } from '@/lib/countries'
 import { formatDateRange } from '@/lib/dates'
 import type { AdUnits } from '@/lib/gam'
-import { AWARDS_LISTING_PATH, sharedRecordHref } from '@/lib/links'
+import { AWARDS_LISTING_PATH, companyHref, sharedRecordHref } from '@/lib/links'
 
 import { toImage } from './image'
 import type {
@@ -65,7 +65,7 @@ export function isAwardedCategory(category: CategoryData): category is Category 
 }
 
 /** The winners grouped by award year (the edition's start date), newest first. */
-function toYears(editions: Edition[], template: string): AwardYearView[] {
+function toYears(editions: Edition[], template: string, engagementSlug: string | null): AwardYearView[] {
   const years = new Map<string, NonNullable<Edition['winners']>>()
 
   for (const edition of editions) {
@@ -91,7 +91,7 @@ function toYears(editions: Edition[], template: string): AwardYearView[] {
       winners: winners.map((row) => ({
         key: row._key,
         name: winnerName(row) ?? row.company?.title ?? '',
-        href: sharedRecordHref('company', row.company?.slug, 'clearview'),
+        href: companyHref(engagementSlug, row.company?.slug, 'clearview'),
         logo: toImage(row.company?.logo),
         note: groups.size > 1 && filled(row.categoryGroup) ? categoryGroupLabel(row.categoryGroup) : null,
       })),
@@ -199,7 +199,7 @@ export function toAwardCategoryView({
     groups,
     description: filled(category.description) ? category.description : null,
     details: toDetails(category, copy),
-    years: toYears(category.editions, copy.winnerLabel),
+    years: toYears(category.editions, copy.winnerLabel, category.companyEngagementSlug),
     otherProgrammes: {
       heading: filled(rawCopy.otherProgrammesHeading) ? { as: 'h2', text: rawCopy.otherProgrammesHeading } : null,
       items: toOtherProgrammes(rawCopy.otherProgrammes, others, category.programme._id, toStatuses(statuses), today),
