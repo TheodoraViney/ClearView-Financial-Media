@@ -1,4 +1,4 @@
-import { brandUrl } from '@/brands'
+import { brandUrl, type BrandKey } from '@/brands'
 
 import { CATEGORIES_PATH } from './categories'
 import { withoutLegacyPhpSuffix } from './legacy-redirects'
@@ -7,10 +7,12 @@ import { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from 
 /**
  * Legacy non-article URLs on the three editorial domains and where they redirect: section listings, static pages,
  * the home page and a few old forms. Legacy article URLs go through the generated map in `legacy-redirects.ts`;
- * print and share views of an article carry its id and end at the same archive page.
+ * print and share views of an article carry its id and end at the same archive page. On ClearView Publishing, the old
+ * `/wealthawards/*.php` awards pages go to their event page.
  *
  * Pure: the redirect handler and `scripts/verify-legacy-pages.ts` compute targets from the same tables.
- * wealthbriefing.com served these under `/html/`, the other two at the root; both forms are accepted on every brand,
+ * wealthbriefing.com served these under `/html/`, the other two at the root; both forms are accepted on every
+ * editorial brand,
  * with or without a trailing slash, and with the Cloudflare marker (LEGACY_PHP_SUFFIX in `legacy-redirects.ts`).
  */
 
@@ -27,9 +29,44 @@ function legacyScript(pathname: string): LegacyScript | null {
   return (LEGACY_PAGE_PATH.exec(withoutLegacyPhpSuffix(pathname))?.[1] as LegacyScript | undefined) ?? null
 }
 
-/** Whether the proxy sends the path to the legacy redirect handler. Keep in step with the proxy matcher. */
-export function isLegacyPagePath(pathname: string): boolean {
-  return legacyScript(pathname) !== null
+/** ClearView Publishing's old awards pages, `/wealthawards/{file}.php`, also with the Cloudflare marker. */
+const WEALTH_AWARDS_PATH = /^\/wealthawards\/([^/]+\.php)\/?$/
+
+/** The file name of a `/wealthawards/` page, percent-decoded and lowercased, else null. */
+function wealthAwardsFile(pathname: string): string | null {
+  const file = WEALTH_AWARDS_PATH.exec(withoutLegacyPhpSuffix(pathname))?.[1]
+
+  if (!file) {
+    return null
+  }
+
+  try {
+    return decodeURIComponent(file).toLowerCase()
+  } catch {
+    return file.toLowerCase()
+  }
+}
+
+/**
+ * `/wealthawards/{file}.php` on ClearView Publishing, keyed by wealthAwardsFile, and the slug of the event page each
+ * one redirects to, as the old WordPress did.
+ */
+const WEALTH_AWARDS_EVENTS: Record<string, string> = {
+  'hongkong2014.php': 'wealthbriefingasia-hong-kong-awards-2014',
+  'wb europe awards 2014 judges.php': 'wealthbriefing-european-awards-2014',
+  'switzerland2014.php': 'wealthbriefing-switzerland-liechtenstein-awards-2014',
+  'fwr awards 2014 judges.php': 'family-wealth-report-awards-2014',
+  'fwr2014.php': 'family-wealth-report-awards-2014',
+  'singapore2013.php': 'wealthbriefingasia-singapore-awards-2014',
+  'wb dubai awards 2014 judges.php': 'wealthbriefing-gcc-region-awards-2014',
+}
+
+/**
+ * Whether the proxy sends the path to the legacy redirect handler on this brand: the editorial legacy pages on the
+ * editorial brands, `/wealthawards/*.php` on ClearView Publishing. Keep in step with the proxy matcher.
+ */
+export function isLegacyPagePath(pathname: string, brand: BrandKey): boolean {
+  return brand === 'clearview' ? wealthAwardsFile(pathname) !== null : legacyScript(pathname) !== null
 }
 
 /** The article id of a legacy print or share view (`printarticle.php?id=N`, `sharearticle.php?id=N`), else null. */
@@ -86,11 +123,22 @@ function sectionTarget(searchParams: URLSearchParams): string {
 }
 
 /**
- * Where a legacy non-article URL redirects: a path on the brand's own host, or an absolute URL on ClearView
- * Publishing. Null for a path that is not one of these legacy pages, and for print and share views, which need the
- * archive record (see legacyPrintArticleId).
+ * Where a legacy non-article URL on `brand` redirects: a path on the brand's own host, or an absolute URL on ClearView
+ * Publishing. Null for a path that is not one of these legacy pages on that brand, for an unknown `/wealthawards/`
+ * page, and for print and share views, which need the archive record (see legacyPrintArticleId).
  */
-export function resolveLegacyPage(pathname: string, searchParams: URLSearchParams): { path: string } | null {
+export function resolveLegacyPage(
+  pathname: string,
+  searchParams: URLSearchParams,
+  brand: BrandKey,
+): { path: string } | null {
+  if (brand === 'clearview') {
+    const file = wealthAwardsFile(pathname)
+    const slug = file !== null && Object.hasOwn(WEALTH_AWARDS_EVENTS, file) ? WEALTH_AWARDS_EVENTS[file] : undefined
+
+    return slug ? { path: brandUrl('clearview', `/events/${slug}`) } : null
+  }
+
   switch (legacyScript(pathname)) {
     case 'section':
       return { path: sectionTarget(searchParams) }

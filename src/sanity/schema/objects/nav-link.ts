@@ -2,14 +2,13 @@ import { LinkIcon } from '@sanity/icons/Link'
 import { type ReferenceFilterResolver, defineField, defineType } from 'sanity'
 
 import { isBrandKey, isEditorialBrandKey } from '@/brands'
-import { COMPANY_ENGAGEMENT_PAGE_SLUG } from '@/lib/company-engagement'
 import { LINK_HUBS } from '@/lib/links'
 import { SHARED_LISTINGS_PAGE_SLUG } from '@/lib/shared-listings'
 
 import { linkField } from '../fields'
 
-// Pages served only by a route of their own (/events-category/…, /companies): their slug address is a 404.
-const ROUTED_PAGE_SLUGS = [SHARED_LISTINGS_PAGE_SLUG, COMPANY_ENGAGEMENT_PAGE_SLUG]
+// Pages served only by a route of their own (/events-category/…): their slug address is a 404.
+const ROUTED_PAGE_SLUGS = [SHARED_LISTINGS_PAGE_SLUG]
 
 /**
  * The menu's own brand comes from its document id, `header-{brand}` or `footer-{brand}`: only that brand's pages, and

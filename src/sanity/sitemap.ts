@@ -13,9 +13,9 @@ import {
   type BrandKey,
 } from '@/brands'
 import { CATEGORIES_PATH } from '@/lib/categories'
-import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID } from '@/lib/company-engagement'
+import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, companyEngagementPath } from '@/lib/company-engagement'
 import { normalizeRedirectPath } from '@/lib/cms-redirects'
-import { awardCategoryHref, COMPANY_ENGAGEMENT_PATH, sharedRecordHref } from '@/lib/links'
+import { awardCategoryHref, companyHref, sharedRecordHref } from '@/lib/links'
 import { executiveSummaryPath, hasExecutiveSummary } from '@/lib/research-report'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID, SHARED_LISTINGS_TAB_PATHS } from '@/lib/shared-listings'
 import { isSelfCanonical, newest, type SitemapUrl } from '@/lib/sitemap'
@@ -136,8 +136,11 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
     }
   }
 
-  if (cv.companyEngagement) {
-    add(COMPANY_ENGAGEMENT_PATH, cv.companyEngagement._updatedAt, cv.companyEngagement.seo)
+  // The Company Engagement page at its current slug; the company profiles below sit under it.
+  const engagementSlug = stegaClean(cv.companyEngagement?.slug)?.trim() || null
+
+  if (cv.companyEngagement && engagementSlug) {
+    add(companyEngagementPath(engagementSlug), cv.companyEngagement._updatedAt, cv.companyEngagement.seo)
   }
 
   for (const record of records) {
@@ -176,7 +179,7 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
 
   if (cv.companyLabels) {
     for (const company of cv.companies ?? []) {
-      add(sharedRecordHref('company', company.slug, 'clearview'), company._updatedAt, company.seo)
+      add(companyHref(engagementSlug, company.slug, 'clearview'), company._updatedAt, company.seo)
     }
   }
 

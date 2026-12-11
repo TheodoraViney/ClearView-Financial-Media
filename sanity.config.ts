@@ -4,6 +4,7 @@ import { structureTool } from 'sanity/structure'
 
 import { BRANDS, brandDocumentId, isEditorialBrandKey } from './src/brands'
 import { isLockedStatus } from './src/lib/newsletter-status'
+import { withFormerSlugs } from './src/sanity/actions/former-slugs'
 import { newsletterIssueActions } from './src/sanity/actions/newsletter'
 import { apiVersion, dataset, projectId } from './src/sanity/env'
 import { fetchArticlesPerIssue, fetchLatestPostIds, postReferences } from './src/sanity/newsletter-articles'
@@ -180,6 +181,11 @@ export default defineConfig({
           .filter((action) => !action.action || !NEWSLETTER_ISSUE_REMOVED_ACTIONS.has(action.action))
           .map((action) => (action.action === 'delete' ? lockableDelete(action) : action))
           .concat(newsletterIssueActions)
+      }
+
+      // The Company Engagement page keeps the slugs it moved away from (src/sanity/actions/former-slugs.ts).
+      if (schemaType === 'page') {
+        return prev.map((action) => (action.action === 'publish' ? withFormerSlugs(action) : action))
       }
 
       return prev

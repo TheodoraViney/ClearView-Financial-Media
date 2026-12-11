@@ -5,6 +5,7 @@ import {
   ARTICLE_BODY,
   ARTICLE_CARD,
   BLOCKS_PROJECTION,
+  COMPANY_ENGAGEMENT_SLUG,
   COMPANY_HAS_PROFILE,
   IMAGE,
   LINK,
@@ -104,16 +105,18 @@ export const PAGE_QUERY = defineQuery(`
   }
 `)
 
-// The home page, the Categories page, the shared listings page and the Company Engagement page have routes of their own
-// (src/app/sites/[brand]/categories, /events-category, /resource-categories and /companies). "research" is the former
-// Research page of the editorial brands: the proxy redirects /research to the ClearView research listing, so a page
-// with that slug is never served.
+// The home page, the Categories page and the shared listings page have routes of their own
+// (src/app/sites/[brand]/categories, /events-category and /resource-categories). "research" is the former Research
+// page of the editorial brands: the proxy redirects /research to the ClearView research listing, so a page with that
+// slug is never served. The Company Engagement page is served at its slug by the same route, but renders per request
+// (its lists read the query string), so it is not prerendered.
 export const PAGE_SLUGS_QUERY = defineQuery(`
   *[
     _type == "page"
     && brand == $brand
     && defined(slug.current)
-    && !(slug.current in ["home", "categories", "research", "shared-listings", "company-engagement"])
+    && !(slug.current in ["home", "categories", "research", "shared-listings"])
+    && _id != "page-company-engagement"
   ]{
     "slug": slug.current
   }
@@ -543,6 +546,8 @@ export const AWARD_CATEGORY_QUERY = defineQuery(`
     recognises,
     judging,
     "programme": *[_type == "awardsProgrammeGroup" && slug.current == $programme][0]{ _id, title, "slug": slug.current },
+    // The winners link to their company profiles, under the Company Engagement page's slug.
+    "companyEngagementSlug": ${COMPANY_ENGAGEMENT_SLUG},
     "editions": *[
       _type == "awardsProgramme"
       && programme->slug.current == $programme
@@ -994,7 +999,7 @@ export const RESEARCH_REPORT_PAGE_QUERY = defineQuery(`
   }
 `)
 
-// A partner profile at /companies/{slug}: one company, ClearView only. Companies carry no brand: the page is served on
+// A partner profile at /{engagement}/{slug}, under the Company Engagement page's slug: one company, ClearView only. Companies carry no brand: the page is served on
 // ClearView only, which the route checks (404 on the other hosts), like the other shared records. A company that no
 // awards edition, event or post references (COMPANY_HAS_PROFILE) matches nothing, so the route 404s for it too.
 // `about` is richText and uses the article body projection; `aboutText` feeds the metadata description.
@@ -1067,7 +1072,7 @@ export const PARTNER_PROFILE_PAGE_QUERY = defineQuery(`
   }
 `)
 
-// The Company Engagement page's records (/companies, ClearView only), fetched once for all its blocks, as flat records
+// The Company Engagement page's records (ClearView only), fetched once for all its blocks, as flat records
 // the view (src/sanity/company-engagement-view.ts) builds every list from: the companies with a profile
 // (COMPANY_HAS_PROFILE), each with its About as plain text; the awards editions, events, research reports and posts
 // with the company references that count as activity, as ids (`_ref`, never dereferenced here: the view joins them to
@@ -1121,6 +1126,18 @@ export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
   }
 `)
 
+// The Company Engagement page's current slug (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID): the page is served at it and
+// company profiles under it. One small cached result (fetchCompanyEngagementSlug) that publishing the page expires.
+export const COMPANY_ENGAGEMENT_SLUG_QUERY = defineQuery(`
+  *[_type == "page" && _id == $id && brand == "clearview"][0].slug.current
+`)
+
+// The Company Engagement page's slug and former slugs for the proxy (src/sanity/redirect-route.ts): a request under a
+// former slug gets a 301 to the same path under the current one.
+export const COMPANY_ENGAGEMENT_SLUGS_QUERY = defineQuery(`
+  *[_type == "page" && _id == $id && brand == "clearview"][0]{ "slug": slug.current, formerSlugs }
+`)
+
 // The Company Engagement page document (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID), built from blocks like any page.
 // Its records are COMPANY_ENGAGEMENT_QUERY's. `$today` is for the blocks that read it (BLOCKS_PROJECTION).
 export const COMPANY_ENGAGEMENT_PAGE_QUERY = defineQuery(`
@@ -1151,7 +1168,8 @@ export const SITEMAP_QUERY = defineQuery(`
       _type == "page"
       && brand == $brand
       && defined(slug.current)
-      && !(slug.current in ["home", "categories", "research", "shared-listings", "company-engagement"])
+      && !(slug.current in ["home", "categories", "research", "shared-listings"])
+      && _id != $companyEngagementId
     ]{ "slug": slug.current, _updatedAt, ${SITEMAP_SEO} },
     "categoriesPage": *[_type == "page" && _id == $categoriesId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
     "posts": *[_type == "post" && defined(slug.current) && $brand in brands] | order(publishedAt desc){
@@ -1168,7 +1186,7 @@ export const SITEMAP_QUERY = defineQuery(`
       "researchLabels": defined(*[$brand == "clearview" && _id == $researchReportPageId && _type == "researchReportPage"][0]._id),
       "companyLabels": defined(*[$brand == "clearview" && _id == $partnerProfilePageId && _type == "partnerProfilePage"][0]._id),
       "sharedListings": *[$brand == "clearview" && _type == "page" && _id == $sharedListingsId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
-      "companyEngagement": *[$brand == "clearview" && _type == "page" && _id == $companyEngagementId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
+      "companyEngagement": *[$brand == "clearview" && _type == "page" && _id == $companyEngagementId && brand == $brand][0]{ "slug": slug.current, _updatedAt, ${SITEMAP_SEO} },
       "records": *[$brand == "clearview" && _type in ["awardsProgramme", "conferenceEvent"] && defined(slug.current)]{
         _type,
         "slug": slug.current,

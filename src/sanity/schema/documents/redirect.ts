@@ -9,6 +9,7 @@ import {
   redirectTarget,
   targetSite,
 } from '@/lib/cms-redirects'
+import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID } from '@/lib/company-engagement'
 import { resolveHref, type ResolvableLink } from '@/lib/links'
 
 import { LINK_TARGET } from '../../fragments'
@@ -111,7 +112,11 @@ const ROUTABLE_AT = /* groq */ `{
     "clearview" in $brands && !(_id in path("drafts.**")) && (
       (_type in ["awardsProgramme", "conferenceEvent"] && lower(slug.current) == $eventSlug)
       || (_type == "resource" && lower(slug.current) == $resourceSlug)
-      || (_type == "company" && lower(slug.current) == $companySlug)
+      || (
+        _type == "company"
+        && lower(slug.current) == $companySlug
+        && lower(*[_type == "page" && _id == $companyEngagementId][0].slug.current) == $companyBase
+      )
     )
   ][0].title
 }`
@@ -151,7 +156,10 @@ async function sourceWarnings(source: string | undefined, context: ValidationCon
     postSlug: segmentAfter(source, '/posts'),
     eventSlug: segmentAfter(source, '/events'),
     resourceSlug: segmentAfter(source, '/resource'),
-    companySlug: segmentAfter(source, '/companies'),
+    // A company profile sits under the Company Engagement page's current slug: /{engagement}/{company}.
+    companyBase: /^\/([^/]+)\/[^/]+$/.exec(source)?.[1] ?? '',
+    companySlug: /^\/[^/]+\/([^/]+)$/.exec(source)?.[1] ?? '',
+    companyEngagementId: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID,
   })
   const title = found.page ?? found.post ?? found.record
 

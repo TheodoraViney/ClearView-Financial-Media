@@ -22,7 +22,7 @@ import { seoField } from '../objects/seo'
  * Studio: tabs Company and Profile page. Fields the site never shows (map location, phone, categories, legacy id) sit in
  * a collapsed "Not shown on the site" fieldset; the data is kept.
  *
- * Company profile: a company referenced by an awards edition, an event or a post has a public page at /companies/{slug}
+ * Company profile: a company referenced by an awards edition, an event or a post has a public page at /{engagement}/{slug}
  * on ClearView Publishing (COMPANY_HAS_PROFILE in src/sanity/fragments.ts). The "Company profile page" fields are optional by
  * design, most companies have no such content: each section of the page is hidden when its field is empty. The page
  * also shows the name, logo, About and website from the main fields, and derives its activity and recognition from the

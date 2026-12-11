@@ -1,9 +1,17 @@
+import { map } from 'rxjs'
 import type { PluginOptions } from 'sanity'
-import { defineDocuments, defineLocations, presentationTool } from 'sanity/presentation'
+import {
+  defineDocuments,
+  defineLocations,
+  presentationTool,
+  type DocumentLocationResolver,
+  type DocumentLocationResolvers,
+  type DocumentResolverContext,
+} from 'sanity/presentation'
 
 import { BRAND_KEYS, BRANDS, brandOrigin, brandPath } from '@/brands'
-import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, isCompanyEngagementPageId } from '@/lib/company-engagement'
-import { COMPANY_ENGAGEMENT_PATH, HOME_PAGE_SLUG } from '@/lib/links'
+import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, companyProfilePath } from '@/lib/company-engagement'
+import { HOME_PAGE_SLUG } from '@/lib/links'
 import { RESEARCH_SUMMARY_DEFAULT_SLUG } from '@/lib/research-report'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
 
@@ -33,15 +41,63 @@ const resourceLocations = defineLocations({
       : null,
 })
 
-// A company's profile page on ClearView. The page exists only while an awards edition, an event or a post names the
-// company (COMPANY_HAS_PROFILE); the location is listed for any company with a slug, so the editor can open it.
-const companyLocations = defineLocations({
-  select: { title: 'title', slug: 'slug.current' },
-  resolve: (doc) =>
-    doc?.slug
-      ? { locations: [{ title: doc.title ?? 'Untitled', href: brandPath('clearview', `/companies/${encodeURIComponent(doc.slug)}`) }] }
-      : null,
-})
+// The perspective a location query reads in: the Presentation stack, or published when it is empty.
+const perspectiveOf = (stack: Parameters<DocumentLocationResolver>[0]['perspectiveStack']) =>
+  stack.length > 0 ? stack : ('published' as const)
+
+// A company's profile page on ClearView, under the Company Engagement page's current slug, which a field selection
+// cannot reach: a query over both documents, listened to so a new slug moves the location. The page exists only while
+// an awards edition, an event or a post names the company (COMPANY_HAS_PROFILE); the location is listed for any company
+// with a slug, so the editor can open it.
+const companyLocations: DocumentLocationResolver = ({ id, perspectiveStack, variant }, { documentStore }) =>
+  documentStore
+    .listenQuery(
+      {
+        fetch: `{
+          "company": *[_id == $id][0]{ title, "slug": slug.current },
+          "engagement": *[_id == $engagementId][0].slug.current
+        }`,
+        // Every version (draft, release, variant) of either document, not only the published ids.
+        listen: '*[sanity::versionOf($id) || sanity::versionOf($engagementId)]',
+      },
+      { id, engagementId: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID },
+      { perspective: perspectiveOf(perspectiveStack), variant },
+    )
+    .pipe(
+      map((result: { company?: { title?: string | null; slug?: string | null } | null; engagement?: string | null }) => {
+        const path = companyProfilePath(result?.engagement, result?.company?.slug)
+
+        return path ? { locations: [{ title: result.company?.title ?? 'Untitled', href: brandPath('clearview', path) }] } : null
+      }),
+    )
+
+// The field selections below as a resolver of their own: one query projecting the same paths, listened to. Locations
+// take either a map of selections or one resolver, and the company location needs a resolver.
+const selectionLocations =
+  (resolvers: DocumentLocationResolvers, own: Record<string, DocumentLocationResolver>): DocumentLocationResolver =>
+  (params, context) => {
+    if (own[params.type]) {
+      return own[params.type](params, context)
+    }
+
+    const resolver = resolvers[params.type]
+
+    if (!resolver || !('select' in resolver)) {
+      return resolver ?? null
+    }
+
+    const projection = Object.entries(resolver.select)
+      .map(([key, path]) => `"${key}": ${path}`)
+      .join(', ')
+
+    return context.documentStore
+      .listenQuery(
+        { fetch: `*[_id == $id][0]{ ${projection} }`, listen: '*[sanity::versionOf($id)]' },
+        { id: params.id },
+        { perspective: perspectiveOf(params.perspectiveStack), variant: params.variant },
+      )
+      .pipe(map((doc: Record<string, unknown> | null) => resolver.resolve(doc) ?? null))
+  }
 
 // The shared listings page's routes on ClearView: one `page` document with three tabs, never served at its slug.
 // Summits, briefings and webinars all open the Events tab; bare /resource opens the Research tab.
@@ -54,8 +110,12 @@ const SHARED_LISTINGS_ROUTES = [
   { title: 'Research (/resource)', href: '/resource' },
 ]
 
-export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
-  presentationTool({
+export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) => {
+  // A main document resolver's `params` replace the route's params rather than adding to them, so `$slug` and the
+  // other route segments are passed on together with the fixed ones.
+  const brandParams = ({ params }: DocumentResolverContext) => ({ ...params, brand: key })
+
+  return presentationTool({
     name: `preview-${key}`,
     title: BRANDS[key].title,
     previewUrl: {
@@ -70,12 +130,12 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
         {
           route: '/',
           filter: '_type == "page" && brand == $brand && slug.current == "home"',
-          params: { brand: key },
+          params: brandParams,
         },
         {
           route: '/posts/:slug',
           filter: '_type == "post" && slug.current == $slug && $brand in brands',
-          params: { brand: key },
+          params: brandParams,
         },
         // Award category pages live on ClearView only. Their copy (description, eligibility, recognition, judging) is
         // on the category itself, so the category is the document to edit.
@@ -100,18 +160,6 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
                 route: '/resource/:slug/:summary',
                 filter: `_type == "resource" && slug.current == $slug && $summary == coalesce(summarySlug.current, "${RESEARCH_SUMMARY_DEFAULT_SLUG}")`,
               },
-              // The company directory: the cards are the records' own; the blocks are the Company Engagement page
-              // document's.
-              {
-                route: COMPANY_ENGAGEMENT_PATH,
-                filter: '_id == $id',
-                params: { id: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID },
-              },
-              // A company profile: the company's own fields. The labels are the Company page texts document's.
-              {
-                route: '/companies/:slug',
-                filter: '_type == "company" && slug.current == $slug',
-              },
               // The listing rows are the records' own; the blocks (hero, listing labels, sidebar) are the shared listings
               // page document's.
               ...SHARED_LISTINGS_ROUTES.map(({ href }) => ({
@@ -119,15 +167,23 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
                 filter: '_id == $id',
                 params: { id: SHARED_LISTINGS_PAGE_DOCUMENT_ID },
               })),
+              // A company profile under the Company Engagement page's slug: the company's own fields. The labels are
+              // the Company page texts document's. After every fixed two-segment route above. The page itself is a
+              // page at its slug (`/:slug` below).
+              {
+                route: '/:engagement/:slug',
+                filter: '_type == "company" && slug.current == $slug && *[_id == $id][0].slug.current == $engagement',
+                params: ({ params }: DocumentResolverContext) => ({ ...params, id: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID }),
+              },
             ]
           : []),
         {
           route: '/:slug',
           filter: '_type == "page" && brand == $brand && slug.current == $slug',
-          params: { brand: key },
+          params: brandParams,
         },
       ]),
-      locations: {
+      locations: selectionLocations({
         // Awards editions, conference events, research reports and company profiles are shared records, served on
         // ClearView only.
         ...(key === 'clearview'
@@ -135,7 +191,6 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
               awardsProgramme: eventLocations,
               conferenceEvent: eventLocations,
               resource: resourceLocations,
-              company: companyLocations,
             }
           : {}),
         page: defineLocations({
@@ -152,10 +207,6 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
 
             if (doc.id?.replace(/^drafts\./, '') === SHARED_LISTINGS_PAGE_DOCUMENT_ID) {
               return { locations: SHARED_LISTINGS_ROUTES.map((route) => ({ ...route, href: brandPath(key, route.href) })) }
-            }
-
-            if (isCompanyEngagementPageId(doc.id)) {
-              return { locations: [{ title: doc.title ?? 'Untitled', href: brandPath(key, COMPANY_ENGAGEMENT_PATH) }] }
             }
 
             return {
@@ -189,7 +240,7 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) =>
             }
           },
         }),
-      },
+      }, key === 'clearview' ? { company: companyLocations } : {}),
     },
-  }),
-)
+  })
+})

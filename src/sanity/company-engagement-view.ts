@@ -1,6 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
-import { isBrandKey } from '@/brands'
+import { brandPath, isBrandKey } from '@/brands'
 import type { BlockOf, PageBlock } from '@/components/blocks/types'
 import {
   ACTIVITY_TYPES,
@@ -11,6 +11,7 @@ import {
   type CompanyCardView,
   type CompanyDirectoryView,
   companyEngagementHref,
+  companyEngagementPath,
   type CompanyEngagementState,
   type CompanyEventsView,
   type CompanyFiltersView,
@@ -41,7 +42,7 @@ import {
   TERM_TOKEN,
   TOTAL_TOKEN,
 } from '@/lib/company-engagement-copy'
-import { resolveHref, sharedRecordHref } from '@/lib/links'
+import { companyHref, resolveHref, sharedRecordHref } from '@/lib/links'
 import { fillTemplate } from '@/lib/partner-profile-copy'
 
 import { toHeading } from './heading'
@@ -88,7 +89,7 @@ type Role = 'winner' | 'awardsSponsor' | 'charityPartner' | 'sponsor' | 'techDem
 /** A company as every card shows it: name, logo (decorative: the link names the card) and profile path. */
 type Company = { id: string; name: string; title: string; logo: CompanyCardView['logo']; href: string | null; about: string }
 
-function toCompany(company: CompanyData): Company {
+function toCompany(company: CompanyData, engagementSlug: string): Company {
   const logo = toImage(company.logo)
   const about = plain(company.about)
 
@@ -97,7 +98,7 @@ function toCompany(company: CompanyData): Company {
     name: plain(company.title),
     title: company.title ?? '',
     logo: logo && { ...logo, alt: '' },
-    href: sharedRecordHref('company', company.slug, 'clearview'),
+    href: companyHref(engagementSlug, company.slug, 'clearview'),
     about: about.length > DESCRIPTION_MAX ? `${about.slice(0, DESCRIPTION_MAX)}…` : about,
   }
 }
@@ -135,9 +136,11 @@ const byRecord = (a: RecordCard, b: RecordCard): number =>
   byName(a.company.name, b.company.name)
 
 /** Everything the page lists, before the URL state and the labels are applied. */
-function collect(data: CompanyEngagementData) {
+function collect(data: CompanyEngagementData, engagementSlug: string) {
   const companies = new Map(
-    data.companies.flatMap((company) => (filled(company.title) ? [[company._id, toCompany(company)] as const] : [])),
+    data.companies.flatMap((company) =>
+      filled(company.title) ? [[company._id, toCompany(company, engagementSlug)] as const] : [],
+    ),
   )
   const activities = new Map<string, CompanyActivity[]>()
   const addActivity = (id: string, type: ActivityType, date: string | null | undefined) => {
@@ -292,24 +295,29 @@ export type CompanyEngagementContext = {
   activityLabels: Record<ActivityType, string> | null
 }
 
-/** The context of a request, or null for a page past the end of any list (a 404), shown on the page or not. */
+/**
+ * The context of a request, or null for a page past the end of any list (a 404), shown on the page or not. `slug` is
+ * the page's current slug: its links and the company profiles' sit under it.
+ */
 export function toCompanyEngagementContext({
   data,
   blocks,
   params,
+  slug,
 }: {
   data: CompanyEngagementData
   blocks: PageBlock[] | null | undefined
   params: RawSearchParams
+  slug: string
 }): CompanyEngagementContext | null {
-  const lists = collect(data)
+  const lists = collect(data, slug)
   const recordLists = (Object.keys(LIST_ACTIVITY) as RecordList[]).map((list) => [list, lists[list]] as const)
   // Every year the filter can match: of any directory activity, and of any card (sponsored posts are no activity).
   const years = yearOptions([
     ...lists.directory.flatMap((entry) => entry.activities.map((activity) => activity.year)),
     ...recordLists.flatMap(([, cards]) => cards.map((card) => yearOf(card.date))),
   ])
-  const state = parseCompanyEngagementState(params, years)
+  const state = parseCompanyEngagementState(params, years, companyEngagementPath(slug))
   const matches = filterDirectory(lists.directory, state)
   const shown = Object.fromEntries(
     recordLists.map(([list, cards]) => [
@@ -410,7 +418,7 @@ export function toCompanyFiltersView(block: FiltersBlock, context: CompanyEngage
       },
     ],
     selectedLabel: text(block.selectedLabel),
-    action: state.path,
+    action: brandPath('clearview', state.path),
     syncKey: companyEngagementHref({ ...state, pages: reset }),
     clear: hasFilters(state) ? { label: clearLabel, href: companyEngagementHref(withoutFilters(state)) } : null,
   }

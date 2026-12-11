@@ -197,9 +197,17 @@ const FEATURED_STORIES = /* groq */ `
   "posts": posts[]->{ ${POST_CARD} }
 `
 
+// The Company Engagement page's current slug (the id is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID in
+// src/lib/company-engagement.ts): company profiles live under it, at /{slug}/{company}. Joined into the queries that
+// build company links, so the result carries the page document and expires with it when the slug changes.
+export const COMPANY_ENGAGEMENT_SLUG = /* groq */ `
+  *[_type == "page" && _id == "page-company-engagement" && brand == "clearview"][0].slug.current
+`
+
 // One hand-picked post. Dereferenced through a filter rather than `->` so the brand rule applies (every editorial
 // brand on ClearView) and a post whose sponsor was removed after picking resolves to null, which renders nothing.
-// The company slug builds the "Company Profile" link (/companies/{slug}); the logo is optional.
+// The company slug and the Company Engagement page's slug build the "Company Profile" link (/{engagement}/{slug}); the
+// logo is optional.
 const SPONSORED_CONTENT = /* groq */ `
   label,
   profileLabel,
@@ -216,7 +224,8 @@ const SPONSORED_CONTENT = /* groq */ `
       title,
       "slug": slug.current,
       "logo": logo{ ${IMAGE} }
-    }
+    },
+    "companyEngagementSlug": ${COMPANY_ENGAGEMENT_SLUG}
   }
 `
 
@@ -913,10 +922,10 @@ export const RELATED_RESEARCH_FILL = /* groq */ `
 `
 
 // For a filter or projection on a company document (the inner query's `^`): whether it has a public partner
-// profile at /companies/{slug}: some awards edition, conference event or post references it. Venue, sponsor, winner,
+// profile at /{engagement}/{slug}: some awards edition, conference event or post references it. Venue, sponsor, winner,
 // technology demonstrator and charity partner all count, as do posts on any brand that name it as their sponsor or
 // contributor; person and resource references do not. There is no manual flag. Used by the profile route query, the
-// company directory (/companies), and by any card that links a company (only link when this holds, or the link 404s).
+// company directory (the Company Engagement page), and by any card that links a company (only link when this holds, or the link 404s).
 export const COMPANY_HAS_PROFILE = /* groq */ `
   count(*[_type in ["awardsProgramme", "conferenceEvent", "post"] && references(^._id)]) > 0
 `

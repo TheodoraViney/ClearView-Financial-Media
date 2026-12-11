@@ -15,7 +15,7 @@ import { isLegacyPagePath } from '@/lib/legacy-routes'
 import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
 import { isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
-import { findCmsRedirect } from '@/sanity/redirect-route'
+import { findCmsRedirect, findFormerSlugRedirect } from '@/sanity/redirect-route'
 import { isMissingExecutiveSummary } from '@/sanity/summary-route'
 
 /** A 301 may sit in browser and CDN caches for an hour; a 302 is never stored, so an editor can change it. */
@@ -62,6 +62,15 @@ export default async function proxy(request: NextRequest) {
     return redirectResponse(cmsRedirect.location, cmsRedirect.status, !brand)
   }
 
+  // The Company Engagement page's former slugs on ClearView Publishing: `/{former}/…` moves to the same path under the
+  // current slug in one 301, the query kept, so a slug change keeps every company profile's old address working. After
+  // the CMS redirects, so an editor can still send one of these addresses elsewhere; before the trailing-slash redirect.
+  const formerSlug = resolved === 'clearview' ? await findFormerSlugRedirect({ pathname, search, origin }) : null
+
+  if (formerSlug) {
+    return redirectResponse(formerSlug, 301, !brand)
+  }
+
   // The editorial brands' former Research page, and anything under it, goes to the ClearView research listing, where
   // research reports now live. Before the trailing-slash redirect, so `/research/` takes one hop too. The query is
   // dropped: the listing has filters of its own.
@@ -72,10 +81,11 @@ export default async function proxy(request: NextRequest) {
     return redirectResponse(brandUrl('clearview', RESEARCH_LISTING_PATH), 301, !brand)
   }
 
-  // Legacy article URLs, and the other legacy .php pages, go to the redirect handler before the trailing-slash
-  // redirect below, so `/html/article.php/slug/` reaches its target in one hop. The original path and query travel in
-  // a request header, set here on every such request, so a client-sent value never reaches the handler.
-  if (isEditorialBrandKey(resolved) && (isLegacyArticlePath(pathname) || isLegacyPagePath(pathname))) {
+  // Legacy article URLs, and the other legacy .php pages (ClearView's `/wealthawards/*.php` among them), go to the
+  // redirect handler before the trailing-slash redirect below, so `/html/article.php/slug/` reaches its target in one
+  // hop. The original path and query travel in a request header, set here on every such request, so a client-sent
+  // value never reaches the handler.
+  if ((isEditorialBrandKey(resolved) && isLegacyArticlePath(pathname)) || isLegacyPagePath(pathname, resolved)) {
     const legacy = request.nextUrl.clone()
     legacy.pathname = `/sites/${resolved}/legacy-article`
 
@@ -215,5 +225,8 @@ export const config = {
     '/sharearticle.php/_',
     '/html/sharearticle.php',
     '/html/sharearticle.php/_',
+    // ClearView Publishing's old awards pages, `/wealthawards/{file}.php`.
+    '/wealthawards/:file',
+    '/wealthawards/:file/_',
   ],
 }

@@ -3,6 +3,7 @@ import { stegaClean } from '@sanity/client/stega'
 import { brandPath, brandUrl, isBrandKey, isEditorialBrandKey, resolveBrandFromHost, type BrandKey } from '@/brands'
 
 import { CATEGORIES_PATH } from './categories'
+import { companyProfilePath } from './company-engagement'
 
 /** Slug that marks a brand's home page. The GROQ queries match the same literal. */
 export const HOME_PAGE_SLUG = 'home'
@@ -207,7 +208,6 @@ const SHARED_RECORD_PREFIXES = {
   awardsProgramme: '/events',
   conferenceEvent: '/events',
   resource: '/resource',
-  company: '/companies',
 } as const
 
 type SharedRecordType = keyof typeof SHARED_RECORD_PREFIXES
@@ -217,8 +217,8 @@ const isSharedRecordType = (type: string): type is SharedRecordType =>
 
 /**
  * Href of a shared group record: awards editions and conference events at
- * `/events/{slug}`, resources at `/resource/{slug}`, companies (a sponsored
- * post's "Company Profile") at `/companies/{slug}`. The slugs were migrated
+ * `/events/{slug}`, resources at `/resource/{slug}`. Companies sit under the
+ * Company Engagement page's own slug: companyHref. The slugs were migrated
  * from WordPress unchanged. These records are served on ClearView Publishing,
  * so the path is relative on the ClearView host and absolute to the ClearView
  * origin on every other brand host.
@@ -242,6 +242,21 @@ export function sharedRecordHref(
   }
 
   return clearviewHref(pathFor(cleanSlug, SHARED_RECORD_PREFIXES[cleanType]), currentBrand)
+}
+
+/**
+ * Href of a company profile (a sponsored post's "Company Profile", a directory card, a winner): `/{engagement}/{company}`,
+ * under the Company Engagement page's current slug (`engagementSlug`, read from its document by the caller's query or
+ * fetchCompanyEngagementSlug). Shared record rules as `sharedRecordHref`. Null without either slug.
+ */
+export function companyHref(
+  engagementSlug: string | null | undefined,
+  companySlug: string | null | undefined,
+  currentBrand: BrandKey,
+): string | null {
+  const path = companyProfilePath(stegaClean(engagementSlug), stegaClean(companySlug))
+
+  return path ? clearviewHref(path, currentBrand) : null
 }
 
 /**
@@ -280,9 +295,6 @@ export const RESEARCH_LISTING_PATH = '/resource-categories/research'
  * path, and every path under it, to RESEARCH_LISTING_PATH on the ClearView origin (brandOrigin).
  */
 export const FORMER_RESEARCH_PATH = '/research'
-
-/** The company directory, Industry Engagement (ClearView only); each company's profile sits under it at /companies/{slug}. */
-export const COMPANY_ENGAGEMENT_PATH = '/companies'
 
 /**
  * Bare `/resource`, the reports' own prefix: a legacy clearviewpublishing.com URL in the redirect baseline. It shows

@@ -316,8 +316,8 @@ async function checkRow(row) {
     return 'map: target differs from the legacy URL only by the trailing slash'
   }
 
-  // In the brand's form (brandPath in src/brands.ts): the map's targets carry no trailing slash, a ClearView resource
-  // takes one on the site.
+  // In the brand's form (brandPath in src/brands.ts): a ClearView resource target already ends in `/` in the map;
+  // brandPath leaves it as it is and adds the slash to one that lacks it.
   const path = brandPath(brand, `${target.pathname}${target.search}`)
   // The page's canonical names the brand's origin for this environment; in production, the map's target itself.
   const canonicalUrl = `${brandOrigin(brand)}${path}`

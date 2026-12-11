@@ -36,7 +36,7 @@ const SUBHEADING = 'text-base leading-title font-medium'
 const TEXT = 'text-base leading-copy text-pretty text-foreground'
 
 /**
- * The partner profile page (/companies/{slug}), ClearView only, as Claude Design wb-g-partner-profile v1.0. The shell is
+ * The partner profile page (/{engagement}/{slug}), ClearView only, as Claude Design wb-g-partner-profile v1.0. The shell is
  * the research report's: from the header breakpoint the main column beside a 364px right rail, below it the rail under
  * the column. Main column: Top banner, breadcrumb, the header (type label, name, description and website link on 5 of
  * 12 columns, the image / logo / name panel on 7; stacked below the header breakpoint), then At a glance, Clients and

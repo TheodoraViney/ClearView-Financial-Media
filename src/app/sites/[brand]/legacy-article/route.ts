@@ -3,7 +3,15 @@ import path from 'node:path'
 
 import type { NextRequest } from 'next/server'
 
-import { brandOrigin, brandPath, canonicalBrand, isEditorialBrandKey, type BrandKey, type EditorialBrandKey } from '@/brands'
+import {
+  brandOrigin,
+  brandPath,
+  canonicalBrand,
+  isBrandKey,
+  isEditorialBrandKey,
+  type BrandKey,
+  type EditorialBrandKey,
+} from '@/brands'
 import { archiveArticlePath, getArchiveRecord } from '@/lib/archive'
 import { movedToCms } from '@/lib/archive-moved'
 import {
@@ -31,6 +39,8 @@ import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib
  * or go to ClearView Publishing. A print or share view
  * (`printarticle.php?id=N`, `sharearticle.php?id=N`) goes to the canonical
  * archive page of article N, found by id in the archive rather than in the map.
+ * On ClearView Publishing only the old awards pages (`/wealthawards/*.php`)
+ * come here, each to its event page; an unknown one is a 404.
  *
  * The target comes from the generated map in `data/legacy-redirects/`, read
  * one shard at a time from the deployment (see `outputFileTracingIncludes` in
@@ -149,7 +159,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
   const { brand } = await params
   const legacyUrl = request.headers.get(LEGACY_URL_HEADER)
 
-  if (!isEditorialBrandKey(brand) || !legacyUrl) {
+  if (!isBrandKey(brand) || !legacyUrl) {
     return notFound()
   }
 
@@ -164,16 +174,16 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
   let target: Target | undefined
 
   try {
-    if (isLegacyPagePath(legacy.pathname)) {
+    if (isLegacyPagePath(legacy.pathname, brand)) {
       const printId = legacyPrintArticleId(legacy.pathname, legacy.searchParams)
 
-      if (printId !== null) {
+      if (printId !== null && isEditorialBrandKey(brand)) {
         target = await archiveTarget(printId, brand)
       } else {
-        const page = resolveLegacyPage(legacy.pathname, legacy.searchParams)
+        const page = resolveLegacyPage(legacy.pathname, legacy.searchParams, brand)
         target = page ? { brand: null, path: page.path } : undefined
       }
-    } else {
+    } else if (isEditorialBrandKey(brand)) {
       // As spelled first: only spellings that differ just in case from another article's are stored that way.
       const keys = legacyKeyCandidates(legacy.pathname, legacy.search)
       target = mapTarget(await lookupLegacyTarget([...keys, ...keys.map((key) => key.toLowerCase())]))
@@ -229,7 +239,7 @@ const BRAND_NOT_FOUND_TIMEOUT_MS = 3000
  * (on a branch preview, the staging host). A route handler cannot render the not-found page itself. Should the fetch
  * fail, the plain page below.
  */
-async function brandNotFound(brand: EditorialBrandKey): Promise<Response> {
+async function brandNotFound(brand: BrandKey): Promise<Response> {
   const url = new URL(BRAND_NOT_FOUND_PATH, brandOrigin(brand))
 
   try {
