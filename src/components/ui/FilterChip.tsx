@@ -6,7 +6,8 @@ import { Icon } from './Icon'
 
 /**
  * shared-shell filter-chip as a link: the href applies the filter (GET, no JavaScript needed) and `scroll={false}`
- * keeps the reader in place. 44px high below the header breakpoint (touch), 36 from it. Selected: accent fill, white
+ * keeps the reader in place. 44px high below the header breakpoint (touch), 36 from it; a label wider than the row
+ * wraps inside the chip instead of pushing the page sideways. Selected: accent fill, white
  * 500 label and a tick, `aria-current="true"`. The count shows at 70% opacity; screen readers hear
  * "{label}, {count} results" (`countLabel` overrides the second part).
  *
@@ -32,14 +33,14 @@ export function FilterChip({
 }) {
   const hasCount = count !== undefined
   const className = cx(
-    'inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm leading-none whitespace-nowrap inset-ring transition duration-180 ease-out hover:inset-ring-accent header:h-9',
+    'inline-flex min-h-11 max-w-full shrink-0 items-center gap-2 rounded-full px-4 py-2 text-left text-sm leading-none whitespace-nowrap inset-ring transition duration-180 ease-out hover:inset-ring-accent header:min-h-9',
     selected ? 'bg-accent font-medium text-white inset-ring-accent' : 'bg-white text-foreground inset-ring-border',
   )
 
   const content = (
     <>
       {selected && <Icon name="check-sm" className="-mr-0.5 shrink-0" />}
-      <span>{label}</span>
+      <span className="min-w-0 leading-tight whitespace-normal">{label}</span>
       {hasCount && (
         <>
           <span aria-hidden="true" className="tabular-nums opacity-70">
