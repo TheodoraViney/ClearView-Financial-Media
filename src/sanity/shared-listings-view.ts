@@ -182,8 +182,11 @@ function toRow(row: Omit<ListingRowView, 'ariaLabel'>): ListingRowView {
 /** A record's link and how to build its row. */
 type RecordItem = { href: string | null; row: RowOf }
 
+/** The open tab's records and the event regions: all the page count needs (SHARED_LISTINGS_RECORDS_QUERY). */
+export type SharedListingsRecords = Pick<QueryData, 'regions' | 'awards' | 'events' | 'research'>
+
 /** The event regions, stega-free: slugs are compared, so only the titles keep stega (regionTitles). */
-const cleanRegions = (data: SharedListingsData) =>
+const cleanRegions = (data: SharedListingsRecords) =>
   data.regions.flatMap((region) => {
     const slug = stegaClean(region.slug)
     return slug ? [{ slug, title: stegaClean(region.title) ?? '' }] : []
@@ -194,7 +197,7 @@ const regionTitles = (data: SharedListingsData) =>
   new Map(data.regions.flatMap((region) => (region.slug ? [[stegaClean(region.slug), region.title ?? '']] : [])))
 
 /** The tab's records as the ranking and filters see them, each carrying its link and how to build its row. */
-function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: string): ListingRecord<RecordItem>[] {
+function toRecords(tab: SharedListingsTab, data: SharedListingsRecords, today: string): ListingRecord<RecordItem>[] {
   const regionOf = regionResolver(cleanRegions(data))
 
   switch (tab) {
@@ -366,13 +369,25 @@ function toFilterFields(
 }
 
 /** The ranked records matching the URL's filters, the tab's filter options and the URL state. */
-function listingState({ tab, params, today, data }: Omit<RecordListingContext, 'path'>) {
+type ListingStateInput = Pick<RecordListingContext, 'tab' | 'params' | 'today'> & { data: SharedListingsRecords }
+
+function listingState({ tab, params, today, data }: ListingStateInput) {
   const ranked = rankListing(toRecords(tab, data, today))
   const options = listingOptions(tab, ranked, cleanRegions(data).map((region) => region.slug))
   const filters = parseListingFilters(params, options)
   const records = filterListing(tab, ranked, filters)
 
   return { ranked, records, options, state: { ...filters, page: parseListingPage(params) } satisfies ListingState }
+}
+
+/**
+ * Whether the URL asks for a page past the end of the open tab's list. The proxy answers those with a 404 before
+ * rendering (src/sanity/listing-page-check.ts): the route's own 404 would stream after the layout, as a 200.
+ */
+export function isPastListingEnd(input: ListingStateInput): boolean {
+  const { records, state } = listingState(input)
+
+  return state.page > listingPageCount(records.length)
 }
 
 /**

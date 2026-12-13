@@ -83,6 +83,14 @@ async function redirectSet(): Promise<Loaded | null> {
   return current
 }
 
+/**
+ * The Company Engagement page's published slug and former slugs, from the same minute-cached load as the redirects, or
+ * null while they could not be loaded.
+ */
+export async function companyEngagementSlugs(): Promise<CompanyEngagementSlugs | null> {
+  return (await redirectSet())?.engagement ?? null
+}
+
 export type CmsRedirect = { location: string; status: 301 | 302 }
 
 /**

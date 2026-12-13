@@ -41,9 +41,17 @@ import type { CATEGORIES_LATEST_QUERY_RESULT, CATEGORIES_PAGE_QUERY_RESULT } fro
 type PageData = StegaBranded<CATEGORIES_PAGE_QUERY_RESULT>
 type ListItem = StegaBranded<CATEGORIES_LATEST_QUERY_RESULT>['items'][number]
 
-/** The ids the list query filters by: the URL's slugs resolved against the brand's options, unknown ones dropped. */
-export function resolveCategoriesFilters(state: CategoriesState, data: PageData) {
-  const bySlug = <T extends { slug: string | null }>(items: T[]) =>
+type FilterOption = { _id: string; slug: string | null }
+
+/**
+ * The ids the list query filters by: the URL's slugs resolved against the brand's options, unknown ones dropped. The
+ * page passes CATEGORIES_PAGE_QUERY's options, the proxy CATEGORIES_FILTER_OPTIONS_QUERY's (ids and slugs only).
+ */
+export function resolveCategoriesFilters<T extends FilterOption, R extends FilterOption, C extends FilterOption>(
+  state: CategoriesState,
+  data: { topics: T[]; regions: R[]; categories: C[] },
+) {
+  const bySlug = <I extends FilterOption>(items: I[]) =>
     new Map(items.flatMap((item) => (item.slug ? [[stegaClean(item.slug), item] as const] : [])))
   const topics = bySlug(data.topics)
   const regions = bySlug(data.regions)
@@ -65,7 +73,9 @@ export function resolveCategoriesFilters(state: CategoriesState, data: PageData)
   }
 }
 
-type Filters = ReturnType<typeof resolveCategoriesFilters>
+type Filters = ReturnType<
+  typeof resolveCategoriesFilters<PageData['topics'][number], PageData['regions'][number], PageData['categories'][number]>
+>
 
 /**
  * What the Categories page's blocks read from its route: the brand's filter options, the resolved URL state, the

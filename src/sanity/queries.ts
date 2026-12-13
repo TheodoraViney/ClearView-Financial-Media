@@ -240,6 +240,22 @@ export const MOST_READ_GROUP_LATEST_QUERY = defineQuery(`
   ] | order(publishedAt desc)[0...$limit]{ ${ARTICLE_CARD} }
 `)
 
+// The Categories page's three filter option lists, shared with CATEGORIES_FILTER_OPTIONS_QUERY.
+const CATEGORIES_TOPIC_OPTIONS = /* groq */ `*[
+  _type == "topic"
+  && defined(slug.current)
+  && count(*[
+    _type == "post"
+    && $brand in brands
+    && defined(slug.current)
+    && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
+  ]) > 0
+] | order(title asc)`
+
+const CATEGORIES_REGION_OPTIONS = /* groq */ `*[_type == "region" && defined(slug.current)] | order(title asc)`
+
+const CATEGORIES_CATEGORY_OPTIONS = /* groq */ `*[_type == "category" && defined(slug.current)] | order(title asc)`
+
 // The Categories page (`$id` from categoriesPageDocumentId), built from blocks, and its filter options. Topics and
 // regions are the ones with at least one post on this brand, alphabetical, each with the categories of those posts so a
 // category view lists only the options it has posts for; categories are all of them, as links to the list come from
@@ -252,16 +268,7 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
       "seo": seo{ ${SEO} },
       blocks[]{ _key, _type, ${BLOCKS_PROJECTION} }
     },
-    "topics": *[
-      _type == "topic"
-      && defined(slug.current)
-      && count(*[
-        _type == "post"
-        && $brand in brands
-        && defined(slug.current)
-        && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
-      ]) > 0
-    ] | order(title asc){
+    "topics": ${CATEGORIES_TOPIC_OPTIONS}{
       _id,
       title,
       "slug": slug.current,
@@ -273,7 +280,7 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
       ].category._ref)
     },
-    "regions": *[_type == "region" && defined(slug.current)] | order(title asc){
+    "regions": ${CATEGORIES_REGION_OPTIONS}{
       _id,
       title,
       "slug": slug.current,
@@ -290,12 +297,22 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         && region._ref == ^._id
       ].category._ref)
     },
-    "categories": *[_type == "category" && defined(slug.current)] | order(title asc){
+    "categories": ${CATEGORIES_CATEGORY_OPTIONS}{
       _id,
       title,
       "slug": slug.current,
       description
     }
+  }
+`)
+
+// The Categories page's filter options as the proxy resolves URL slugs against them (src/sanity/listing-page-check.ts):
+// ids and slugs only, from the same lists as CATEGORIES_PAGE_QUERY.
+export const CATEGORIES_FILTER_OPTIONS_QUERY = defineQuery(`
+  {
+    "topics": ${CATEGORIES_TOPIC_OPTIONS}{ _id, "slug": slug.current },
+    "regions": ${CATEGORIES_REGION_OPTIONS}{ _id, "slug": slug.current },
+    "categories": ${CATEGORIES_CATEGORY_OPTIONS}{ _id, "slug": slug.current }
   }
 `)
 
@@ -851,6 +868,50 @@ export const EVENT_PAGE_QUERY = defineQuery(`
 // The event page's "Related events" fill: RELATED_EVENTS_FILL (fragments.ts), shared with the Studio panel.
 export const RELATED_EVENTS_QUERY = defineQuery(`${RELATED_EVENTS_FILL}`)
 
+// The open tab's records and the event regions, shared by SHARED_LISTINGS_PAGE_QUERY and
+// SHARED_LISTINGS_RECORDS_QUERY.
+// `hasWinners` counts winner rows as the edition page shows them: a category and a company that both resolve.
+const SHARED_LISTINGS_RECORDS = /* groq */ `
+  // The regions of the Awards and Events tabs (src/lib/regions.ts), in filter order.
+  "regions": *[$tab in ["awards", "events"] && _type == "eventRegion" && defined(slug.current) && defined(title)]
+    | order(lower(title) asc){ "slug": slug.current, title },
+  "awards": *[$tab == "awards" && _type == "awardsProgramme" && defined(slug.current)]{
+    _id,
+    title,
+    "slug": slug.current,
+    startDate,
+    endDate,
+    hideDateTime,
+    nominationsOpeningDate,
+    nominationsClosingDate,
+    country,
+    "programmeRegion": programme->region->slug.current,
+    "venue": venue->title,
+    // The card's picture: the edition logo, else its programme's.
+    "logo": select(defined(logo.asset) => logo{ ${IMAGE} }, programme->logo{ ${IMAGE} }),
+    "hasWinners": count(winners[defined(category->title) && defined(company->title)]) > 0
+  },
+  "events": *[$tab == "events" && _type == "conferenceEvent" && defined(slug.current)]{
+    _id,
+    title,
+    "slug": slug.current,
+    startDate,
+    endDate,
+    hideDateTime,
+    country,
+    "venue": venue->title,
+    "logo": logo{ ${IMAGE} }
+  },
+  "research": *[$tab == "research" && _type == "resource" && category == "research" && defined(slug.current)]{
+    _id,
+    title,
+    "slug": slug.current,
+    publishedAt,
+    // The report cover, as in the research lists elsewhere.
+    "cover": downloadThumbnail{ ${IMAGE} }
+  }
+`
+
 // The shared listings page (`$id` is SHARED_LISTINGS_PAGE_DOCUMENT_ID, a `page` document on ClearView): its blocks, the
 // awards status labels (`$statusesId` is AWARDS_PROGRAMME_PAGE_ID) and the records of the open tab (`$tab`: awards,
 // events or research; the other two lists come back empty) for its record listing block. One cached result per tab:
@@ -858,7 +919,6 @@ export const RELATED_EVENTS_QUERY = defineQuery(`${RELATED_EVENTS_FILL}`)
 // Statuses are derived there from the dates with `$today` (cachedUkToday), which the blocks' fills use too. Shared
 // records carry no brand: the page is served on ClearView only, which the route checks. The page 404s until both
 // documents are published.
-// `hasWinners` counts winner rows as the edition page shows them: a category and a company that both resolve.
 export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
   {
     "page": *[_type == "page" && _id == $id && brand == $brand][0]{
@@ -873,44 +933,15 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       ceremonyDueLabel,
       winnersAnnouncedLabel
     },
-    // The regions of the Awards and Events tabs (src/lib/regions.ts), in filter order.
-    "regions": *[$tab in ["awards", "events"] && _type == "eventRegion" && defined(slug.current) && defined(title)]
-      | order(lower(title) asc){ "slug": slug.current, title },
-    "awards": *[$tab == "awards" && _type == "awardsProgramme" && defined(slug.current)]{
-      _id,
-      title,
-      "slug": slug.current,
-      startDate,
-      endDate,
-      hideDateTime,
-      nominationsOpeningDate,
-      nominationsClosingDate,
-      country,
-      "programmeRegion": programme->region->slug.current,
-      "venue": venue->title,
-      // The card's picture: the edition logo, else its programme's.
-      "logo": select(defined(logo.asset) => logo{ ${IMAGE} }, programme->logo{ ${IMAGE} }),
-      "hasWinners": count(winners[defined(category->title) && defined(company->title)]) > 0
-    },
-    "events": *[$tab == "events" && _type == "conferenceEvent" && defined(slug.current)]{
-      _id,
-      title,
-      "slug": slug.current,
-      startDate,
-      endDate,
-      hideDateTime,
-      country,
-      "venue": venue->title,
-      "logo": logo{ ${IMAGE} }
-    },
-    "research": *[$tab == "research" && _type == "resource" && category == "research" && defined(slug.current)]{
-      _id,
-      title,
-      "slug": slug.current,
-      publishedAt,
-      // The report cover, as in the research lists elsewhere.
-      "cover": downloadThumbnail{ ${IMAGE} }
-    }
+    ${SHARED_LISTINGS_RECORDS}
+  }
+`)
+
+// The open tab's records alone, as the proxy counts a listing's pages (src/sanity/listing-page-check.ts): the same
+// records as SHARED_LISTINGS_PAGE_QUERY, without the page document.
+export const SHARED_LISTINGS_RECORDS_QUERY = defineQuery(`
+  {
+    ${SHARED_LISTINGS_RECORDS}
   }
 `)
 

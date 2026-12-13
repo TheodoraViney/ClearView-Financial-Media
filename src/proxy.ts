@@ -15,6 +15,7 @@ import { isLegacyPagePath } from '@/lib/legacy-routes'
 import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
 import { isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
+import { isPastLastListingPage } from '@/sanity/listing-page-check'
 import { findCmsRedirect, findFormerSlugRedirect } from '@/sanity/redirect-route'
 import { isMissingExecutiveSummary } from '@/sanity/summary-route'
 
@@ -175,14 +176,17 @@ export default async function proxy(request: NextRequest) {
 
   // An Executive Summary that does not exist, checked before rendering like an archive article above. In draft mode the
   // page decides, so an editor can preview an unpublished report's summary.
+  const isDraftMode = request.cookies.has('__prerender_bypass')
   const missingSummary =
-    pathname.startsWith('/resource/') &&
-    !request.cookies.has('__prerender_bypass') &&
-    (await isMissingExecutiveSummary(pathname, resolved === 'clearview'))
+    pathname.startsWith('/resource/') && !isDraftMode && (await isMissingExecutiveSummary(pathname, resolved === 'clearview'))
+
+  // A listing page past the last one (`?page=999`), checked before rendering for the same reason. Draft mode is left
+  // to the page, whose drafts may count differently.
+  const pastLastPage = !isDraftMode && (await isPastLastListingPage(pathname, request.nextUrl.searchParams, resolved))
 
   const url = request.nextUrl.clone()
   url.pathname =
-    missingSummary
+    missingSummary || pastLastPage
       ? `/sites/${resolved}/archive/missing`
       : pathname === '/sitemap.xml'
         ? `/sites/${resolved}/sitemap-index`
