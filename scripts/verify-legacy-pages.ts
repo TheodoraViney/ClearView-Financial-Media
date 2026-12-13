@@ -8,7 +8,8 @@
  *      `Location` equal to the target from src/lib/legacy-routes.ts, the same
  *      tables the site redirects with; a bare `/` must answer 200 itself;
  *   2. the target answers 200 with no further redirect and carries no
- *      `noindex`.
+ *      `noindex` (`X-Robots-Tag` counts only on a brand's live domain: every
+ *      other host sends it by design, next.config.ts).
  *
  * It proves the site follows the tables. Whether a table entry is the right
  * destination is decided in legacy-routes.ts, not here.
@@ -43,7 +44,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { brandOrigin, resolveBrandFromHost, type BrandKey, type EditorialBrandKey } from '@/brands'
+import { brandOrigin, isPrimaryHost, resolveBrandFromHost, type BrandKey, type EditorialBrandKey } from '@/brands'
 import { LEGACY_PHP_SUFFIX } from '@/lib/legacy-redirects'
 import { resolveLegacyPage } from '@/lib/legacy-routes'
 
@@ -158,7 +159,7 @@ async function checkTarget(url: string, domain: string): Promise<Result> {
     return { fail: `target: status ${response.status}${response.headers.get('location') ? ` -> ${response.headers.get('location')}` : ''}` }
   }
 
-  const robotsHeader = values.preview ? '' : (response.headers.get('x-robots-tag') ?? '')
+  const robotsHeader = values.preview || !isPrimaryHost(new URL(url).host) ? '' : (response.headers.get('x-robots-tag') ?? '')
   const robotsMeta = response.body.match(/<meta[^>]+name="robots"[^>]*>/i)?.[0] ?? ''
 
   if (/noindex/i.test(robotsHeader) || /noindex/i.test(robotsMeta)) {
@@ -267,7 +268,7 @@ async function checkClearviewRow(row: { url: string; domain: string }): Promise<
     return { expected, fail: 'slash: final address differs from the legacy one only by the trailing slash' }
   }
 
-  const robotsHeader = values.preview ? '' : (page.headers.get('x-robots-tag') ?? '')
+  const robotsHeader = values.preview || !isPrimaryHost(final.host) ? '' : (page.headers.get('x-robots-tag') ?? '')
   const robotsMeta = page.body.match(/<meta[^>]+name="robots"[^>]*>/i)?.[0] ?? ''
 
   if (/noindex/i.test(robotsHeader) || /noindex/i.test(robotsMeta)) {

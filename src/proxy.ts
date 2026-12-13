@@ -18,6 +18,9 @@ import { withoutEmptyListingParams } from '@/lib/shared-listings'
 import { findCmsRedirect, findFormerSlugRedirect } from '@/sanity/redirect-route'
 import { isMissingExecutiveSummary } from '@/sanity/summary-route'
 
+const HOME_SLUG_PATH = '/home'
+const ARCHIVE_PREFIX = '/archive/'
+
 /** A 301 may sit in browser and CDN caches for an hour; a 302 is never stored, so an editor can change it. */
 const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } as const
 
@@ -71,6 +74,12 @@ export default async function proxy(request: NextRequest) {
     return redirectResponse(formerSlug, 301, !brand)
   }
 
+  // The home page document has the slug `home`, so `/home` would render the home page a second time. One 301 to `/`,
+  // the query kept. After the CMS redirects, so an editor can still send `/home` elsewhere.
+  if (withoutTrailingSlash(pathname) === HOME_SLUG_PATH) {
+    return redirectResponse(new URL(`/${search}`, origin), 301, !brand)
+  }
+
   // The editorial brands' former Research page, and anything under it, goes to the ClearView research listing, where
   // research reports now live. Before the trailing-slash redirect, so `/research/` takes one hop too. The query is
   // dropped: the listing has filters of its own.
@@ -115,10 +124,36 @@ export default async function proxy(request: NextRequest) {
     return response
   }
 
+  const bare = withoutTrailingSlash(pathname)
+
+  // Archive articles: an unknown article or a non-canonical address gets its status here, before the layout streams.
+  // Before the trailing-slash redirect and with the `/archive/` prefix in any case, so `/Archive/{id}/old-slug/` reaches
+  // the canonical lowercase `/archive/{id}/{slug}` in one 301, and a missing article is a 404 with no hop first.
+  const archivePath = /^\/archive\//i.test(bare) ? `${ARCHIVE_PREFIX}${bare.slice(ARCHIVE_PREFIX.length)}` : null
+  const archive = archivePath ? await archiveRequest(archivePath, isEditorialBrandKey(resolved)) : null
+
+  if (archive?.action === 'missing') {
+    const missing = request.nextUrl.clone()
+    missing.pathname = `/sites/${resolved}/archive/missing`
+
+    const response = NextResponse.rewrite(missing)
+    response.headers.set('x-brand', resolved)
+
+    return response
+  }
+
+  // The archive's own path, or the requested one in its canonical form (lowercase prefix, no trailing slash) when the
+  // proxy could not decide (a Worker failure, the archive sitemap files).
+  const archiveTarget = archive?.action === 'redirect' ? archive.path : archivePath
+
+  // A plain URL, as for the trailing-slash redirect below: NextURL would put back the trailing slash it was requested with.
+  if (archiveTarget && archiveTarget !== pathname) {
+    return NextResponse.redirect(new URL(`${archiveTarget}${search}`, origin), 301)
+  }
+
   // Trailing slashes are handled here, not by Next (skipTrailingSlashRedirect in next.config), so the CMS lookup above
   // sees the address as requested. A `trailingSlash` brand (ClearView Publishing, takesTrailingSlash in src/brands.ts) addresses
   // its pages with one slash at the end; the other brands without. Below, `pathname` is the form the routes use.
-  const bare = withoutTrailingSlash(pathname)
   const target = BRANDS[resolved].trailingSlash && takesTrailingSlash(bare) ? `${bare}/` : bare
 
   // The shared listings filters submitted without JavaScript: empty parameters go, with a real redirect before any
@@ -138,18 +173,8 @@ export default async function proxy(request: NextRequest) {
 
   pathname = bare
 
-  // Archive articles: an unknown article or a non-canonical slug gets its status here, before the layout streams.
-  const archive = pathname.startsWith('/archive/') ? await archiveRequest(pathname, isEditorialBrandKey(resolved)) : null
-
-  if (archive?.action === 'redirect') {
-    const canonical = request.nextUrl.clone()
-    canonical.pathname = archive.path
-
-    return NextResponse.redirect(canonical, 301)
-  }
-
-  // An Executive Summary that does not exist, checked the same way. In draft mode the page decides, so an editor can
-  // preview an unpublished report's summary.
+  // An Executive Summary that does not exist, checked before rendering like an archive article above. In draft mode the
+  // page decides, so an editor can preview an unpublished report's summary.
   const missingSummary =
     pathname.startsWith('/resource/') &&
     !request.cookies.has('__prerender_bypass') &&
@@ -157,7 +182,7 @@ export default async function proxy(request: NextRequest) {
 
   const url = request.nextUrl.clone()
   url.pathname =
-    archive?.action === 'missing' || missingSummary
+    missingSummary
       ? `/sites/${resolved}/archive/missing`
       : pathname === '/sitemap.xml'
         ? `/sites/${resolved}/sitemap-index`

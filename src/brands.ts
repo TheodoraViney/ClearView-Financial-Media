@@ -339,6 +339,29 @@ export function resolveBrandFromHost(host: string): BrandKey | null {
 }
 
 /**
+ * Whether a host is one of a brand's live domain hosts: its primary host (`BRANDS[key].host`) or the other of apex and
+ * `www`, which the Vercel domain config redirects to it. Staging, preview and local hosts are not.
+ */
+export function isPrimaryHost(host: string): boolean {
+  const name = hostName(host)
+  const domain = name.startsWith('www.') ? name.slice(4) : name
+
+  return BRAND_KEYS.some((key) => BRANDS[key].domain === domain)
+}
+
+/** isPrimaryHost as a regular expression source for a `host` condition in next.config.ts (matched whole, without port). */
+export const PRIMARY_HOST_PATTERN = `(www\\.)?(${BRAND_KEYS.map((key) => BRANDS[key].domain.replaceAll('.', '\\.')).join('|')})`
+
+/**
+ * Whether search engines may index what a host serves: a production build on a brand's live domain. Every other host
+ * (the vercel.app staging hosts, previews, localhost) sends `X-Robots-Tag: noindex` (next.config.ts) and a
+ * `Disallow: /` robots.txt.
+ */
+export function isIndexableHost(host: string): boolean {
+  return process.env.NEXT_PUBLIC_SITE_ENV === 'production' && isPrimaryHost(host)
+}
+
+/**
  * Whether a host that maps to no brand may take its brand from the `brand` cookie or `DEFAULT_BRAND`. Outside
  * development only Vercel preview hosts and plain localhost do, so no variant of a live domain can be switched by a
  * visitor; in development any host does (a LAN address for testing on a phone).

@@ -7,7 +7,8 @@ This is the plan for the engineer who provisions it later.
 
 The platform serves four domains from one Next.js app on one Vercel project.
 Cloudflare sits in front of Vercel for all four domains.
-Cloudflare also serves the static article archive from R2, bypassing Vercel for that path.
+The article archive is stored in R2 and read through a Cloudflare Worker on `workers.dev`.
+Next.js renders the archive pages; the Worker has no route on the brand zones.
 
 ## 1. Overview diagram
 
@@ -20,28 +21,26 @@ Cloudflare also serves the static article archive from R2, bypassing Vercel for 
               wealthbriefingasia.com
               familywealthreport.com
               clearviewpublishing.com
-                           |
-              +------------+------------+
-              |                         |
-        path = /archive/*         all other paths
-              |                         |
-              v                         v
-       Cloudflare Worker          pass-through
-       (R2 binding)                    |
-              |                        v
-              v                Vercel (one project,
-        R2 bucket                four domains attached)
-        (archive files)                |
-                                        v
-                              Next.js proxy.ts
-                              resolves brand from
-                              the Host header
+                           |  every path, /archive/* included
+              v
+       Vercel (one project, four domains attached)
+              |
+              v
+       Next.js proxy.ts resolves brand from the Host header
+              |
+              |  /archive/{id}/{slug}: fetch /records/{id}
+              |  /archive-media/*:     rewrite to /media/*
+              v
+       Cloudflare Worker on workers.dev (ARCHIVE_ORIGIN)
+              |
+              v
+       R2 bucket (archive records and media)
 ```
 
-A request for `/archive/*` never reaches Vercel.
-The Worker reads the object from R2 and returns it directly.
-Every other request passes through Cloudflare unchanged and reaches Vercel.
-Next.js then resolves the brand from the `Host` header in `proxy.ts`.
+Every request, `/archive/*` included, passes through Cloudflare and reaches Vercel.
+Next.js resolves the brand from the `Host` header in `proxy.ts` and renders the page.
+For an archive article it reads the record JSON from the Worker (`/records/{id}`, with `ARCHIVE_RECORDS_TOKEN`).
+Archive images go through the `/archive-media/*` rewrite in `next.config.ts` to the Worker's `/media/*`.
 
 ## 2. Why one Vercel project
 
@@ -140,8 +139,7 @@ Each zone needs the same configuration.
 Proxy mode: ON, for every DNS record that serves traffic.
 This is mandatory, not optional.
 DNS-only mode passes traffic straight to Vercel with no Cloudflare logic in the path.
-In DNS-only mode, Cloudflare cannot route `/archive/*` to the Worker.
-Without proxy ON, the R2 archive is unreachable through Cloudflare.
+In DNS-only mode, the WAF and rate-limiting rules do not apply.
 
 SSL/TLS mode: Full (strict).
 This validates the certificate on the Vercel side of the connection.
@@ -172,42 +170,32 @@ One R2 bucket for the archive.
 Jurisdiction: EU, set at bucket creation.
 Jurisdiction cannot change after creation, so this must be correct on day one.
 
-Object key layout: `archive/{id}/{slug}.html`, plus an assets path for images referenced by each article.
-The `id` comes first in the key, matching the URL rule in README §3.
-The `slug` is cosmetic and does not need to be unique.
+Object key layout: `records/{id}.json`, one record per article, plus `media/{path}` for the images and files the articles reference.
+The key is the `id` alone, matching the URL rule in README §3: the `slug` in `/archive/{id}/{slug}` is cosmetic.
 
-A single Cloudflare Worker is bound to the bucket.
-The Worker is deployed with these routes:
+A single Cloudflare Worker is bound to the bucket: `infra/archive-worker/`.
+It is reached on `workers.dev` only. Its origin is `ARCHIVE_ORIGIN` in the Vercel environment.
 
-- `www.wealthbriefing.com/archive/*`
-- `www.wealthbriefingasia.com/archive/*`
-- `www.familywealthreport.com/archive/*`
-- `clearviewpublishing.com/archive/*`
-
-Routes cover the primary hosts only.
-An `/archive/*` request on the other host passes to Vercel, which redirects it to the primary host, where the Worker serves it.
+Do not add a Worker route for `/archive/*` on any brand zone.
+The Worker serves only `/records/*` and `/media/*` and answers 404 to everything else.
+A route on `/archive/*` would take those requests away from Next and turn every archive page, every archive sitemap file and every legacy redirect target into a 404.
 
 Worker behaviour:
 
-- Accepts GET and HEAD only. Reject other methods.
-- Looks up the R2 object using the request path as the key.
-- Returns 404 on a miss.
-- On a hit, sets `Cache-Control: public, max-age=31536000, immutable`. The archive is static and never changes once written, so this header is safe.
-- Uses the request path as the key, independent of the Host header. This means all four domains serve the exact same archive copy from one bucket. There is no per-brand duplication of archive content.
-
-The Worker code will live in `infra/archive-worker/` as a pnpm workspace package.
-This is added later, when the Worker is actually built.
-This does not require converting the Next app into a monorepo.
-The Next app stays at the repo root as the workspace root package.
-`pnpm-workspace.yaml` gets `packages: ['infra/*']` added at that point.
+- `/records/{id}`: the record JSON, only with the `X-Archive-Token` header. 404 when unknown.
+- `/media/{path}`: archive images and files, public, long-lived cache headers.
+- Everything else: 404.
+- The key does not depend on the Host header, so all four domains read the same archive copy from one bucket.
 
 ## 6. Caching
 
 Cloudflare Cache Rules, per zone:
 
 - Bypass cache for everything, except two path patterns.
-- Cache `/archive/*`. This is the static archive, safe to cache at the edge.
+- Cache `/archive-media/*`. These are archive images and files, which never change once written.
 - Cache `/_next/static/*`. These are Next.js build assets, safe to cache at the edge.
+
+Archive pages (`/archive/*`) are rendered by Next with the brand's layout, so they bypass the Cloudflare cache like every other page.
 
 Everything else bypasses the Cloudflare cache and reaches Vercel.
 Vercel already caches app responses through its own data cache and CDN.

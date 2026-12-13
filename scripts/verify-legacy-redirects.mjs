@@ -9,7 +9,8 @@
  *      another brand than the legacy URL's; any other target on the host
  *      requested;
  *   2. the target answers 200 with no further redirect, carries no `noindex`
- *      (meta robots or `X-Robots-Tag`), and its canonical equals the target on
+ *      (meta robots, or `X-Robots-Tag` on a brand's live domain: every other
+ *      host sends it by design), and its canonical equals the target on
  *      the brand's origin exactly (for an archive target, the `Location` itself).
  *
  * A target that differs from the legacy URL only by its trailing slash fails
@@ -52,7 +53,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { BRANDS, brandPath, EDITORIAL_BRAND_KEYS } from '../src/brands.ts'
+import { BRANDS, brandPath, EDITORIAL_BRAND_KEYS, isPrimaryHost } from '../src/brands.ts'
 
 /** Legacy apex domain -> editorial brand key. */
 const DOMAIN_BRAND = new Map(EDITORIAL_BRAND_KEYS.map((key) => [BRANDS[key].domain, key]))
@@ -269,7 +270,9 @@ async function checkTargetOnce(url, brand, canonicalUrl) {
     return `target: status ${response.status}${response.headers.get('location') ? ` -> ${response.headers.get('location')}` : ''}`
   }
 
-  const robotsHeader = values.preview ? '' : (response.headers.get('x-robots-tag') ?? '')
+  // Every host but a brand's live domain sends `X-Robots-Tag: noindex` by design (next.config.ts): there only the
+  // page's own meta robots counts.
+  const robotsHeader = values.preview || !isPrimaryHost(new URL(url).host) ? '' : (response.headers.get('x-robots-tag') ?? '')
   const robotsMeta = response.body.match(/<meta[^>]+name="robots"[^>]*>/i)?.[0] ?? ''
 
   if (/noindex/i.test(robotsHeader) || /noindex/i.test(robotsMeta)) {

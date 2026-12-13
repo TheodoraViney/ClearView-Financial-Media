@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 import { sanity } from 'next-sanity/live/cache-life'
 
+import { PRIMARY_HOST_PATTERN } from './src/brands'
 import { studioOrigin } from './src/sanity/studio-host'
 
 const nextConfig: NextConfig = {
@@ -48,6 +49,17 @@ const nextConfig: NextConfig = {
             ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]
             : []),
         ],
+      },
+      {
+        // Only a production build on a brand's live domain may be indexed (isIndexableHost in src/brands.ts). Every
+        // other host (the vercel.app staging hosts, previews, localhost) gets noindex on every response, pages, archive,
+        // redirects and API routes alike. Applied per request, outside any cache, so a shared cache entry never carries
+        // one host's decision to another.
+        source: '/:path*',
+        ...(process.env.NEXT_PUBLIC_SITE_ENV === 'production'
+          ? { missing: [{ type: 'host' as const, value: PRIMARY_HOST_PATTERN }] }
+          : {}),
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
       {
         // Draft mode only: Visual Editing talks to whichever window frames the page, so only Studio may frame drafts.
