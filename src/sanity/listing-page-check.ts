@@ -57,6 +57,61 @@ function rawParams(search: URLSearchParams): RawSearchParams {
   )
 }
 
+/** How long a loaded result is used before a refresh starts. A stale copy keeps serving while it runs. */
+const RECORDS_TTL_MS = 60_000
+
+/** The most results kept: the Categories totals are one per filter combination, so a crawler could add many. */
+const MAX_ENTRIES = 500
+
+const entries = new Map<string, { data: unknown; loadedAt: number }>()
+const loading = new Map<string, Promise<unknown>>()
+
+function load<T>(key: string, fetch: () => Promise<T>): Promise<T> {
+  let pending = loading.get(key) as Promise<T> | undefined
+
+  if (!pending) {
+    pending = fetch()
+      .then((data) => {
+        // Re-inserted, so the Map's order is oldest load first and the oldest goes when it is full.
+        entries.delete(key)
+        entries.set(key, { data, loadedAt: Date.now() })
+
+        if (entries.size > MAX_ENTRIES) {
+          entries.delete(entries.keys().next().value as string)
+        }
+
+        return data
+      })
+      .finally(() => {
+        loading.delete(key)
+      })
+    loading.set(key, pending)
+  }
+
+  return pending
+}
+
+/**
+ * A query result kept in this proxy instance's memory for a minute, like the redirect set (src/sanity/redirect-route.ts),
+ * so a crawler walking `?page=2…999999` costs one Sanity request per list a minute, not one per URL. The page numbers
+ * are never part of the key: only what the count depends on. One load at a time per key; a stale copy is served while
+ * it refreshes, and kept when the refresh fails. Within a minute after a publish the proxy may count the old list: a new
+ * last page can be a 404 for up to a minute, a removed one falls to the page's own 200 with noindex.
+ */
+async function remembered<T>(key: string, fetch: () => Promise<T>): Promise<T> {
+  const entry = entries.get(key)
+
+  if (!entry) {
+    return load(key, fetch)
+  }
+
+  if (Date.now() - entry.loadedAt > RECORDS_TTL_MS) {
+    void load(key, fetch).catch(() => {})
+  }
+
+  return entry.data as T
+}
+
 /** The Categories page: the filter set's total, as the route counts it (CATEGORIES_TOTAL_QUERY). */
 async function isPastCategoriesEnd(brand: BrandKey, params: RawSearchParams): Promise<boolean> {
   const state = parseCategoriesState(params)
@@ -65,12 +120,15 @@ async function isPastCategoriesEnd(brand: BrandKey, params: RawSearchParams): Pr
     return false
   }
 
-  const options = await client.fetch(CATEGORIES_FILTER_OPTIONS_QUERY, { brand }, PUBLISHED)
+  const options = await remembered(`categories-options:${brand}`, () =>
+    client.fetch(CATEGORIES_FILTER_OPTIONS_QUERY, { brand }, PUBLISHED),
+  )
   const filters = resolveCategoriesFilters(state, options)
-  const total = await client.fetch(
-    CATEGORIES_TOTAL_QUERY,
-    { brand, topicIds: filters.topicIds, regionIds: filters.regionIds, categoryId: filters.categoryId },
-    PUBLISHED,
+  const { topicIds, regionIds, categoryId } = filters
+  // Keyed by the resolved ids (sorted by resolveCategoriesFilters), so unknown slugs in the URL add no entries.
+  const key = `categories-total:${brand}:${topicIds.join(',')}:${regionIds.join(',')}:${categoryId}`
+  const total = await remembered(key, () =>
+    client.fetch(CATEGORIES_TOTAL_QUERY, { brand, topicIds, regionIds, categoryId }, PUBLISHED),
   )
 
   return filters.state.page > pageCount(total)
@@ -87,7 +145,9 @@ async function isPastSharedListingEnd(tab: SharedListingsTab, params: RawSearchP
   }
 
   // Typed as the route's records, which may carry stega in draft mode; these are fetched without it.
-  const data = (await client.fetch(SHARED_LISTINGS_RECORDS_QUERY, { tab }, PUBLISHED)) as SharedListingsRecords
+  const data = (await remembered(`shared-listings:${tab}`, () =>
+    client.fetch(SHARED_LISTINGS_RECORDS_QUERY, { tab }, PUBLISHED),
+  )) as SharedListingsRecords
 
   return isPastListingEnd({ tab, params, today: ukToday(), data })
 }
@@ -103,48 +163,13 @@ async function isPastCompanyEngagementEnd(slug: string, params: RawSearchParams)
     return false
   }
 
-  return toCompanyEngagementContext({ data: await companyEngagementRecords(), blocks: null, params, slug }) === null
-}
+  // Every company and the records naming them, about 1 MB. Typed as the route's records, which may carry stega in
+  // draft mode; these are fetched without it.
+  const data = (await remembered('company-engagement', () =>
+    client.fetch(COMPANY_ENGAGEMENT_QUERY, { brand: 'clearview' }, PUBLISHED),
+  )) as CompanyEngagementData
 
-/** How long the Company Engagement records are used before a refresh starts. A stale copy keeps serving while it runs. */
-const COMPANY_RECORDS_TTL_MS = 60_000
-
-let companyRecords: { data: CompanyEngagementData; loadedAt: number } | null = null
-let companyRecordsLoading: Promise<CompanyEngagementData> | null = null
-
-function loadCompanyRecords(): Promise<CompanyEngagementData> {
-  companyRecordsLoading ??= client
-    .fetch(COMPANY_ENGAGEMENT_QUERY, { brand: 'clearview' }, PUBLISHED)
-    .then((result) => {
-      // Typed as the route's records, which may carry stega in draft mode; these are fetched without it.
-      const data = result as CompanyEngagementData
-      companyRecords = { data, loadedAt: Date.now() }
-      return data
-    })
-    .finally(() => {
-      companyRecordsLoading = null
-    })
-
-  return companyRecordsLoading
-}
-
-/**
- * The Company Engagement records (every company and the records naming them, about 1 MB), kept in memory for a minute
- * like the redirect set (src/sanity/redirect-route.ts), so a paged request does not wait for them. Within that minute
- * after a publish the proxy may count the old lists: a new last page can be a 404 for up to a minute, a removed one
- * falls to the page's own 200 with noindex.
- */
-async function companyEngagementRecords(): Promise<CompanyEngagementData> {
-  if (!companyRecords) {
-    return loadCompanyRecords()
-  }
-
-  if (Date.now() - companyRecords.loadedAt > COMPANY_RECORDS_TTL_MS) {
-    // A failed refresh keeps the stale copy; the next request tries again.
-    void loadCompanyRecords().catch(() => {})
-  }
-
-  return companyRecords.data
+  return toCompanyEngagementContext({ data, blocks: null, params, slug }) === null
 }
 
 /**
