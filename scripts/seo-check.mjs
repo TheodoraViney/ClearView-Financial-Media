@@ -41,7 +41,7 @@ import { parseArgs } from 'node:util'
 
 import { JSDOM } from 'jsdom'
 
-import { BRAND_KEYS, BRANDS, isBrandKey, isEditorialBrandKey, resolveBrandFromHost } from '../src/brands.ts'
+import { BRAND_KEYS, BRANDS, brandPath, isBrandKey, isEditorialBrandKey, isPrimaryHost, resolveBrandFromHost } from '../src/brands.ts'
 
 const GOOGLEBOT_UA =
   'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/130.0.0.0 Safari/537.36'
@@ -480,7 +480,8 @@ async function checkRobots(target, r) {
   const star = groups.find((group) => group.agents.includes('*'))
   const blocksAll = star?.rules.some((rule) => rule.field === 'disallow' && rule.value === '/') ?? false
 
-  if (target.env !== 'production') {
+  // Only a brand's live domain on a production build is open (isIndexableHost in src/brands.ts).
+  if (target.env !== 'production' || !isPrimaryHost(target.host)) {
     if (blocksAll) {
       r.pass('robots', `${target.env}: "User-agent: * / Disallow: /", crawlers kept out as expected`)
     } else {
@@ -848,7 +849,9 @@ async function checkPage(target, url, r) {
     failures.push(['noindex in meta robots', robots])
   }
 
-  if (/noindex|none/i.test(robotsHeader)) {
+  // Every host but a brand's live domain sends `X-Robots-Tag: noindex` by design (next.config.ts), so there only the
+  // page's own meta robots counts.
+  if (isPrimaryHost(target.host) && /noindex|none/i.test(robotsHeader)) {
     failures.push(['noindex in X-Robots-Tag', robotsHeader])
   }
 
@@ -971,6 +974,7 @@ function companyEngagementSlug(target, files) {
 async function checkStatuses(target, files, picked, r) {
   const slug = random()
   const engagement = target.key === 'clearview' ? companyEngagementSlug(target, files) : null
+  // In the brand's form (brandPath): with the trailing slash on ClearView, so a probe reaches the 404, not the 301 to it.
   const notFound = [
     `/${slug}`,
     `/${slug}/${slug}`,
@@ -981,12 +985,12 @@ async function checkStatuses(target, files, picked, r) {
     `/resource/${slug}`,
     `/resource/${slug}/executive-summary`,
     // An unknown company under the Company Engagement page.
-    ...(engagement ? [`/${engagement}/${slug}/`] : []),
+    ...(engagement ? [`/${engagement}/${slug}`] : []),
     '/archive/999999999/x',
     `/sites/${target.key}/robots.txt`,
     `/sites/${target.key}`,
     `/sitemap/9999.xml`,
-  ]
+  ].map((path) => brandPath(target.key, path))
 
   await pool(notFound, async (path) => {
     const response = await get(target, path)
@@ -1004,7 +1008,7 @@ async function checkStatuses(target, files, picked, r) {
   if (article) {
     const canonical = new URL(article.url).pathname
     const id = /^\/archive\/(\d+)\//.exec(canonical)?.[1]
-    const path = `/archive/${id}/${slug}`
+    const path = brandPath(target.key, `/archive/${id}/${slug}`)
     const response = await get(target, path)
     const location = response.headers.location ? new URL(response.headers.location, target.connect).pathname : null
 
@@ -1017,7 +1021,7 @@ async function checkStatuses(target, files, picked, r) {
     r.warn('status', 'no archive URL sampled, wrong-slug 301 not checked')
   }
 
-  const search = await get(target, '/search?q=wealth')
+  const search = await get(target, brandPath(target.key, '/search?q=wealth'))
   const metas = tags(search.body.split(/<\/head>/i)[0], 'meta')
   const robots = metaContent(metas, 'name', 'robots') ?? ''
 
