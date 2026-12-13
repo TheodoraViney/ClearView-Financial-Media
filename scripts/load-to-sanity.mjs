@@ -617,6 +617,43 @@ const hostOf = (url) => {
   }
 }
 
+const IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|ico|avif|heic)$/i
+
+/**
+ * A link to a non-image file in the library (`/wp-content/uploads/report.pdf`), as one canonical URL so the
+ * `url-<hash10>` key is the same whatever the spelling of the host; else undefined. media-delta.mjs keys these the same.
+ */
+function libraryFileUrl(href) {
+  let url
+  try {
+    url = new URL(href, `https://${LIBRARY_HOST}`)
+  } catch {
+    return undefined
+  }
+  if (url.hostname.replace(/^www\./, '') !== LIBRARY_HOST || !url.pathname.startsWith('/wp-content/uploads/')) return undefined
+  if (IMAGE_EXTENSION.test(url.pathname) || !/\.[a-z0-9]{2,5}$/i.test(url.pathname)) return undefined
+  return `https://${LIBRARY_HOST}${url.pathname}`
+}
+
+/**
+ * A prose link to a library file (PDF, .docx) keeps its href: the old URL 301s to the CDN through
+ * data/wp-uploads-redirects.json. The file is still wanted, so the asset phase uploads it and records it in
+ * asset-map.json, which scripts/build-wp-uploads-redirects.mjs reads.
+ */
+function wantLinkedFile(plan, href, context) {
+  const url = href && libraryFileUrl(href)
+  if (!url) return
+  const key = `url-${hash10(url)}`
+  if (!plan.assetsWanted.has(key)) {
+    let filename = url.split('/').pop()
+    try {
+      filename = decodeURIComponent(filename)
+    } catch {}
+    plan.assetsWanted.set(key, { key, kind: 'file', url, filename, mimeType: undefined, origin: 'inline-link' })
+  }
+  plan.linkedFiles.push({ where: context.where, url })
+}
+
 /**
  * Convert one wysiwyg blob and hand back Portable Text plus the inline images
  * it found. Images arrive from the converter as `{_type:'image', wpImage:{...}}`
@@ -689,6 +726,7 @@ function prose(html, context, plan) {
     }
 
     if (block._type !== 'image' || !block.wpImage) {
+      for (const def of block.markDefs || []) if (def._type === 'link') wantLinkedFile(plan, def.href, context)
       out.push(block)
       continue
     }
@@ -831,6 +869,8 @@ function newPlan(options) {
     removed: [],
     embeds: [],
     videos: [],
+    linkedFiles: [],
+    libraryFiles: 0,
     proseGalleries: [],
     altSources: new Map(),
     stats: {},
@@ -2554,6 +2594,8 @@ function report(plan) {
   line(`  ${plan.embeds.length} kept in prose: ${[...providers].map(([provider, count]) => `${provider} ${count}`).join(', ') || 'none'}`)
   line(`  ${plan.videos.length} video files in prose`)
   for (const video of plan.videos) line(`    ${video.where}: ${video.url.split('/').pop()}`)
+  line(`  ${plan.linkedFiles.length} links to library files in prose (href kept, file carried for the 301 map)`)
+  line(`  ${plan.libraryFiles} library documents and videos no field references (carried for the 301 map)`)
 
   line()
   line('IMAGES')
@@ -2866,6 +2908,15 @@ async function main(argv) {
   })
 
   buildResources(plan, resourceRecords, companyIds, personIds, resourcesRest)
+
+  // Library documents and videos no field references (reports, entry forms; listed in any wp-media-*.json): carried so
+  // their /wp-content/uploads/ URLs keep working through data/wp-uploads-redirects.json.
+  for (const [id, media] of Object.entries(plan.media)) {
+    if (plan.assetsWanted.has(id) || !media?.url || hostOf(media.url) !== LIBRARY_HOST) continue
+    if (!/^(application|video)\//.test(String(media.mimeType || ''))) continue
+    plan.assetsWanted.set(id, { key: id, kind: 'file', url: media.url, filename: media.filename || media.url.split('/').pop(), mimeType: media.mimeType, origin: 'library' })
+    plan.libraryFiles += 1
+  }
 
   if (options.unpublished === 'skip') {
     const before = plan.documents.length

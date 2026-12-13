@@ -5,11 +5,12 @@
  *
  *   pnpm wp-uploads:build [--source-dir <dir>]
  *
- * Reads two files in the source directory (default `.migration-source/`, not in git):
+ * Reads these files in the source directory (default `.migration-source/`, not in git):
  * - `asset-map.json`, from the events migration (scripts/load-to-sanity.mjs): `.assets` keyed by WordPress
  *   attachment id, each `{ _id, url, filename }`, with the `projectId` and `dataset` the assets live in.
  * - `jotform-docs-assets.json`, optional: the documents Jotform emails and thank-you pages link to, keyed by
  *   WordPress URL, each `{ _id, url, originalFilename }`.
+ * - `wp-docs-assets.json`, optional, same shape: the library documents (PDF, .docx, ...) carried on 2026-12-13.
  *
  * Writes `data/wp-uploads-redirects.json`, `{ [upload key]: CDN URL }`. The key is the decoded, NFC path
  * (`wpUploadsKey` in src/lib/wp-uploads.ts), case kept. A file URL carries `?dl=<original filename>` (PDF and video excepted, they open inline) so a download
@@ -52,7 +53,11 @@ async function readJson(name, { optional = false } = {}) {
 }
 
 const assetMap = await readJson('asset-map.json')
-const jotform = await readJson('jotform-docs-assets.json', { optional: true })
+// Optional maps keyed by WordPress URL, each `{ _id, originalFilename }`.
+const URL_MAPS = { jotform: 'jotform-docs-assets.json', wpDocs: 'wp-docs-assets.json' }
+const urlMaps = Object.fromEntries(
+  await Promise.all(Object.entries(URL_MAPS).map(async ([source, name]) => [source, await readJson(name, { optional: true })])),
+)
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || assetMap.projectId
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || assetMap.dataset
@@ -65,7 +70,7 @@ if (projectId !== assetMap.projectId || dataset !== assetMap.dataset) {
 
 const map = new Map()
 const errors = []
-const counts = { assetMap: 0, jotform: 0, shared: 0 }
+const counts = { assetMap: 0, jotform: 0, wpDocs: 0, shared: 0 }
 
 function add(source, wpUrl, assetId, filename) {
   let url
@@ -109,8 +114,10 @@ for (const asset of Object.values(assetMap.assets)) {
   add('assetMap', asset.url, asset._id, asset.filename)
 }
 
-for (const [wpUrl, asset] of Object.entries(jotform ?? {})) {
-  add('jotform', wpUrl, asset._id, asset.originalFilename)
+for (const [source, entries] of Object.entries(urlMaps)) {
+  for (const [wpUrl, asset] of Object.entries(entries ?? {})) {
+    add(source, wpUrl, asset._id, asset.originalFilename)
+  }
 }
 
 if (errors.length > 0) {
@@ -130,5 +137,7 @@ const body = [...map.keys()]
 await writeFile(path.join(ROOT, WP_UPLOADS_MAP), `{\n${body}\n}\n`)
 
 console.log(
-  `${map.size} upload paths in ${WP_UPLOADS_MAP}: ${counts.assetMap} from asset-map.json, ${counts.jotform} from jotform-docs-assets.json${jotform ? '' : ' (not found, skipped)'}, ${counts.shared} already in the map`,
+  `${map.size} upload paths in ${WP_UPLOADS_MAP}: ${counts.assetMap} from asset-map.json, ${Object.entries(URL_MAPS)
+    .map(([source, name]) => `${counts[source]} from ${name}${urlMaps[source] ? '' : ' (not found, skipped)'}`)
+    .join(', ')}, ${counts.shared} already in the map`,
 )
