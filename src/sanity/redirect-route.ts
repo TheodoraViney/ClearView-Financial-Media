@@ -17,9 +17,9 @@ import { COMPANY_ENGAGEMENT_SLUGS_QUERY, REDIRECTS_QUERY } from './queries'
 
 /**
  * How long a loaded redirect set is used before a refresh starts. A stale set keeps serving while it runs.
- * Every warm instance refreshes on its own, so a short TTL multiplies Sanity requests; a new redirect goes live within 10 minutes.
+ * Every warm instance refreshes on its own, so a short TTL multiplies Sanity requests; a new redirect goes live within an hour.
  */
-const TTL_MS = 10 * 60_000
+const TTL_MS = 60 * 60_000
 
 /** How long after a failed load the next request may try again. */
 const RETRY_MS = 10_000
@@ -91,7 +91,7 @@ export type CmsRedirect = { location: string; status: 301 | 302 }
 /**
  * The CMS redirect (a `redirect` document) for a request on `brand`, or null. The path is matched in normalised form
  * (normalizeRedirectPath), so `/Old%20Page/` matches the source `/old page`. Published documents only, through the
- * anonymous CDN client, cached in memory for ten minutes.
+ * anonymous CDN client, cached in memory for an hour.
  */
 export async function findCmsRedirect(
   brand: BrandKey,
@@ -114,7 +114,7 @@ export async function findCmsRedirect(
  * The redirect of a ClearView request under one of the Company Engagement page's former slugs (its `formerSlugs` and
  * FORMER_SLUG_SEED): the absolute Location of the same path under the current slug, in ClearView's form (brandPath, so
  * one hop), the query kept. Null for any other path, or while the page's slugs could not be loaded. Same published,
- * ten-minute-cached load as the CMS redirects.
+ * hour-cached load as the CMS redirects.
  */
 export async function findFormerSlugRedirect(url: { pathname: string; search: string; origin: string }): Promise<string | null> {
   const engagement = (await redirectSet())?.engagement
