@@ -1,13 +1,9 @@
 'use server'
 
-import { revalidateTag } from 'next/cache'
 import { draftMode } from 'next/headers'
 import { parseTags } from 'next-sanity/live'
 
-// The dataset-wide sync tag. Sanity Live sends it with every event, and none of our queries carries it, so
-// revalidating it never expires anything. A fixed value because the action cannot know at runtime which tags
-// the cached queries hold; it changes only with the project or dataset.
-const DATASET_SYNC_TAG = 'sanity:s1:nesGog'
+import { expireSyncTags } from './sync-tags'
 
 /**
  * Sanity Live action for readers (`<SanityLive includeDrafts={false}>`).
@@ -15,11 +11,13 @@ const DATASET_SYNC_TAG = 'sanity:s1:nesGog'
  * Same as next-sanity's default action, minus the `'refresh'` return: an open tab no longer calls
  * `router.refresh()`, so it does not re-render and re-prefetch every link on screen against entries that were
  * just marked stale. Stale entries refresh on the next visit. Draft mode keeps next-sanity's own `'refresh'`.
+ *
+ * The Sanity Function (functions/invalidate-tags, /api/revalidate-tags) expires the same tags without an open tab;
+ * this action is the second path. Expiring a tag twice is harmless.
  */
 export async function expireSanityTags(unsafeTags: unknown): Promise<void | 'refresh'> {
   if ((await draftMode()).isEnabled) return 'refresh'
 
-  const tags = parseTags(unsafeTags).tags.filter((tag) => tag !== DATASET_SYNC_TAG)
-  for (const tag of tags) revalidateTag(tag, 'max')
+  const tags = expireSyncTags(parseTags(unsafeTags).tags)
   console.log(`<SanityLive /> revalidated tags: ${tags.join(', ')}`)
 }

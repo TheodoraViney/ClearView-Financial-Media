@@ -10,6 +10,13 @@ import { type ArticleListingView, CATEGORIES_PATH, categoriesHref } from '@/lib/
 import { FILTER_BAR_ID } from './layout'
 import { TopicsFilterHint } from './TopicHint.client'
 
+// Filter links lead to noindex views with the base list as canonical. Crawlers that walk every combination re-read the
+// list from Sanity for each one, so they are asked not to follow them.
+export const FILTER_LINK_REL = 'nofollow'
+
+// A clear link back to the unfiltered list stays followable.
+const filterLinkRel = (href: string) => (href === CATEGORIES_PATH ? undefined : FILTER_LINK_REL)
+
 /**
  * Topics (multi), Geographical focus (multi) and Date sort: a GET form to the list. Its fields are the URL state
  * (`topic`, `region`, `sort`, the current `category` as a hidden field); `page` is left out, so a change goes back to
@@ -62,7 +69,7 @@ export function CategoryFilters({
               label={labels.topicsLabel}
               allLabel={labels.allTopicsLabel}
               selectedLabel={labels.selectedLabel}
-              clear={{ label: labels.clearFiltersLabel, href: filters.allTopicsHref }}
+              clear={{ label: labels.clearFiltersLabel, href: filters.allTopicsHref, rel: filterLinkRel(filters.allTopicsHref) }}
               options={filters.topics.map((option) => ({ value: option.slug, label: option.title, selected: option.selected }))}
               syncKey={syncKey}
             />
@@ -74,7 +81,7 @@ export function CategoryFilters({
             label={labels.regionsLabel}
             allLabel={labels.allRegionsLabel}
             selectedLabel={labels.selectedLabel}
-            clear={{ label: labels.clearFiltersLabel, href: filters.allRegionsHref }}
+            clear={{ label: labels.clearFiltersLabel, href: filters.allRegionsHref, rel: filterLinkRel(filters.allRegionsHref) }}
             options={filters.regions.map((option) => ({
               value: option.slug,
               label: option.title,
