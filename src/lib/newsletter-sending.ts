@@ -250,13 +250,7 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
     throw new NewsletterActionError(400, 'This issue belongs to no publication. Create it inside a publication folder.')
   }
 
-  const subject = version.subject?.trim()
-
-  if (!subject) {
-    throw new NewsletterActionError(400, 'Add a subject before sending.')
-  }
-
-  // The issue's own segment, from the version being sent, like the subject and posts. Required for a test too, so
+  // The issue's own segment, from the version being sent, like the posts. Required for a test too, so
   // every campaign is created with its recipients.
   const segment: Segment | null =
     typeof version.segment?.id === 'number' ? { id: version.segment.id, name: version.segment.name ?? null } : null
@@ -279,6 +273,14 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
 
   const brandTitle = settings?.title || BRANDS[brand].title
   const senderId = settings?.senderId
+  const subject = settings?.subject?.trim()
+
+  if (!subject) {
+    throw new NewsletterActionError(
+      400,
+      `Newsletter not configured for ${brandTitle}: add the subject in Brand settings → Newsletter.`,
+    )
+  }
 
   if (!senderId) {
     throw new NewsletterActionError(

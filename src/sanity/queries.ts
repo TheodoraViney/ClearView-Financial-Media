@@ -346,7 +346,6 @@ export const NEWSLETTER_ISSUE_VERSIONS_QUERY = defineQuery(`
     _id,
     _rev,
     brand,
-    subject,
     topBanner{ use, image, link },
     bottomBanner{ use, image, link },
     segment{ id, name },
@@ -370,6 +369,7 @@ export const NEWSLETTER_EMAIL_QUERY = defineQuery(`
       domain,
       logo,
       "senderId": newsletter.sender.id,
+      "subject": newsletter.subject,
       "topBanner": newsletter.topBanner{ image, link },
       "bottomBanner": newsletter.bottomBanner{ image, link },
       "copy": newsletter.copy{ featuredLabel, readFullStory, readMore, advertisementLabel, footerText, unsubscribe }

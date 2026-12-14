@@ -167,7 +167,6 @@ function useNewsletterAction(issueId: string) {
 
 type IssueFields = {
   brand?: string
-  subject?: string
   posts?: unknown[]
   segment?: { id?: number; name?: string }
   scheduledAt?: string
@@ -228,10 +227,6 @@ function publishedIssueBlocker(props: DocumentActionProps): string | null {
 
   if (draft) {
     return 'Publish your changes first.'
-  }
-
-  if (!published.subject?.trim()) {
-    return 'Add a subject and publish first.'
   }
 
   if (!published.posts?.length) {
