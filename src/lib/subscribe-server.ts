@@ -28,7 +28,7 @@ import { notifySignup } from './signup-notification'
 import { createSignupToken, readSignupToken, signupNotifySecret, type SignupToken } from './signup-token'
 import { isEmailAddress, SUBSCRIBE_MAX_LENGTH, type SubscribeField, type SubscribeResponse } from './subscribe'
 import { ATTRIBUTE, isConfirmed, maskEmails } from './subscribe-contact'
-import { subscribeOptions, type SubscribeOptions } from './subscribe-options'
+import { signupOptions, type SubscribeOptions } from './subscribe-options'
 import { passesTurnstile } from './turnstile-server'
 
 /**
@@ -41,7 +41,7 @@ import { passesTurnstile } from './turnstile-server'
  * 2. A filled honeypot answers success and sends nothing.
  * 3. The body is checked field by field. Every interest key it names is looked up in the brand's published pop-up
  *    document, read uncached so an editor's change applies at once; country and industry must be one of
- *    Brevo's own options (the same cached lists the page shows). Anything unknown is refused with the generic answer,
+ *    Brevo's own options (the cached lists the page shows, read again when empty). Anything unknown is refused with the generic answer,
  *    since the form cannot produce it. Brevo attribute names come only from the documents.
  * 4. GET the contact. Confirmed (DOUBLE_OPT-IN "1", not blacklisted) and the signup changes nothing on it: no email,
  *    at most it joins the list and gets SOURCE when it has none. Anything new or different, or anyone else (new, unconfirmed, blacklisted): double
@@ -100,7 +100,7 @@ async function loadConfig(brand: BrandKey) {
 
 const DEFAULT_DEPS: SubscribeDeps = {
   loadConfig,
-  loadOptions: subscribeOptions,
+  loadOptions: signupOptions,
   getContact,
   upsertContact,
   subscribeWithDoubleOptIn,

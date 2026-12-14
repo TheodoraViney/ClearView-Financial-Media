@@ -153,12 +153,13 @@ async function runMostViewedReport(key: ServiceAccountKey, hosts: string[]): Pro
 }
 
 /**
- * Cached for hours per brand set, so pages share one GA read per instance. A failure is caught here, inside the cache:
+ * One copy for every server instance (`use cache: remote`), kept for hours per brand set, so cold instances do not each
+ * spend GA quota. A failure is caught here, inside the cache:
  * an error thrown from a `'use cache'` function fails the page render even when the caller catches it. The empty list
  * is then cached for 15 minutes, so a spent GA quota (429) is not asked again on every render.
  */
 async function cachedMostViewedSlugs(brands: EditorialBrandKey[]): Promise<string[]> {
-  'use cache'
+  'use cache: remote'
 
   try {
     const key = serviceAccountKey()
