@@ -18,6 +18,7 @@ import {
   LEGACY_URL_HEADER,
   legacyArticleId,
   legacyKeyCandidates,
+  legacyLooseKeyCandidates,
   legacyShard,
   parseLegacyTarget,
   withoutLegacyPhpSuffix,
@@ -49,7 +50,8 @@ import { archiveSitemapSlug } from '@/lib/sitemap'
  * a retitled path with the same id, a title in another case. A URL the map
  * misses is tried with an unencoded `?` read back into the title, each key as
  * spelled and then in lower case (the map stores keys in lower case), then by
- * its id in the archive (as a print view). What is
+ * its id in the archive (as a print view), then by its loose title key (punctuation, encoding and `/html/` aside,
+ * `legacyLooseKey`). What is
  * still missing is a 404, not a redirect to the home page, which search
  * engines would treat as a soft 404.
  *
@@ -194,6 +196,11 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
 
       if (id !== null) {
         target = await archiveTarget(id)
+      }
+
+      // Last, the title as the legacy site matched it: a link that spells it with other punctuation, encoding or prefix.
+      if (!target) {
+        target = mapTarget(await lookupLegacyTarget(legacyLooseKeyCandidates(legacy.pathname, legacy.search)))
       }
     }
   } catch (error) {
