@@ -927,7 +927,7 @@ export const RELATED_RESEARCH_FILL = /* groq */ `
 // For a filter or projection on a company document (the inner query's `^`): whether it has a public partner
 // profile at /{engagement}/{slug}: some awards edition, conference event or post references it. Venue, sponsor, winner,
 // technology demonstrator and charity partner all count, as do posts on any brand that name it as their sponsor or
-// contributor; person and resource references do not. There is no manual flag. Used by the profile route query, the
+// contributor; person and resource references do not. There is no manual flag. Used by the profile route (COMPANY_PROFILE_IDS_QUERY), the
 // company directory (the Company Engagement page), and by any card that links a company (only link when this holds, or the link 404s).
 export const COMPANY_HAS_PROFILE = /* groq */ `
   count(*[_type in ["awardsProgramme", "conferenceEvent", "post"] && references(^._id)]) > 0

@@ -69,6 +69,21 @@ export async function cachedSanityByTime<const Q extends string>(
 }
 
 /**
+ * For type-wide queries (a filter over every document of a type), whose sync tags expire on any publish of that type.
+ * Published reads are kept for hours with no tags (cachedSanityByTime); draft mode keeps the live path so editors see
+ * changes.
+ */
+export const cachedSanityTypeWide: StrictDefinedFetchType = async (options) => {
+  if (options.perspective !== 'published' || options.stega) {
+    return cachedSanity(options)
+  }
+
+  const data = await cachedSanityByTime(options.query, (await options.params) ?? {}, 'hours')
+
+  return { data, sourceMap: null, tags: [] }
+}
+
+/**
  * Today's UK date for date-filtered queries (`$today`), e.g. the highlights fill.
  *
  * A param rather than now() in GROQ, so it joins cachedSanity's cache key and the result changes once a day.

@@ -606,8 +606,8 @@ export const AWARD_CATEGORY_PAGE_QUERY = defineQuery(`
 // `_type` tells the route which page to render, and each type projects its own fields. Shared records carry no
 // brand: the page is served on ClearView only, which the route checks.
 // Bodies are richText and use the article body projection for image alt text and video file URLs (ARTICLE_BODY).
-// `previous`: the programme's latest edition before this one, for the "View previous year" links; null without a
-// programme. Winner rows keep the array order, which groups them by category group.
+// The programme's other editions are in AWARDS_PROGRAMME_HISTORY_QUERY, so this entry carries per-document tags only.
+// Winner rows keep the array order, which groups them by category group.
 export const AWARDS_PROGRAMME_QUERY = defineQuery(`
   *[_type in ["awardsProgramme", "conferenceEvent"] && slug.current == $slug][0]{
     _type,
@@ -620,6 +620,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       body[]{ ${ARTICLE_BODY} },
       "logo": logo{ ${IMAGE} },
       "programme": programme->{ _id, "slug": slug.current },
+      "programmeRef": programme._ref,
       startDate,
       endDate,
       hideDateTime,
@@ -655,12 +656,6 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         "category": category->{ _id, title, "slug": slug.current },
         companies
       },
-      // The categories the programme has awarded in any edition: an award category page exists only for these.
-      "programmeWonCategories": array::unique(*[
-        _type == "awardsProgramme"
-        && defined(^.programme._ref)
-        && programme._ref == ^.programme._ref
-      ].winners[].category._ref),
       registrationSteps[]{ _key, text[]{ ${ARTICLE_BODY} } },
       sponsorTypes[]{
         _key,
@@ -676,13 +671,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       },
       faq[]{ _key, question, answer[]{ ${ARTICLE_BODY} } },
       "acclaimLink": coalesce(acclaim->pdf.asset->url, acclaim->link),
-      "acclaimThumbnail": acclaim->thumbnailImage{ ${IMAGE} },
-      "previous": *[
-        _type == "awardsProgramme"
-        && defined(^.programme._ref)
-        && programme._ref == ^.programme._ref
-        && startDate < ^.startDate
-      ] | order(startDate desc)[0]{ "slug": slug.current }
+      "acclaimThumbnail": acclaim->thumbnailImage{ ${IMAGE} }
     },
     _type == "conferenceEvent" => {
       _id,
@@ -744,6 +733,21 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands },
       postEventReport{ title, content[]{ ${ARTICLE_BODY} } }
     }
+  }
+`)
+
+// An awards edition's programme history, `$programme` its programme ref and `$startDate` its date. A filter over every
+// edition, so it is fetched apart from AWARDS_PROGRAMME_QUERY (cachedSanityTypeWide). `wonCategories`: the categories
+// the programme has awarded in any edition; an award category page exists only for these. `previous`: the latest
+// edition before this one, for the "View previous year" links.
+export const AWARDS_PROGRAMME_HISTORY_QUERY = defineQuery(`
+  {
+    "wonCategories": array::unique(*[_type == "awardsProgramme" && programme._ref == $programme].winners[].category._ref),
+    "previous": *[
+      _type == "awardsProgramme"
+      && programme._ref == $programme
+      && startDate < $startDate
+    ] | order(startDate desc)[0]{ "slug": slug.current }
   }
 `)
 
@@ -1002,17 +1006,14 @@ export const RESEARCH_REPORT_PAGE_QUERY = defineQuery(`
 `)
 
 // A partner profile at /{engagement}/{slug}, under the Company Engagement page's slug: one company, ClearView only. Companies carry no brand: the page is served on
-// ClearView only, which the route checks (404 on the other hosts), like the other shared records. A company that no
-// awards edition, event or post references (COMPANY_HAS_PROFILE) matches nothing, so the route 404s for it too.
+// ClearView only, which the route checks (404 on the other hosts), like the other shared records. A company not in
+// COMPANY_PROFILE_IDS_QUERY 404s too; that check and the activity (PARTNER_PROFILE_ACTIVITY_QUERY) are separate queries,
+// so this entry carries per-document tags only. Every company with the slug is listed; the route takes the one with a profile.
 // `about` is richText and uses the article body projection; `aboutText` feeds the metadata description.
-// Activity and recognition are derived, not typed: `sponsorships` are the editions and events that list the company in
-// a sponsor tier, `recognition` the editions where it won, each with the categories it won there and the people who
-// won when the award went to individuals (`^.^` inside the winner filter is the company; the row's display name is
-// left out, as the profile already names the company). Both newest first. The programme title names an edition that belongs to a programme;
-// an edition without one falls back to its own title in the adapter. Sponsor interviews and official links are rows
-// typed on the company (label plus linkField target); the awards archive titles are plain strings, not links.
+// Sponsor interviews and official links are rows typed on the company (label plus linkField target); the awards archive
+// titles are plain strings, not links.
 export const PARTNER_PROFILE_QUERY = defineQuery(`
-  *[_type == "company" && slug.current == $slug && ${COMPANY_HAS_PROFILE}][0]{
+  *[_type == "company" && slug.current == $slug]{
     _id,
     title,
     "slug": slug.current,
@@ -1024,9 +1025,27 @@ export const PARTNER_PROFILE_QUERY = defineQuery(`
     websiteUrl,
     profileMetrics[]{ _key, value, text },
     profileFields[]{ _key, label, values },
+    sponsorInterviews[]{ _key, label, link{ ${LINK_TARGET} } },
+    awardsArchiveTitles,
+    officialLinks[]{ _key, label, link{ ${LINK_TARGET} } }
+  }
+`)
+
+// The ids of the companies with a partner profile (COMPANY_HAS_PROFILE), one result for every profile page.
+export const COMPANY_PROFILE_IDS_QUERY = defineQuery(`
+  *[_type == "company" && defined(slug.current) && ${COMPANY_HAS_PROFILE}]._id
+`)
+
+// A partner profile's activity, `$id` the company's. Derived, not typed: `sponsorships` are the editions and events that
+// list the company in a sponsor tier, `recognition` the editions where it won, each with the categories it won there
+// and the people who won when the award went to individuals (the row's display name is left out, as the profile
+// already names the company). Both newest first. The programme title names an edition that belongs to a programme; an
+// edition without one falls back to its own title in the adapter.
+export const PARTNER_PROFILE_ACTIVITY_QUERY = defineQuery(`
+  {
     "sponsorships": *[
       _type in ["awardsProgramme", "conferenceEvent"]
-      && ^._id in sponsorTypes[].companies[]._ref
+      && $id in sponsorTypes[].companies[]._ref
     ] | order(startDate desc){
       _id,
       _type,
@@ -1036,17 +1055,14 @@ export const PARTNER_PROFILE_QUERY = defineQuery(`
     },
     "recognition": *[
       _type == "awardsProgramme"
-      && ^._id in winners[].company._ref
+      && $id in winners[].company._ref
     ] | order(startDate desc){
       _id,
       title,
       startDate,
       "programme": programme->title,
-      "wins": winners[company._ref == ^.^._id && defined(category->title)]{ _key, "category": category->title, people }
-    },
-    sponsorInterviews[]{ _key, label, link{ ${LINK_TARGET} } },
-    awardsArchiveTitles,
-    officialLinks[]{ _key, label, link{ ${LINK_TARGET} } }
+      "wins": winners[company._ref == $id && defined(category->title)]{ _key, "category": category->title, people }
+    }
   }
 `)
 
