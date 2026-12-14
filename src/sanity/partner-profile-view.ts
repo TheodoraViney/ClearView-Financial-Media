@@ -15,9 +15,10 @@ import {
 
 import { clipDescription, sectionHeading } from './awards-programme-view'
 import { toImage } from './image'
-import type { PARTNER_PROFILE_PAGE_QUERY_RESULT, PARTNER_PROFILE_QUERY_RESULT } from './types'
+import type { PARTNER_PROFILE_ACTIVITY_QUERY_RESULT, PARTNER_PROFILE_PAGE_QUERY_RESULT, PARTNER_PROFILE_QUERY_RESULT } from './types'
 
-export type PartnerProfileData = NonNullable<StegaBranded<PARTNER_PROFILE_QUERY_RESULT>>
+export type PartnerProfileData = StegaBranded<PARTNER_PROFILE_QUERY_RESULT>[number]
+type ActivityData = StegaBranded<PARTNER_PROFILE_ACTIVITY_QUERY_RESULT>
 type CopyData = NonNullable<StegaBranded<PARTNER_PROFILE_PAGE_QUERY_RESULT>>
 type LinkRowData = NonNullable<PartnerProfileData['officialLinks']>[number]
 
@@ -54,8 +55,8 @@ const linkRows = (rows: LinkRowData[] | null | undefined): LinkView[] =>
  * and the people when the award went to individuals. Identical chips are shown once. Editions without a titled category
  * are left out. The title is the programme's, else the edition's own (an edition without a programme).
  */
-function recognition(company: PartnerProfileData): RecognitionView[] {
-  return company.recognition.flatMap((edition) => {
+function recognition(activity: ActivityData): RecognitionView[] {
+  return activity.recognition.flatMap((edition) => {
     const title = filled(edition.programme) ? edition.programme : edition.title
     const seen = new Set<string>()
     const wins = (edition.wins ?? []).flatMap((win) => {
@@ -85,13 +86,15 @@ function recognition(company: PartnerProfileData): RecognitionView[] {
   })
 }
 
-/** The partner profile ("Company profile") page as plain props, from the company, the labels document and the ads. */
+/** The partner profile ("Company profile") page as plain props, from the company, its activity, the labels document and the ads. */
 export function toPartnerProfileView({
   company,
+  activity,
   copy: rawCopy,
   ads,
 }: {
   company: PartnerProfileData
+  activity: ActivityData
   copy: CopyData
   ads: AdUnits
 }): PartnerProfileView {
@@ -113,12 +116,12 @@ export function toPartnerProfileView({
 
     return filled(row.label) && values.length > 0 ? [{ key: row._key, label: row.label, values }] : []
   })
-  const sponsor = company.sponsorships.flatMap((record) =>
+  const sponsor = activity.sponsorships.flatMap((record) =>
     filled(record.title)
       ? [{ key: record._id, text: fillTemplate(copy.sponsorActivityText, SPONSOR_TITLE_TOKEN, record.title) }]
       : [],
   )
-  const won = recognition(company)
+  const won = recognition(activity)
   const interviews = linkRows(company.sponsorInterviews)
   const archiveTitles = (company.awardsArchiveTitles ?? []).filter(filled)
   const officialLinks = linkRows(company.officialLinks)

@@ -30,13 +30,20 @@ import { toStatuses } from './award-category-view'
 import { toImage } from './image'
 import { toPartners } from './partner-view'
 import { toPerson } from './person-view'
-import type { AWARDS_PROGRAMME_PAGE_QUERY_RESULT, AWARDS_PROGRAMME_QUERY_RESULT, OPEN_AWARDS_QUERY_RESULT } from './types'
+import type {
+  AWARDS_PROGRAMME_HISTORY_QUERY_RESULT,
+  AWARDS_PROGRAMME_PAGE_QUERY_RESULT,
+  AWARDS_PROGRAMME_QUERY_RESULT,
+  OPEN_AWARDS_QUERY_RESULT,
+} from './types'
 import { clipDescription } from './seo'
 
 type RecordData = StegaBranded<AWARDS_PROGRAMME_QUERY_RESULT>
 type CopyData = StegaBranded<AWARDS_PROGRAMME_PAGE_QUERY_RESULT>
 type OpenData = StegaBranded<OPEN_AWARDS_QUERY_RESULT>
 type OpenEdition = OpenData[number]
+/** The edition's programme history (AWARDS_PROGRAMME_HISTORY_QUERY), null without a programme. */
+export type HistoryData = StegaBranded<AWARDS_PROGRAMME_HISTORY_QUERY_RESULT> | null
 
 /** The awards edition branch of the /events/{slug} record (AWARDS_PROGRAMME_QUERY). */
 export type EditionData = Extract<NonNullable<RecordData>, { _type: 'awardsProgramme' }>
@@ -145,9 +152,9 @@ function toWinnerGroups(edition: EditionData): WinnersGroupView[] {
  * The finalist rows grouped by their category group, as the winners: in stored order, groups compared case-insensitively.
  * A row's companies are its non-empty lines; a row without any is dropped, then an empty group.
  */
-function toFinalistGroups(edition: EditionData): FinalistsGroupView[] {
+function toFinalistGroups(edition: EditionData, history: HistoryData): FinalistsGroupView[] {
   const programmeSlug = edition.programme?.slug
-  const won = new Set((edition.programmeWonCategories ?? []).map((id) => stegaClean(id)))
+  const won = new Set((history?.wonCategories ?? []).map((id) => stegaClean(id)))
   const groups = new Map<string, FinalistsGroupView>()
 
   for (const row of edition.finalistRows ?? []) {
@@ -244,6 +251,7 @@ function toOpenProgramme(
  */
 export function toAwardsProgrammeView({
   edition,
+  history,
   open,
   copy: rawCopy,
   ads,
@@ -251,6 +259,7 @@ export function toAwardsProgrammeView({
   embedConsent,
 }: {
   edition: EditionData
+  history: HistoryData
   open: OpenData
   copy: NonNullable<CopyData>
   ads: AdUnits
@@ -273,7 +282,7 @@ export function toAwardsProgrammeView({
   const nominationsOpen = status === 'submissionsOpen' || status === 'launchingSoon'
   const statusLabel = status ? statuses[EDITION_STATUS_LABELS[status]] || null : null
   const year = stegaClean(edition.startDate)?.slice(0, 4)
-  const previousHref = edition.programme ? sharedRecordHref('awardsProgramme', edition.previous?.slug, 'clearview') : null
+  const previousHref = edition.programme ? sharedRecordHref('awardsProgramme', history?.previous?.slug, 'clearview') : null
   const videoId = stegaClean(edition.highlightsVideoId)?.trim()
   const acclaimLink = acclaimHref(edition.acclaimLink)
   const photos = (edition.photographs ?? []).flatMap((photo) => {
@@ -282,7 +291,7 @@ export function toAwardsProgrammeView({
     return image ? [{ key: photo._key, image }] : []
   })
   const body = richText(edition.body)
-  const finalistGroups = toFinalistGroups(edition)
+  const finalistGroups = toFinalistGroups(edition, history)
   const finalistsIntro = richText(edition.finalistsIntro)
   const panels = toPanels(edition)
   const sponsorTiers = toSponsorTiers(edition)

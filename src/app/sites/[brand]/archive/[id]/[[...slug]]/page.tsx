@@ -151,8 +151,8 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
   const [{ data: shell }, { data: mostRead }, mostReadFill, { data: copy }, ads, { isEnabled: isDraftMode }] = await Promise.all([
     fetchShell(brand, PUBLISHED),
     cachedSanity({ query: MOST_READ_QUERY, params: { brand, id: mostReadDocumentId(brand) }, ...PUBLISHED }),
-    // No post is being read: an empty slug excludes none.
-    mostReadAutoFill({ brand, slug: '', ...PUBLISHED }),
+    // No post is being read, so no slug: none is left out.
+    mostReadAutoFill({ brand, ...PUBLISHED }),
     cachedSanity({ query: ARTICLE_PAGE_QUERY, params: { id: articlePageDocumentId(brand) }, ...PUBLISHED }),
     fetchAdUnits(brand, 'other', PUBLISHED),
     draftMode(),

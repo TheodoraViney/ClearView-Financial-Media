@@ -17,8 +17,15 @@ import { fetchAdUnits } from '@/sanity/brand-title'
 import { eventDescription, toEventPageView, type ConferenceEventData } from '@/sanity/event-page-view'
 import type { SanityImage } from '@/sanity/image'
 import { breadcrumbList, event as eventNode, faqPage } from '@/sanity/json-ld'
-import { cachedSanity, cachedUkToday, getDynamicFetchOptions, type DynamicFetchOptions } from '@/sanity/live'
 import {
+  cachedSanity,
+  cachedSanityTypeWide,
+  cachedUkToday,
+  getDynamicFetchOptions,
+  type DynamicFetchOptions,
+} from '@/sanity/live'
+import {
+  AWARDS_PROGRAMME_HISTORY_QUERY,
   AWARDS_PROGRAMME_PAGE_QUERY,
   AWARDS_PROGRAMME_QUERY,
   EVENT_PAGE_QUERY,
@@ -57,6 +64,20 @@ function decodeSlug(slug: string): string {
 
 function fetchRecord(slug: string, options: DynamicFetchOptions) {
   return cachedSanity({ query: AWARDS_PROGRAMME_QUERY, params: { slug }, ...options })
+}
+
+// The edition's programme history, null without a programme. A filter over every edition, so hourly when published.
+async function fetchHistory(edition: { programmeRef: string | null; startDate: string | null }, options: DynamicFetchOptions) {
+  const programme = stegaClean(edition.programmeRef)
+
+  if (!programme) {
+    return null
+  }
+
+  const params = { programme, startDate: stegaClean(edition.startDate) ?? null }
+  const { data } = await cachedSanityTypeWide({ query: AWARDS_PROGRAMME_HISTORY_QUERY, params, ...options })
+
+  return data
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
@@ -125,10 +146,11 @@ async function CachedEvent({ slug, perspective, variant, stega }: { slug: string
 
   const today = await cachedUkToday()
   // "Open awards programmes": editions of every programme whose nominations are open, without this edition.
-  const [{ data: open }, { data: copy }, ads] = await Promise.all([
+  const [{ data: open }, { data: copy }, ads, history] = await Promise.all([
     cachedSanity({ query: OPEN_AWARDS_QUERY, params: { editionId: data._id, today }, ...options }),
     cachedSanity({ query: AWARDS_PROGRAMME_PAGE_QUERY, params: { id: AWARDS_PROGRAMME_PAGE_ID }, ...options }),
     fetchAdUnits('clearview', 'other', options),
+    fetchHistory(data, options),
   ])
 
   // The labels document is required, like the award category page's: no copy defaults in code.
@@ -137,7 +159,7 @@ async function CachedEvent({ slug, perspective, variant, stega }: { slug: string
   }
 
   const embedConsent = { text: copy.videoConsentText ?? '', button: copy.videoConsentButton ?? '' }
-  const view = toAwardsProgrammeView({ edition: data, open, copy, ads, today, embedConsent })
+  const view = toAwardsProgrammeView({ edition: data, history, open, copy, ads, today, embedConsent })
 
   return (
     <>
