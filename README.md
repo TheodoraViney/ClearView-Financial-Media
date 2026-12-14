@@ -95,7 +95,7 @@ Next treats `_`-prefixed app folders as private and the URL-encoded workaround b
 
 `cacheComponents` is on.
 `src/sanity/live.ts` holds the app's two `'use cache'` boundaries.
-`cachedSanity` caches content queries.
+`cachedSanity` caches content queries with `'use cache: remote'`, so all server instances share one copy and a cold instance does not re-read Sanity.
 Sanity Live tags each cached result with the documents that produced it, so publishing a WealthBriefing-only post never expires Family Wealth Report's pages.
 Cache expiry is triggered by `<SanityLive>` in a visitor's browser.
 `cachedUkToday` caches today's UK date for one hour and is passed to queries as `$today`.

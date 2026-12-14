@@ -25,8 +25,10 @@ export const { sanityFetch, SanityLive } = defineLive({
 })
 
 // sanityFetch calls cacheTag/cacheLife internally but creates no boundary, so this wrapper is the app's only one for content and callers must not add their own.
+// `use cache: remote`: one copy for every server instance. Plain `use cache` is per-instance memory, so every cold
+// instance re-read Sanity for per-request renders such as the archive pages.
 export const cachedSanity: StrictDefinedFetchType = async (options) => {
-  'use cache'
+  'use cache: remote'
   return sanityFetch(options)
 }
 
