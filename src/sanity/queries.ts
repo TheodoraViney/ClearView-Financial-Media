@@ -332,8 +332,11 @@ export const CATEGORIES_OLDEST_QUERY = defineQuery(`
   }
 `)
 
-export const POST_SLUGS_QUERY = defineQuery(`
-  *[_type == "post" && defined(slug.current) && $brand in brands]{
+// Only the newest posts prerender at build time; older ones render on first visit and are cached after that.
+// Prerendering every post cost about six Sanity requests per article on each deploy.
+export const RECENT_POST_SLUGS_QUERY = defineQuery(`
+  *[_type == "post" && defined(slug.current) && $brand in brands]
+  | order(publishedAt desc)[0...300]{
     "slug": slug.current
   }
 `)
