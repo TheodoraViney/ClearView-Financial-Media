@@ -7,6 +7,8 @@ import { resolveHref } from '@/lib/links'
 import { topStoriesSplit } from '@/lib/picks'
 import { brandTitleIn } from '@/sanity/brand-title'
 import { toImage } from '@/sanity/image'
+import type { DynamicFetchOptions } from '@/sanity/live'
+import { fetchPostIndex, topStoriesFill } from '@/sanity/post-index'
 
 import { cardLabel } from './post-card'
 import type { BlockProps } from './types'
@@ -15,7 +17,7 @@ import type { BlockProps } from './types'
 const slideCount = (brand: BrandKey) => (brand === 'clearview' ? 3 : 1)
 const ARTICLE_COUNT = 3
 
-type Post = NonNullable<NonNullable<BlockProps<'topStories'>['block']['latest']>[number]>
+type Post = NonNullable<NonNullable<BlockProps<'topStories'>['block']['slides']>[number]>
 
 // The post's own brand when it runs on the current host, otherwise the first one: the same brand resolveHref links to.
 export function publicationOf(brands: BrandKey[], current: BrandKey): BrandKey | null {
@@ -44,12 +46,19 @@ function toStory(post: Post, current: BrandKey): TopStory {
   }
 }
 
-export function TopStories({ block, brand, lead }: BlockProps<'topStories'> & { lead: boolean }) {
+/** `options` are the route's fetch options, for the brand's post index the fill comes from. */
+export async function TopStories({
+  block,
+  brand,
+  lead,
+  options,
+}: BlockProps<'topStories'> & { lead: boolean; options: DynamicFetchOptions }) {
+  const latest = topStoriesFill(await fetchPostIndex(brand, options), block.pickIds)
   // Picks pointing at unpublished or deleted posts dereference to null and are dropped (shared with the Studio panel).
-  const { pickedSlides: slides, fillSlides, pickedArticles: articles, fillArticles } = topStoriesSplit(
+  const { pickedSlides: slides, fillSlides, pickedArticles: articles, fillArticles } = topStoriesSplit<Post>(
     block.slides,
     block.articles,
-    block.latest,
+    latest,
     slideCount(brand),
     ARTICLE_COUNT,
   )

@@ -139,6 +139,20 @@ export const postListFill = <F extends string, M extends number, E extends strin
   ] | order(publishedAt desc)[0...${max}]
 ` as const
 
+/**
+ * A post in the brand's post index (POST_INDEX_QUERY, src/sanity/post-index.ts): every field the automatic post lists
+ * read (POST_CARD, POST_BRIEF, ARTICLE_CARD and the Explore item's `_type`), plus what their fill filters test:
+ * the category reference and whether the post has a sponsor.
+ */
+export const INDEX_POST = /* groq */ `
+  _type,
+  ${POST_CARD},
+  "categoryId": category._ref,
+  "topic": primaryTopic->{ title, "slug": slug.current },
+  briefText,
+  "sponsored": defined(sponsor)
+`
+
 /** A post as an article page card (Recommended, Most read): its main topic labels it. */
 export const ARTICLE_CARD = /* groq */ `
   _id,
@@ -181,12 +195,15 @@ export const TOP_STORIES_FILL = /* groq */ `*[
   ] | order(publishedAt desc)[0...6]`
 
 // `label` ("Top Stories") shows on the publication homes only; ClearView leaves it unset.
+// The fill (TOP_STORIES_FILL) is not projected here: the block derives it from the brand's post index
+// (src/sanity/post-index.ts), so the page's cache entry carries no tag of the whole post type. `pickIds` are the raw
+// picks the fill skips, resolved or not, as the fill query skips them.
 const TOP_STORIES = /* groq */ `
   linkLabel,
   label,
   "slides": slides${ANY_EDITORIAL_POST_PICK}->{ ${POST_CARD} },
   "articles": articles${ANY_EDITORIAL_POST_PICK}->{ ${POST_CARD} },
-  "latest": ${TOP_STORIES_FILL}{ ${POST_CARD} }
+  "pickIds": [...coalesce(slides[]._ref, []), ...coalesce(articles[]._ref, [])]
 `
 
 // Exactly four hand-picked posts, no fill. No brand filter here: the block runs on ClearView, where every
@@ -204,29 +221,31 @@ export const COMPANY_ENGAGEMENT_SLUG = /* groq */ `
   *[_type == "page" && _id == "page-company-engagement" && brand == "clearview"][0].slug.current
 `
 
-// One hand-picked post. Dereferenced through a filter rather than `->` so the brand rule applies (every editorial
-// brand on ClearView) and a post whose sponsor was removed after picking resolves to null, which renders nothing.
-// The company slug and the Company Engagement page's slug build the "Company Profile" link (/{engagement}/{slug}); the
-// logo is optional.
+/**
+ * A post as the Sponsored content block shows it: the card, its sponsor company and the Company Engagement page's slug,
+ * which build the "Company Profile" link (/{engagement}/{slug}); the logo is optional. `hasSponsor` is the raw
+ * reference, the block's rule; `sponsor` is null when the company is unpublished.
+ */
+export const SPONSORED_POST = /* groq */ `
+  ${POST_CARD},
+  "hasSponsor": defined(sponsor),
+  "sponsor": sponsor->{
+    title,
+    "slug": slug.current,
+    "logo": logo{ ${IMAGE} }
+  },
+  "companyEngagementSlug": ${COMPANY_ENGAGEMENT_SLUG}
+`
+
+// One hand-picked post (`pick`), else the page brand's latest sponsored post, which comes from the brand's post index
+// (src/sanity/post-index.ts) so the page's cache entry carries no tag of the whole post type. A pick shows only while
+// it is published, has a slug, still has a sponsor and runs on the page brand (every editorial brand on ClearView); the
+// block checks that (sponsoredPick) and renders nothing otherwise, without falling back to the latest.
 const SPONSORED_CONTENT = /* groq */ `
   label,
   profileLabel,
-  // The picked post, else the page brand's latest sponsored post; none renders the block empty.
-  "post": *[
-    _type == "post"
-    && (_id == ^.post._ref || !defined(^.post._ref))
-    && defined(slug.current)
-    && defined(sponsor)
-    && ($brand == "clearview" || $brand in brands)
-  ] | order(publishedAt desc)[0]{
-    ${POST_CARD},
-    "sponsor": sponsor->{
-      title,
-      "slug": slug.current,
-      "logo": logo{ ${IMAGE} }
-    },
-    "companyEngagementSlug": ${COMPANY_ENGAGEMENT_SLUG}
-  }
+  "hasPick": defined(post._ref),
+  "pick": post->{ ${SPONSORED_POST} }
 `
 
 // Editorial figures, not counted from data. The icon is a fixed-list key the adapter validates.
@@ -281,18 +300,22 @@ export const POST_LIST_FILL = postListFill('posts', 6, 'defined(^.category._ref)
 /** News in Brief fill: the brand's latest posts, any category. */
 export const POST_BRIEFS_FILL = postListFill('posts', 6, 'true')
 
+// The post list blocks below project their picks only. Their fills (the `*_FILL` queries, which the Studio panel still
+// runs) are derived from the brand's post index (src/sanity/post-index.ts), so the page's cache entry carries no tag of
+// the whole post type. `pickIds` are the raw picks the fill skips, `categoryId` the block's category reference.
 const POST_CARDS = /* groq */ `
   ${POST_LIST},
   "category": category->{ title, "slug": slug.current },
+  "categoryId": category._ref,
   "posts": posts${BRAND_POST_PICK}->{ ${POST_CARD} },
-  "latest": ${POST_LIST_FILL}{ ${POST_CARD} }
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 const POST_BRIEFS = /* groq */ `
   ${POST_LIST},
   count,
   "posts": posts${BRAND_POST_PICK}->{ ${POST_BRIEF} },
-  "latest": ${POST_BRIEFS_FILL}{ ${POST_BRIEF} }
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 /** Weekly Roundup fill: the brand's latest posts. */
@@ -307,7 +330,7 @@ const WEEKLY_ROUNDUP = /* groq */ `
   button{ ${LINK} },
   listLabel,
   "posts": posts${BRAND_POST_PICK}->{ ${POST_CARD} },
-  "latest": ${WEEKLY_ROUNDUP_FILL}{ ${POST_CARD} }
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 const PAGE_HERO = /* groq */ `
@@ -579,10 +602,7 @@ const TOP_PICKS = /* groq */ `
   heading[]{ _key, style, children[]{ _key, text } },
   link{ ${LINK} },
   "posts": posts${BRAND_POST_PICK}->{ ${POST_CARD}, "sponsored": defined(sponsor) },
-  "fill": [
-    ...${TOP_PICKS_FILL_RECENT}{ ${POST_CARD} },
-    ...${TOP_PICKS_FILL_OLDER}{ ${POST_CARD} }
-  ]
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 // One Explore card: picks, then the fill of its source. `^` is the card. Posts come from the card's category on the
@@ -605,10 +625,10 @@ const EXPLORE_GRID = /* groq */ `
     deadlineLabel,
     button{ ${LINK} },
     "items": items${BRAND_ITEM_PICK}->{ ${EXPLORE_ITEM} },
-    "fill": select(
-      source == "posts" => ${EXPLORE_POSTS_FILL}{ _type, ${POST_CARD} },
-      ${RECORD_FILL_BRANCHES}
-    )
+    // The posts source's fill (EXPLORE_POSTS_FILL) comes from the brand's post index (src/sanity/post-index.ts).
+    "categoryId": category._ref,
+    "pickIds": coalesce(items[]._ref, []),
+    "fill": select(${RECORD_FILL_BRANCHES})
   }
 ` as const
 

@@ -2,6 +2,8 @@ import { stegaClean } from 'next-sanity'
 
 import { PostBriefs as PostBriefsSection } from '@/components/sections/PostBriefs'
 import { toHeading } from '@/sanity/heading'
+import type { DynamicFetchOptions } from '@/sanity/live'
+import { fetchPostIndex, postBriefsFill } from '@/sanity/post-index'
 
 import { cardLabel, picksThenFill, postHref, toLinkProps } from './post-card'
 import type { BlockProps } from './types'
@@ -24,8 +26,10 @@ function briefMeta(post: BriefPost): string[] {
   return [topic ?? category, date].filter((part): part is string => Boolean(part))
 }
 
-export function PostBriefs({ block, brand }: BlockProps<'postBriefs'>) {
-  const items = picksThenFill(block.posts, block.latest, rowCount(block.count)).map((post) => {
+/** `options` are the route's fetch options, for the brand's post index the fill comes from. */
+export async function PostBriefs({ block, brand, options }: BlockProps<'postBriefs'> & { options: DynamicFetchOptions }) {
+  const latest = postBriefsFill(await fetchPostIndex(brand, options), brand, block.pickIds)
+  const items = picksThenFill(block.posts, latest, rowCount(block.count)).map((post) => {
     // The brief as written or generated in Studio; an empty brief shows the standfirst. No text hides it, the row still shows.
     const text = post.briefText && stegaClean(post.briefText).trim() ? post.briefText : post.excerpt
 

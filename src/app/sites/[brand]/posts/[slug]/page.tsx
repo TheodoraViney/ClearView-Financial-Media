@@ -26,6 +26,7 @@ import {
   type DynamicFetchOptions,
 } from '@/sanity/live'
 import { mostReadAutoFill } from '@/sanity/most-read'
+import { fetchPostIndex, recommendedFill } from '@/sanity/post-index'
 import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY, POST_QUERY, RECENT_POST_SLUGS_QUERY } from '@/sanity/queries'
 import { canonicalUrl, pageMetadata, recordShareImage, SEO_FETCH } from '@/sanity/seo'
 import { PLACEHOLDER_SLUG, prerendersContent, withPlaceholder } from '@/sanity/static-params'
@@ -155,7 +156,9 @@ async function CachedPost({
   stega,
   live = false,
 }: { brand: EditorialBrandKey; slug: string; live?: boolean } & DynamicFetchOptions) {
-  const [{ data: post }, { data: mostRead }, mostReadFill, { data: copy }, ads] = await Promise.all([
+  // The post index is the brand's one shared entry for Recommended's fill: the post's own entry (POST_QUERY) carries
+  // only the tags of its documents, so another post's publish leaves it cached.
+  const [{ data: post }, { data: mostRead }, mostReadFill, { data: copy }, ads, index] = await Promise.all([
     cachedSanity({
       query: POST_QUERY,
       params: { brand, slug },
@@ -179,6 +182,7 @@ async function CachedPost({
       stega,
     }),
     fetchAdUnits(brand, 'other', { perspective, variant, stega }),
+    fetchPostIndex(brand, { perspective, variant, stega }),
   ])
 
   if (!post) {
@@ -187,6 +191,7 @@ async function CachedPost({
 
   const article = fromPost({
     post,
+    recommendedFill: recommendedFill(index, brand, post),
     mostRead,
     mostReadFill,
     copy,

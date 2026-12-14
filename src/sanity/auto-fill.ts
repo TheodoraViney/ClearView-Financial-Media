@@ -5,7 +5,8 @@
  * Mirrors the site exactly:
  * - the fill GROQ is the site's own (`*_FILL` / `RECORD_FILL_BRANCHES` from fragments.ts), run with the same `$brand`
  *   (the page brand) and `$today` (UK date) and the block as `^`: `$block{ ... }` makes the block value the parent
- *   scope, as it is when the site projects the page's blocks;
+ *   scope, as it is when the site projects the page's blocks. The site takes its post fills from the brand's post
+ *   index instead (src/sanity/post-index.ts), whose functions mirror these queries condition for condition;
  * - picks are dereferenced in the same (published) perspective and through the site's brand filter, so a pick that is
  *   not published, or no longer on the page brand, frees its place;
  * - counts and the picks-then-fill merge are the site's (schema constants, src/lib/picks.ts).
