@@ -26,7 +26,7 @@ import {
   type DynamicFetchOptions,
 } from '@/sanity/live'
 import { mostReadAutoFill } from '@/sanity/most-read'
-import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY, POST_QUERY, POST_SLUGS_QUERY } from '@/sanity/queries'
+import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY, POST_QUERY, RECENT_POST_SLUGS_QUERY } from '@/sanity/queries'
 import { canonicalUrl, pageMetadata, recordShareImage, SEO_FETCH } from '@/sanity/seo'
 import { PLACEHOLDER_SLUG, withPlaceholder } from '@/sanity/static-params'
 
@@ -48,7 +48,7 @@ export async function generateStaticParams({
   }
 
   const { data } = await cachedSanity({
-    query: POST_SLUGS_QUERY,
+    query: RECENT_POST_SLUGS_QUERY,
     params: { brand },
     perspective: 'published',
     stega: false,
