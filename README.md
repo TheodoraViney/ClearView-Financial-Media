@@ -191,6 +191,10 @@ Full body text is not indexed.
 Matching runs on headline, standfirst, publication, type, date, author and an extract.
 Debounce is a build requirement at about 2.5 requests per search.
 
+Every search is a billed Algolia request, and scrapers walk `/search` through every term and page.
+Cloudflare puts a Managed Challenge in front of `/search` on each zone.
+Readers do not see it: an invisible Turnstile widget with pre-clearance (`src/lib/turnstile.ts`) passes it in the background when the header search opens and each time results show.
+
 ### No Content-Security-Policy ships
 
 Google Ad Manager creative loads from origins nobody can enumerate in advance.
