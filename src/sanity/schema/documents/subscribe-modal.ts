@@ -127,7 +127,6 @@ export const subscribeModal = defineType({
     text('countryPlaceholder', 'Placeholder', 'form', { fieldset: 'country' }),
     text('industryLabel', 'Label', 'form', { fieldset: 'industry' }),
     text('industryPlaceholder', 'Placeholder', 'form', { fieldset: 'industry' }),
-    text('optionalMarker', 'Optional marker', 'form'),
     text('consentText', 'Consent text', 'form', {
       description: `${CONSENT_LINK_TOKEN} is replaced with the privacy link.`,
       validation: consentTextValidation,
@@ -227,6 +226,10 @@ export const subscribeModal = defineType({
     text('lastNameError', 'Last name missing', 'messages', { fieldset: 'errors' }),
     text('emailMissingError', 'Email missing', 'messages', { fieldset: 'errors' }),
     text('emailInvalidError', 'Email not valid', 'messages', { fieldset: 'errors' }),
+    text('companyError', 'Company missing', 'messages', { fieldset: 'errors' }),
+    text('jobTitleError', 'Job title missing', 'messages', { fieldset: 'errors' }),
+    text('countryError', 'Country missing', 'messages', { fieldset: 'errors' }),
+    text('industryError', 'Industry missing', 'messages', { fieldset: 'errors' }),
     text('consentError', 'Consent missing', 'messages', { fieldset: 'errors' }),
     text('noPublicationError', 'Nothing ticked', 'messages', { ...onlyOn(isClearview), fieldset: 'errors' }),
     // Shown for any failure; everything typed stays in the form.

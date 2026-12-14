@@ -28,7 +28,7 @@ import { notifySignup } from './signup-notification'
 import { createSignupToken, readSignupToken, signupNotifySecret, type SignupToken } from './signup-token'
 import { isEmailAddress, SUBSCRIBE_MAX_LENGTH, type SubscribeField, type SubscribeResponse } from './subscribe'
 import { ATTRIBUTE, isConfirmed, maskEmails } from './subscribe-contact'
-import { NO_OPTIONS, subscribeOptions, type SubscribeOptions } from './subscribe-options'
+import { subscribeOptions, type SubscribeOptions } from './subscribe-options'
 import { passesTurnstile } from './turnstile-server'
 
 /**
@@ -247,13 +247,20 @@ function parseRequest(body: Record<string, unknown>): SignupRequest | null {
   return { firstName, lastName, email, company, jobTitle, country, industry, interests, consent: body.consent === true }
 }
 
-/** The fields a person can get wrong, in form order; the form checks the same. */
-function invalidFields(request: SignupRequest, brand: BrandKey): SubscribeField[] {
+/**
+ * The fields a person can get wrong, in form order; the form checks the same. Country and Industry are required only
+ * when Brevo's lists could be read: otherwise the form hides them.
+ */
+function invalidFields(request: SignupRequest, brand: BrandKey, options: SubscribeOptions): SubscribeField[] {
   const fields: SubscribeField[] = []
 
   if (!request.firstName) fields.push('firstName')
   if (!request.lastName) fields.push('lastName')
   if (!isEmailAddress(request.email)) fields.push('email')
+  if (!request.company) fields.push('company')
+  if (!request.jobTitle) fields.push('jobTitle')
+  if (!request.country && options.countries.length > 0) fields.push('country')
+  if (!request.industry && options.industries.length > 0) fields.push('industry')
   // ClearView has no newsletter of its own and locks nothing, so one interest must be ticked there.
   if (brand === 'clearview' && request.interests.length === 0) fields.push('interests')
   if (!request.consent) fields.push('consent')
@@ -303,9 +310,8 @@ function resolveSignup(
     [ATTRIBUTE.lastName]: request.lastName,
   }
 
-  // Empty optional fields are never sent, so an existing contact keeps what Brevo already has.
-  if (request.company) attributes[ATTRIBUTE.company] = request.company
-  if (request.jobTitle) attributes[ATTRIBUTE.jobTitle] = request.jobTitle
+  attributes[ATTRIBUTE.company] = request.company
+  attributes[ATTRIBUTE.jobTitle] = request.jobTitle
 
   if (request.country) {
     if (!options.countries.includes(request.country)) {
@@ -435,26 +441,24 @@ async function subscribe(brand: BrandKey, body: Record<string, unknown>, deps: S
     return genericFailure(400)
   }
 
-  const fields = invalidFields(request, brand)
+  // Brevo's lists first (cached, as the page reads them): they decide whether Country and Industry are required.
+  const options = await deps.loadOptions()
+  const fields = invalidFields(request, brand, options)
 
   if (fields.length > 0) {
     return invalid(fields)
   }
 
-  let loaded: [SubscribeConfig, SubscribeOptions]
+  let config: SubscribeConfig
 
   try {
-    loaded = await Promise.all([
-      deps.loadConfig(brand),
-      // Brevo's lists only when the signup names a country or industry.
-      request.country || request.industry ? deps.loadOptions() : NO_OPTIONS,
-    ])
+    config = await deps.loadConfig(brand)
   } catch (error) {
     log(brand, 'reading the documents failed', error)
     return genericFailure(502)
   }
 
-  const signup = resolveSignup(request, brand, ...loaded)
+  const signup = resolveSignup(request, brand, config, options)
 
   if (!signup) {
     return genericFailure(400)
