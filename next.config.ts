@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   // The legacy and WordPress upload redirect handlers read their maps from disk, so they must ship with their functions.
   outputFileTracingIncludes: {
-    '/sites/\\[brand\\]/legacy-article': ['./data/legacy-redirects/*.json'],
+    // It also reads the archive sitemap data for the slug of an article the map does not name (src/lib/sitemap.ts).
+    '/sites/\\[brand\\]/legacy-article': ['./data/legacy-redirects/*.json', './data/archive-sitemap/**/*.json'],
     '/sites/\\[brand\\]/wp-upload': ['./data/wp-uploads-redirects.json'],
     '/sites/\\[brand\\]/archive/sitemap/\\[file\\]': ['./data/archive-sitemap/**/*.json'],
     // The sitemap index names the archive files from each brand's archive index.

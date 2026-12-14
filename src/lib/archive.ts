@@ -2,6 +2,10 @@ import { cache } from 'react'
 
 import { brandOrigin, canonicalBrand, type BrandKey } from '@/brands'
 
+import { archiveIndexEntry } from './archive-index'
+import { movedToCms } from './archive-moved'
+import { archiveSlugHash } from './archive-sitemap'
+
 /**
  * Legacy archive articles, read from the archive Worker in front of R2.
  *
@@ -127,6 +131,10 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
  * the archive, an id that is not a legacy id, or one the archive does not hold), `redirect` to the canonical path for
  * any other slug or none, `render` for the canonical path, and null for a path that is not an article's or a Worker
  * failure (the page then renders, or fails, as it would). The sitemap routes under /archive/sitemap/ are not articles.
+ *
+ * Decided from the archive index (src/lib/archive-index.ts) without asking the Worker, so a view costs the Worker one
+ * request, the page's: the canonical path renders and an id the archive does not hold is missing. The Worker is asked
+ * only for the canonical slug of a redirect, and for an article moved to the CMS, which the index leaves out.
  */
 export async function archiveRequest(
   pathname: string,
@@ -142,6 +150,19 @@ export async function archiveRequest(
 
   if (!hasArchive || id === null) {
     return { action: 'missing' }
+  }
+
+  const indexed = archiveIndexEntry(id)
+
+  if (!indexed && !movedToCms(id)) {
+    return { action: 'missing' }
+  }
+
+  // The canonical path: the decoded slug is the article's, as in the comparison below.
+  const slug = match[2] === undefined ? null : safeDecode(match[2])
+
+  if (indexed && slug !== null && archiveSlugHash(slug) === indexed.slugHash) {
+    return { action: 'render' }
   }
 
   let record: ArchiveRecord | null

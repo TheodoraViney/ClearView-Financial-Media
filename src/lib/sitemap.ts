@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { resolveBrandFromHost, type BrandKey } from '@/brands'
 
-import { ARCHIVE_SITEMAP_DIR, type ArchiveSitemapIndex } from './archive-sitemap'
+import { ARCHIVE_SITEMAP_DIR, type ArchiveSitemapEntry, type ArchiveSitemapIndex } from './archive-sitemap'
 
 /*
  * Per-domain XML sitemaps. `/sitemap.xml` on each brand host is a sitemap index naming the brand's CMS sitemap files
@@ -120,3 +120,47 @@ export async function readArchiveSitemapData<T>(...segments: string[]): Promise<
 }
 
 export const readArchiveSitemapIndex = (brand: BrandKey) => readArchiveSitemapData<ArchiveSitemapIndex>(brand, 'index.json')
+
+// One brand's archive slugs by id, kept per instance: the sitemap data never changes within a deployment.
+const archiveSlugs = new Map<BrandKey, Promise<Map<number, string>>>()
+
+async function loadArchiveSlugs(brand: BrandKey): Promise<Map<number, string>> {
+  const index = await readArchiveSitemapIndex(brand)
+
+  if (!index) {
+    throw new Error(`archive sitemap data for ${brand} is missing`)
+  }
+
+  const slugs = new Map<number, string>()
+
+  for (let n = 0; n < index.files.length; n++) {
+    const entries = await readArchiveSitemapData<ArchiveSitemapEntry[]>(brand, `${n}.json`)
+
+    if (!entries) {
+      throw new Error(`archive sitemap file ${brand}/${n}.json is missing`)
+    }
+
+    for (const [id, slug] of entries) {
+      slugs.set(id, slug)
+    }
+  }
+
+  return slugs
+}
+
+/**
+ * The slug of an archived article whose canonical brand is `brand`, from the archive sitemap data, or undefined when
+ * that brand's sitemap does not list it. Throws when the data cannot be read.
+ */
+export async function archiveSitemapSlug(brand: BrandKey, id: number): Promise<string | undefined> {
+  let slugs = archiveSlugs.get(brand)
+
+  if (!slugs) {
+    slugs = loadArchiveSlugs(brand)
+    // A failed read is retried on the next request rather than cached.
+    slugs.catch(() => archiveSlugs.delete(brand))
+    archiveSlugs.set(brand, slugs)
+  }
+
+  return (await slugs).get(id)
+}
