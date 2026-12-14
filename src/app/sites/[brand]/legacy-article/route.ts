@@ -6,13 +6,12 @@ import type { NextRequest } from 'next/server'
 import {
   brandOrigin,
   brandPath,
-  canonicalBrand,
   isBrandKey,
   isEditorialBrandKey,
   type BrandKey,
-  type EditorialBrandKey,
 } from '@/brands'
-import { archiveArticlePath, getArchiveRecord } from '@/lib/archive'
+import { archiveArticlePath } from '@/lib/archive'
+import { archiveIndexEntry } from '@/lib/archive-index'
 import { movedToCms } from '@/lib/archive-moved'
 import {
   LEGACY_REDIRECTS_DIR,
@@ -24,6 +23,7 @@ import {
   withoutLegacyPhpSuffix,
 } from '@/lib/legacy-redirects'
 import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib/legacy-routes'
+import { archiveSitemapSlug } from '@/lib/sitemap'
 
 /**
  * Redirects a legacy article URL (`/html/article.php/...`, `/article.php/...`)
@@ -107,8 +107,8 @@ async function lookupLegacyTarget(keys: readonly string[]): Promise<string | und
 // ClearView only for a moved article's resource.
 type Target = { brand: BrandKey | null; path: string }
 
-/** Archive article `id` on its canonical brand (or the post or resource it became), or undefined when the archive has no such article. Throws when the archive cannot answer. */
-async function archiveTarget(id: number, brand: EditorialBrandKey): Promise<Target | undefined> {
+/** Archive article `id` on its canonical brand (or the post or resource it became), or undefined when the archive has no such article. Throws when the sitemap data cannot be read. */
+async function archiveTarget(id: number): Promise<Target | undefined> {
   // An article brought into the CMS: the post or ClearView resource it became.
   const moved = movedToCms(id)
 
@@ -116,10 +116,12 @@ async function archiveTarget(id: number, brand: EditorialBrandKey): Promise<Targ
     return moved
   }
 
-  const record = await read(`archive record ${id}`, () => getArchiveRecord(id))
-  const home = record && canonicalBrand(record.publications, brand)
+  // The archive index and sitemap data, not the archive Worker: they list every archived article on its canonical
+  // brand (its first publication), as canonicalBrand() names it.
+  const indexed = archiveIndexEntry(id)
+  const slug = indexed && (await read(`archive sitemap ${indexed.brand}`, () => archiveSitemapSlug(indexed.brand, id)))
 
-  return record && home && isEditorialBrandKey(home) ? { brand: home, path: archiveArticlePath(record) } : undefined
+  return indexed && slug !== undefined ? { brand: indexed.brand, path: archiveArticlePath({ id, slug }) } : undefined
 }
 
 /** A path on the current host: one leading `/`, not `//` or `/\`, which browsers read as another host. */
@@ -178,7 +180,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
       const printId = legacyPrintArticleId(legacy.pathname, legacy.searchParams)
 
       if (printId !== null && isEditorialBrandKey(brand)) {
-        target = await archiveTarget(printId, brand)
+        target = await archiveTarget(printId)
       } else {
         const page = resolveLegacyPage(legacy.pathname, legacy.searchParams, brand)
         target = page ? { brand: null, path: page.path } : undefined
@@ -191,7 +193,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
       const id = target ? null : legacyArticleId(legacy.search)
 
       if (id !== null) {
-        target = await archiveTarget(id, brand)
+        target = await archiveTarget(id)
       }
     }
   } catch (error) {

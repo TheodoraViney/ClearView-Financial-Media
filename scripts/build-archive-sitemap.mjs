@@ -9,6 +9,8 @@
  * export only changes the last file of each brand. Layout and file size come
  * from `src/lib/archive-sitemap.ts`, which Node loads directly (Node 22.18+).
  *
+ * Then rebuilds the proxy's archive index from it (scripts/build-archive-index.mjs).
+ *
  * Fails, writing nothing, on a record without a slug or an editorial first
  * publication.
  */
@@ -94,3 +96,6 @@ for (const [brand, entries] of byBrand) {
   await writeFile(path.join(out, brand, 'index.json'), `${JSON.stringify({ files }, null, 2)}\n`)
   console.log(`${brand}: ${entries.length} articles in ${files.length} files`)
 }
+
+// The proxy's archive index is built from the data just written.
+await import('./build-archive-index.mjs')

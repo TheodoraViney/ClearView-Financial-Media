@@ -19,3 +19,28 @@ export type ArchiveSitemapEntry = [id: number, slug: string, date: string | null
 
 /** One brand's sitemap files, in order, each with its newest article date. */
 export type ArchiveSitemapIndex = { files: { lastmod: string | null }[] }
+
+/**
+ * The proxy's archive index, built from the sitemap data by `scripts/build-archive-index.mjs`: every article's id,
+ * canonical brand and slug hash, so the proxy can answer render, redirect or 404 without asking the archive Worker.
+ */
+export const ARCHIVE_INDEX_FILE = 'data/archive-index.json'
+
+/** Canonical brands in the index, by position: the `brands` byte is an index into this list. */
+export const ARCHIVE_INDEX_BRANDS = ['wealthbriefing', 'wealthbriefingasia', 'familywealthreport'] as const
+
+/** `ids` and `hashes` are little-endian uint32 arrays, `brands` one byte per article, all base64 and sorted by id. */
+export type ArchiveIndexData = { count: number; ids: string; hashes: string; brands: string }
+
+const UTF8 = new TextEncoder()
+
+/** 32-bit FNV-1a of the slug's UTF-8 bytes. */
+export function archiveSlugHash(slug: string): number {
+  let hash = 0x811c9dc5
+
+  for (const byte of UTF8.encode(slug)) {
+    hash = Math.imul(hash ^ byte, 0x01000193) >>> 0
+  }
+
+  return hash
+}
