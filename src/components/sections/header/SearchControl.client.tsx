@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { cx } from '@/components/ui/cx'
 import { IconButton } from '@/components/ui/IconButton'
 import { SEARCH_PATH } from '@/lib/search-page'
+import { preclearSearch, searchClearanceSettled } from '@/lib/turnstile'
 
 import { HEADER_DESKTOP_QUERY, useHeaderState } from './HeaderState.client'
 import { SearchSuggestions } from './SearchSuggestions.client'
@@ -40,6 +41,9 @@ const VARIANTS = {
 // The input shows no outline: its caret marks focus, as in the design.
 const FOCUS_INSIDE = 'focus-visible:-outline-offset-2'
 
+// How long a submit waits for the search pre-clearance before it goes anyway (and may meet the challenge screen).
+const CLEARANCE_WAIT_MS = 2_000
+
 /**
  * Header search: a button that opens a GET form to `/search?q=`, growing leftwards from the button.
  * Mobile: the field opens over the logo and stops before the menu button (positioned against
@@ -48,6 +52,8 @@ const FOCUS_INSIDE = 'focus-visible:-outline-offset-2'
  * the button; a press outside or (desktop) focus leaving closes it while it is empty.
  * Suggestions show under the field from 2 characters; a press outside or focus leaving hides them
  * until the field is used again, and ArrowDown in the field moves to the first one.
+ * Opening it passes the search pre-clearance in the background (src/lib/turnstile.ts), so the results page opens
+ * without Cloudflare's challenge screen; a submit before that has answered waits for it, up to CLEARANCE_WAIT_MS.
  */
 export function SearchControl({
   action = SEARCH_PATH,
@@ -70,6 +76,8 @@ export function SearchControl({
   const [term, setTerm] = useState('')
   const [suggestionsHidden, setSuggestionsHidden] = useState(false)
   const [wasOpen, setWasOpen] = useState(open)
+  // Set while a submit held for the pre-clearance is sent again, so it goes through.
+  const cleared = useRef(false)
 
   // The field is cleared whenever it closes (below), so the term is too. Adjusted during render, not in an effect.
   if (open !== wasOpen) {
@@ -82,10 +90,11 @@ export function SearchControl({
 
   const isEmpty = () => !input.current?.value.trim()
 
-  // Focus the field once it opens; clear it whenever it closes (also when the menu closes it).
+  // Focus the field once it opens and start the pre-clearance; clear it whenever it closes (also when the menu closes it).
   useEffect(() => {
     if (open) {
       input.current?.focus()
+      void preclearSearch()
     } else if (input.current) {
       input.current.value = ''
     }
@@ -135,9 +144,29 @@ export function SearchControl({
   }
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const resent = cleared.current
+
+    cleared.current = false
+
     if (isEmpty()) {
       event.preventDefault()
+
+      return
     }
+
+    if (resent || searchClearanceSettled()) {
+      return
+    }
+
+    event.preventDefault()
+
+    const form = event.currentTarget
+    const wait = new Promise<void>((resolve) => window.setTimeout(resolve, CLEARANCE_WAIT_MS))
+
+    void Promise.race([preclearSearch(), wait]).then(() => {
+      cleared.current = true
+      form.requestSubmit()
+    })
   }
 
   return (
