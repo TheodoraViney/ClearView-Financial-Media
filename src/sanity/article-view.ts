@@ -158,6 +158,7 @@ function toKeyTakeaways(value: Post['keyTakeaways']): ArticleKeyTakeawaysView | 
  */
 export function fromPost({
   post,
+  recommendedFill,
   mostRead,
   mostReadFill,
   copy,
@@ -166,6 +167,8 @@ export function fromPost({
   body,
 }: {
   post: Post
+  /** The latest posts of the article's category for Recommended's empty places (recommendedFill in post-index.ts). */
+  recommendedFill: Card[]
   mostRead: MostRead
   mostReadFill: StegaBranded<MostReadAutoFill>
   copy: PageCopy
@@ -174,9 +177,10 @@ export function fromPost({
   body: ReactNode
 }): ArticleView {
   const image = toImage(post.image)
-  const picks = inOrder(post.recommendedIds, post.picks)
+  // An article never recommends itself.
+  const picks = inOrder(post.recommendedIds, post.picks).filter((card) => card._id !== post._id)
   const pickIds = new Set(picks.map((card) => card._id))
-  const recommended = [...picks, ...post.fill.filter((card) => !pickIds.has(card._id))]
+  const recommended = [...picks, ...recommendedFill.filter((card) => !pickIds.has(card._id))]
     .slice(0, RECOMMENDED_COUNT)
     .map((card) => toCard(card, brand))
     .filter((card): card is ArticleCardView => card !== null)

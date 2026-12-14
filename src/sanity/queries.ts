@@ -8,6 +8,7 @@ import {
   COMPANY_ENGAGEMENT_SLUG,
   COMPANY_HAS_PROFILE,
   IMAGE,
+  INDEX_POST,
   LINK,
   LINK_TARGET,
   LISTING_CARD,
@@ -21,6 +22,7 @@ import {
   RELATED_RESEARCH,
   RELATED_RESEARCH_FILL,
   SEO,
+  SPONSORED_POST,
   SUBSCRIBE_MODAL,
 } from './fragments'
 
@@ -125,7 +127,10 @@ export const PAGE_SLUGS_QUERY = defineQuery(`
 // The article page.
 // The body is two Portable Text fields, the text before and after the article banner (ARTICLE_BODY).
 // Recommended: the editor's picks on this brand (`picks`, reordered by `recommendedIds` in the adapter), then the latest
-// posts of the same category (`fill`) for the empty places. The Studio unsets an emptied array, hence the coalesce.
+// posts of the same category for the empty places, which the page derives from the brand's post index
+// (recommendedFill in src/sanity/post-index.ts). The picks dereference (`->`) rather than filter the post type, so this
+// entry carries the tags of its own documents only and a publish of another post does not expire it. The Studio unsets
+// an emptied array, hence the coalesce.
 export const POST_QUERY = defineQuery(`
   *[_type == "post" && slug.current == $slug && $brand in brands][0]{
     _id,
@@ -139,6 +144,7 @@ export const POST_QUERY = defineQuery(`
     "keyTakeaways": keyTakeaways{ title, facts[]{ _key, label, value }, source },
     "image": image{ ${IMAGE}, credit },
     "category": category->{ title, "slug": slug.current },
+    "categoryId": category._ref,
     "primaryTopic": primaryTopic->{ title, "slug": slug.current },
     "secondaryTopics": secondaryTopics[]->{ title, "slug": slug.current },
     "region": region->{ title, "slug": slug.current },
@@ -146,22 +152,40 @@ export const POST_QUERY = defineQuery(`
     content[]{ ${ARTICLE_BODY} },
     contentAfter[]{ ${ARTICLE_BODY} },
     "recommendedIds": coalesce(recommended[]._ref, []),
-    "picks": *[
+    "picks": coalesce(recommended, [])[$brand in @->brands && defined(@->slug.current)]->{ ${ARTICLE_CARD} }
+  }
+`)
+
+// The brand's post index: one cached result per brand that every automatic post list derives its items from
+// (src/sanity/post-index.ts): the block fills on pages (Top stories, News Analysis, News in Brief, Weekly Roundup, Top
+// Picks, Explore posts cards, Sponsored content) and Recommended under each article. It filters the whole post type,
+// so a post publish expires it, and only it: four entries instead of one per page and article, and a new post still
+// shows at once. The brand rule is Top stories' (every editorial post on ClearView); lists with the stricter
+// `$brand in brands` rule re-check it in JS.
+// `latest` covers the unfiltered lists, `byCategory` the category lists, each sized for a full list after its picks are
+// skipped (the post-index.ts comment has the sums); `sponsored` is the brand's latest sponsored post.
+export const POST_INDEX_QUERY = defineQuery(`
+  {
+    "latest": *[
       _type == "post"
-      && _id in coalesce(^.recommended[]._ref, [])
-      && _id != ^._id
-      && $brand in brands
       && defined(slug.current)
-    ]{ ${ARTICLE_CARD} },
-    "fill": *[
+      && ($brand == "clearview" || $brand in brands)
+    ] | order(publishedAt desc)[0...30]{ ${INDEX_POST} },
+    "byCategory": *[_type == "category"]{
+      _id,
+      "posts": *[
+        _type == "post"
+        && defined(slug.current)
+        && ($brand == "clearview" || $brand in brands)
+        && category._ref == ^._id
+      ] | order(publishedAt desc)[0...10]{ ${INDEX_POST} }
+    }[count(posts) > 0],
+    "sponsored": *[
       _type == "post"
-      && $brand in brands
       && defined(slug.current)
-      && defined(^.category._ref)
-      && category._ref == ^.category._ref
-      && _id != ^._id
-      && !(_id in coalesce(^.recommended[]._ref, []))
-    ] | order(publishedAt desc)[0...3]{ ${ARTICLE_CARD} }
+      && defined(sponsor)
+      && ($brand == "clearview" || $brand in brands)
+    ] | order(publishedAt desc)[0]{ ${SPONSORED_POST} }
   }
 `)
 
@@ -183,19 +207,15 @@ export const ARTICLE_PAGE_QUERY = defineQuery(`
   }
 `)
 
-// The brand's Most read picks (`$id` from mostReadDocumentId), 0 to 5. A filter, not `->`, so only posts of this
-// brand resolve; the adapter restores the editor's order from `ids`. The Studio unsets an emptied array, hence the
+// The brand's Most read picks (`$id` from mostReadDocumentId), 0 to 5. Dereferenced (`->`) through a brand filter, so
+// only posts of this brand resolve and the entry carries the tags of its own documents, not of the whole post type;
+// the adapter restores the editor's order from `ids`. The Studio unsets an emptied array, hence the
 // coalesce. The places left empty come from the auto source (src/sanity/most-read.ts).
 export const MOST_READ_QUERY = defineQuery(`
   *[_type == "mostRead" && _id == $id][0]{
     title,
     "ids": coalesce(posts[]._ref, []),
-    "posts": *[
-      _type == "post"
-      && _id in coalesce(^.posts[]._ref, [])
-      && $brand in brands
-      && defined(slug.current)
-    ]{ ${ARTICLE_CARD} }
+    "posts": coalesce(posts, [])[$brand in @->brands && defined(@->slug.current)]->{ ${ARTICLE_CARD} }
   }
 `)
 

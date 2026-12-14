@@ -4,11 +4,18 @@ import { isBrandKey } from '@/brands'
 import { SponsoredContent as SponsoredContentSection } from '@/components/sections/SponsoredContent'
 import { companyHref, resolveHref } from '@/lib/links'
 import { toImage } from '@/sanity/image'
+import type { DynamicFetchOptions } from '@/sanity/live'
+import { fetchPostIndex, sponsoredPost } from '@/sanity/post-index'
 
 import type { BlockProps } from './types'
 
-export function SponsoredContent({ block, brand }: BlockProps<'sponsoredContent'>) {
-  const post = block.post
+/** `options` are the route's fetch options, for the brand's post index the latest sponsored post comes from. */
+export async function SponsoredContent({
+  block,
+  brand,
+  options,
+}: BlockProps<'sponsoredContent'> & { options: DynamicFetchOptions }) {
+  const post = sponsoredPost(await fetchPostIndex(brand, options), brand, block)
   const sponsor = post?.sponsor
 
   // No picked post and no sponsored post on this brand, or the picked one is unpublished, off this brand or no longer sponsored: nothing renders.
