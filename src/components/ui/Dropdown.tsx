@@ -56,8 +56,8 @@ export function Dropdown({
   allLabel?: string
   /** `multiple`: the word after the count, "3 selected". */
   selectedLabel?: string
-  /** `multiple`: the footer link that clears the group. */
-  clear?: { label: string; href: string }
+  /** `multiple`: the footer link that clears the group; `rel` e.g. `nofollow` when it leads to another filtered view. */
+  clear?: { label: string; href: string; rel?: string }
   /** The URL state the inputs reflect, see `DropdownDisclosure`. */
   syncKey: string
   /** Keeps the label for screen readers only, for a trigger that sits in line with other controls (search Year). */
@@ -128,6 +128,7 @@ export function Dropdown({
                 <Link
                   href={clear.href}
                   prefetch={false}
+                  rel={clear.rel}
                   scroll={false}
                   className="-my-2.75 inline-flex min-h-9 items-center text-sm leading-none whitespace-nowrap text-accent transition-opacity duration-180 ease-out hover:opacity-60"
                 >

@@ -30,6 +30,7 @@ export function Pagination({
   label = 'Pagination',
   size = 'fixed',
   strongCurrent = false,
+  rel,
   className,
 }: {
   pages: (PaginationPage | null)[]
@@ -42,6 +43,8 @@ export function Pagination({
   size?: keyof typeof SIZES
   /** The current page's number in weight 500 (search design). */
   strongCurrent?: boolean
+  /** On every page link, e.g. `nofollow` for the pages of a filtered list that crawlers need not walk. */
+  rel?: string
   className?: string
 }) {
   if (pages.length <= 1) {
@@ -57,6 +60,7 @@ export function Pagination({
               <Link
                 href={item.href}
                 prefetch={false}
+                rel={rel}
                 aria-label={`Page ${item.page}`}
                 aria-current={item.current ? 'page' : undefined}
                 className={cx(
@@ -82,13 +86,13 @@ export function Pagination({
       </ol>
       <div className="ml-auto flex items-center gap-6">
         {previousHref && (
-          <Link href={previousHref} prefetch={false} aria-label="Previous page" className={STEP}>
+          <Link href={previousHref} prefetch={false} rel={rel} aria-label="Previous page" className={STEP}>
             <Icon name="chevron-left" />
             {previousLabel}
           </Link>
         )}
         {nextHref && (
-          <Link href={nextHref} prefetch={false} aria-label="Next page" className={STEP}>
+          <Link href={nextHref} prefetch={false} rel={rel} aria-label="Next page" className={STEP}>
             {nextLabel}
             <Icon name="chevron-right" />
           </Link>

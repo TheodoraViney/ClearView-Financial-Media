@@ -1,10 +1,10 @@
 import { cx } from '@/components/ui/cx'
 import { InfoNote } from '@/components/ui/InfoNote'
 import { Pagination } from '@/components/ui/Pagination'
-import type { ArticleListingView } from '@/lib/categories'
+import { type ArticleListingView, hasFilters } from '@/lib/categories'
 
 import { ArticleGrid } from './ArticleGrid'
-import { CategoryFilters } from './CategoryFilters'
+import { CategoryFilters, FILTER_LINK_REL } from './CategoryFilters'
 import { FeaturedStory } from './FeaturedStory'
 import { PAD, SECTION } from './layout'
 
@@ -65,6 +65,8 @@ export function ArticleListing({ view }: { view: ArticleListingView }) {
           nextHref={view.pagination.nextHref}
           previousLabel={labels.previousLabel}
           nextLabel={labels.nextLabel}
+          // The pages of the unfiltered list stay followable: they are indexable and reach every post.
+          rel={hasFilters(view.state) ? FILTER_LINK_REL : undefined}
           className={view.archiveNote ? 'mt-8' : cx('border-t border-border pt-8', SECTION)}
         />
       </div>

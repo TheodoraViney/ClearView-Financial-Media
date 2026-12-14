@@ -69,3 +69,6 @@ schema.json
 # Google OAuth for scripts/analytics: the cached refresh token and the Desktop app client secret
 .google-token.json
 .google-oauth-client.json
+
+# Sanity Functions: local build output of `sanity functions test` / `dev`.
+functions/*/.build/
