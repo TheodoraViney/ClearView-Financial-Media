@@ -297,7 +297,7 @@ function tagBody(tag: DesiredTag, snapshot: Snapshot, plan: ContainerPlan): Enti
     name: tag.name,
     type: tag.type,
     parameter: tag.parameter,
-    firingTriggerId,
+    firingTriggerId: [...new Set(firingTriggerId)],
     blockingTriggerId: tag.blocking.map(triggerId),
     tagFiringOption: tag.tagFiringOption,
     consentSettings: tag.consentSettings,
@@ -316,6 +316,7 @@ function patchActions(snapshot: Snapshot, patch: TagPatch): Action[] {
 
   const triggerIds = new Map(snapshot.triggers.map((t) => [t.name, t.triggerId]))
   const blocking = (patch.blocking ?? []).map((name) => triggerIds.get(name) ?? `<new: ${name}>`)
+  const firing = (patch.firing ?? []).map((name) => triggerIds.get(name) ?? `<new: ${name}>`)
 
   return matches.map((tag) => {
     const body: LiveTag = {
@@ -323,6 +324,7 @@ function patchActions(snapshot: Snapshot, patch: TagPatch): Action[] {
       parameter: mergeParams(tag.parameter, patch.parameter),
       consentSettings: mergeConsent(tag.consentSettings, patch.consentSettings),
       ...(blocking.length && { blockingTriggerId: [...new Set([...(tag.blockingTriggerId ?? []), ...blocking])] }),
+      ...(firing.length && { firingTriggerId: [...new Set([...(tag.firingTriggerId ?? []), ...firing])] }),
     }
     const detail = describe(tag, body)
 

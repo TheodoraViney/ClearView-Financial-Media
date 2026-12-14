@@ -49,7 +49,7 @@ Start with one brand.
    - nothing fires before consent, on either: on the Tag Assistant **Hits sent** tab there is no hit to the brand G- id or to the Network G- id;
    - on the legacy URL, the client's Google tag and Crazy Egg still fire after accepting analytics in the consent banner, and no tag from these scripts fires;
    - on the new site, the Google tag, Crazy Egg, the Network Google tag and the event tags fire after consent, and each event carries `publication`;
-   - tags held back by consent fire once consent is granted on the same page, without a reload.
+   - the Google tags and Crazy Egg fire once consent is granted on the same page, without a reload, and on every later page load. GTM does not re-run Initialization or All Pages tags when consent arrives late, so they also fire on the trigger `CE - cookie_consent_update (analytics granted)`: the CookieYes dataLayer event, when its `cookieyes-consent` cookie contains `analytics:yes`.
 5. Publish the version by hand in the GTM UI.
    If the Submit panel offers to link the Google tag to a Google Analytics account, answer **Do not add**: the account is read-only to us.
    The containers are live on the legacy sites, so publishing changes them the same day: GA4 and Crazy Egg there will then require analytics consent.
