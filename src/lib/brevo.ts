@@ -32,7 +32,10 @@ function apiKey() {
 }
 
 /** One request to the Brevo API. Throws BrevoError on a non-2xx answer; returns undefined on 204. */
-export async function brevoFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function brevoFetch<T>(
+  path: string,
+  init: { method?: string; body?: unknown; timeoutMs?: number } = {},
+): Promise<T> {
   const response = await fetch(`${BASE_URL}${path}`, {
     method: init.method ?? 'GET',
     headers: {
@@ -42,7 +45,7 @@ export async function brevoFetch<T>(path: string, init: { method?: string; body?
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: 'no-store',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
   })
 
   if (!response.ok) {
@@ -470,10 +473,11 @@ export async function listBooleanAttributes(): Promise<BrevoAttribute[]> {
  */
 export async function listAttributeOptions<Name extends string>(
   names: readonly Name[],
+  { timeoutMs }: { timeoutMs?: number } = {},
 ): Promise<Record<Name, string[] | null>> {
   const { attributes = [] } = await brevoFetch<{
     attributes?: Array<{ name: string; category?: string; type?: string; multiCategoryOptions?: string[] }>
-  }>('/contacts/attributes')
+  }>('/contacts/attributes', { timeoutMs })
 
   const options = (name: Name) => {
     const attribute = attributes.find(

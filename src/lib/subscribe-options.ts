@@ -18,20 +18,41 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity:
 
 const isOther = (value: string) => value.trim().toLowerCase() === 'other'
 
-/**
- * Cached for hours, so pages and the subscribe route share one Brevo read per instance. A failure throws and is not
- * cached; `subscribeOptions` turns it into empty lists.
- */
-async function cachedSubscribeOptions(): Promise<SubscribeOptions> {
-  'use cache'
-  cacheLife('hours')
+/** How long a page render waits for Brevo before it renders without the two fields. */
+const PAGE_TIMEOUT_MS = 3_000
 
-  const options = await listAttributeOptions(Object.values(SUBSCRIBE_OPTION_ATTRIBUTES))
+async function readSubscribeOptions(timeoutMs?: number): Promise<SubscribeOptions> {
+  const options = await listAttributeOptions(Object.values(SUBSCRIBE_OPTION_ATTRIBUTES), { timeoutMs })
 
   return orderSubscribeOptions({
     countries: options[SUBSCRIBE_OPTION_ATTRIBUTES.country] ?? [],
     industries: options[SUBSCRIBE_OPTION_ATTRIBUTES.industry] ?? [],
   })
+}
+
+const failureMessage = (error: unknown) => (error instanceof Error ? error.message : error)
+
+/**
+ * One copy for every server instance (`use cache: remote`), kept for hours, so launch traffic and cold instances do not
+ * each ask Brevo. A failure is caught here, inside the cache: an error thrown from a cached function fails the page
+ * render even when the caller catches it. The empty lists are then kept for 10 minutes, so a slow or rate-limiting
+ * Brevo is not asked again on every render.
+ */
+async function cachedSubscribeOptions(): Promise<SubscribeOptions> {
+  'use cache: remote'
+
+  try {
+    const options = await readSubscribeOptions(PAGE_TIMEOUT_MS)
+
+    cacheLife('hours')
+
+    return options
+  } catch (error) {
+    console.error('[subscribe] reading the Country and Industry options from Brevo failed:', failureMessage(error))
+    cacheLife({ revalidate: 10 * 60, expire: 60 * 60 })
+
+    return NO_OPTIONS
+  }
 }
 
 /** Countries A–Z; industries in Brevo's order with Other last. */
@@ -42,12 +63,28 @@ export function orderSubscribeOptions({ countries, industries }: SubscribeOption
   }
 }
 
-/** The Country and Industry lists, or empty lists when Brevo cannot be read: the fields are hidden, the page renders. */
-export async function subscribeOptions(): Promise<SubscribeOptions> {
+/** The Country and Industry lists for a page, or empty lists when Brevo cannot be read: the fields are hidden. */
+export function subscribeOptions(): Promise<SubscribeOptions> {
+  return cachedSubscribeOptions()
+}
+
+/**
+ * The lists a signup is checked against. When the shared copy is empty, Brevo is read once more, directly and with the
+ * normal timeout: a page rendered before a failed read may have shown the fields, and its country or industry must
+ * not be refused as unknown. Empty lists when Brevo still cannot be read.
+ */
+export async function signupOptions(): Promise<SubscribeOptions> {
+  const cached = await cachedSubscribeOptions()
+
+  if (cached.countries.length > 0 || cached.industries.length > 0) {
+    return cached
+  }
+
   try {
-    return await cachedSubscribeOptions()
+    return await readSubscribeOptions()
   } catch (error) {
-    console.error('[subscribe] reading the Country and Industry options from Brevo failed:', error instanceof Error ? error.message : error)
+    console.error('[subscribe] reading the Country and Industry options from Brevo failed:', failureMessage(error))
+
     return NO_OPTIONS
   }
 }
