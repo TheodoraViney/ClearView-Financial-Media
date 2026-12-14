@@ -22,7 +22,7 @@ import {
 } from '@/sanity/live'
 import { PAGE_QUERY, PAGE_SLUGS_QUERY } from '@/sanity/queries'
 import { canonicalUrl, pageMetadata, SEO_FETCH } from '@/sanity/seo'
-import { PLACEHOLDER_SLUG, withPlaceholder } from '@/sanity/static-params'
+import { PLACEHOLDER_SLUG, prerendersContent, withPlaceholder } from '@/sanity/static-params'
 
 import { CompanyEngagement, companyEngagementMetadata } from './company-engagement'
 
@@ -50,7 +50,8 @@ export async function generateStaticParams({
 }) {
   const { brand } = params
 
-  if (!isBrandKey(brand)) {
+  // Preview builds render every path on its first visit instead.
+  if (!isBrandKey(brand) || !prerendersContent()) {
     return withPlaceholder([])
   }
 
