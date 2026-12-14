@@ -43,7 +43,8 @@ export const bannerFields = (
       title: 'Image',
       type: 'image',
       description: `${width} × ${height}, or ${width * 2} × ${height * 2} for sharp screens. JPG, PNG or GIF; an animated GIF goes out unchanged (Outlook on Windows shows its first frame).`,
-      options: { accept: 'image/jpeg,image/png,image/gif' },
+      // Open by default: an image with fields starts collapsed, which hides the uploaded banner.
+      options: { accept: 'image/jpeg,image/png,image/gif', collapsible: true, collapsed: false },
       hidden,
       fields: [
         defineField({

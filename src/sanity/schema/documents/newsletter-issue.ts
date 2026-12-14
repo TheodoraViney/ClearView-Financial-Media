@@ -97,15 +97,6 @@ export const newsletterIssue = defineType({
             : 'Create the issue inside a publication folder',
         ),
     }),
-    defineField({
-      name: 'subject',
-      title: 'Subject',
-      type: 'string',
-      group: 'content',
-      description: `The email subject line. ${LOCKED_NOTE}`,
-      readOnly: lockedByStatus,
-      validation: (Rule) => Rule.required(),
-    }),
     bannerField('topBanner'),
     defineField({
       name: 'posts',
@@ -159,22 +150,23 @@ export const newsletterIssue = defineType({
       initialValue: 'draft',
       description: 'Set by the server when the issue is scheduled, sent or cancelled.',
     }),
+    // Server-written and hidden: the send date shows under the issue's name in lists, the campaign id is how the server
+    // finds the campaign in Brevo (Cancel, status sync).
     defineField({
       name: 'sentAt',
       title: 'Sent at',
       type: 'datetime',
       group: 'sending',
+      hidden: true,
       readOnly: true,
-      options: UK_TIME,
-      description: 'UK time. Set by the server when Brevo sends the campaign.',
     }),
     defineField({
       name: 'brevoCampaignId',
       title: 'Brevo campaign id',
       type: 'number',
       group: 'sending',
+      hidden: true,
       readOnly: true,
-      description: 'Set by the server when the campaign is created in Brevo. Brevo → Campaigns → Email.',
     }),
     // Server-only lock against double sends: /api/newsletter/* sets it before any Brevo call and clears it after.
     // A value older than two minutes is treated as stale (a crashed request). Never shown or edited in Studio.
@@ -206,12 +198,13 @@ export const newsletterIssue = defineType({
   ],
   preview: {
     select: {
-      title: 'subject',
+      createdAt: '_createdAt',
       status: 'status',
       scheduledAt: 'scheduledAt',
       sentAt: 'sentAt',
     },
-    prepare({ title, status, scheduledAt, sentAt }) {
+    // The subject is the same for every issue (Brand settings → Newsletter), so an issue is named by its creation date.
+    prepare({ createdAt, status, scheduledAt, sentAt }) {
       // A date typed into a draft is not scheduled yet, so it is not shown.
       const when = status === 'sent' ? sentAt : status === 'scheduled' ? scheduledAt : undefined
       const date =
@@ -225,7 +218,10 @@ export const newsletterIssue = defineType({
       const label = STATUS_OPTIONS.find((option) => option.value === status)?.title ?? 'Draft'
 
       return {
-        title: title || 'Untitled issue',
+        title:
+          typeof createdAt === 'string'
+            ? `Issue of ${new Date(createdAt).toLocaleDateString('en-GB', { timeZone: 'Europe/London', dateStyle: 'medium' })}`
+            : 'New issue',
         subtitle: [label, date].filter(Boolean).join(' · '),
       }
     },

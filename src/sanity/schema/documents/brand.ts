@@ -339,6 +339,13 @@ export const brand = defineType({
           requiredWhen: ({ document }) => isPublication(document?._id),
         }),
         defineField({
+          name: 'subject',
+          title: 'Subject',
+          type: 'string',
+          description: 'The email subject line of every issue.',
+          validation: (Rule) => Rule.custom(requiredForNewsletter('Required to send a newsletter issue')),
+        }),
+        defineField({
           name: 'articlesPerIssue',
           title: 'Articles per issue',
           type: 'number',
