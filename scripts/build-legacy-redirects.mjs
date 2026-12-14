@@ -21,6 +21,8 @@
  * Keys are stored in lower case (foldLegacyKeyCase), so a URL whose title
  * differs from the sitemap's only in case resolves; spellings that differ only
  * in case but lead to different articles also keep their own keys.
+ * Each article title also gets a loose key (legacyLooseKey: no punctuation, no
+ * `/html/`), the fallback for links that spell a title differently.
  *
  * Fails, writing nothing, on a target off its brand's host, a target path
  * starting `//` or holding a backslash, a target that is not an article's off
@@ -40,6 +42,7 @@ import {
   legacyShard,
   legacyTargetValue,
   foldLegacyKeyCase,
+  looseLegacyKeys,
 } from '../src/lib/legacy-redirects.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -187,9 +190,10 @@ if (errors.length > 0) {
 
 const exact = new Map([...shards.values()].flatMap((map) => Object.entries(map)))
 const { map: folded, exceptions } = foldLegacyKeyCase(exact)
+const loose = looseLegacyKeys(exact)
 const written = new Map()
 
-for (const [key, value] of folded) {
+for (const [key, value] of [...folded, ...loose]) {
   const shard = legacyShard(key)
   const map = written.get(shard) ?? {}
 
@@ -213,5 +217,5 @@ for (const [shard, map] of written) {
 }
 
 console.log(
-  `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths, ${folded.size} keys in lower case, ${exceptions} case groups also as spelled, in ${written.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
+  `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths, ${folded.size} keys in lower case, ${exceptions} case groups also as spelled, ${loose.size} loose title keys, in ${written.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
 )

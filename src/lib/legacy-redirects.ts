@@ -107,6 +107,104 @@ export function legacyKeyCandidates(pathname: string, search: string): string[] 
   return [...new Set(keys)]
 }
 
+/** Marks a loose key in the map, so it never meets a key as spelled. */
+const LOOSE_KEY_MARK = '~'
+
+/** Shorter loose titles are too generic to name one article. */
+const LOOSE_KEY_MIN_LENGTH = 6
+
+/**
+ * Loose map key for a legacy article title: the title alone, as the legacy site matched it, with nothing that
+ * links and crawlers spell differently. Percent-decoding repeats for a twice-encoded link (`%252C`); anything up to
+ * the last `article.php/` goes, so `/html/` and relative-link chains (`/article.php/article.php/…`) read as the
+ * title; then lower case, `_dash_` (the legacy site's own spelling of `-`) as `-`, apostrophes dropped
+ * (`who's`, `who’s` and `whos` meet), and every other run of punctuation or space as one `-`. Null for a path that
+ * holds no title, such as a script or a page file.
+ */
+export function legacyLooseKey(path: string): string | null {
+  let text = path
+
+  for (let i = 0; i < 3; i++) {
+    let decoded: string
+
+    try {
+      decoded = decodeURIComponent(text)
+    } catch {
+      break
+    }
+
+    if (decoded === text) {
+      break
+    }
+
+    text = decoded
+  }
+
+  const marker = text.lastIndexOf('article.php/')
+  const title = marker === -1 ? '' : text.slice(marker + 'article.php/'.length)
+
+  if (/\.(?:php|s?html?|aspx?)$/i.test(title)) {
+    return null
+  }
+
+  const loose = title
+    .normalize('NFKC')
+    .toLowerCase()
+    .replaceAll('_dash_', '-')
+    .replaceAll('&amp;', '&')
+    .replace(/['’‘`´]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+
+  return loose.length >= LOOSE_KEY_MIN_LENGTH ? `${LOOSE_KEY_MARK}${loose}` : null
+}
+
+/**
+ * Loose keys to try for a legacy URL the map missed as spelled. A `?` sent unencoded in a title cuts the path
+ * short, so the query (without a closing id) is read back into the title too, unless it holds parameters.
+ */
+export function legacyLooseKeyCandidates(pathname: string, search: string): string[] {
+  const keys = [legacyLooseKey(pathname)]
+  // A closing `=` is how some clients send a bare query (`?-Trump-Might-Put-That-On-The-Menu=`).
+  const rest = search.replace(TRAILING_LEGACY_ID, '$1').replace(/=$/, '')
+
+  if (rest.length > 1 && !rest.includes('=')) {
+    keys.unshift(legacyLooseKey(pathname + rest))
+  }
+
+  return [...new Set(keys.filter((key) => key !== null))]
+}
+
+/**
+ * Loose keys for the map's article keys (legacy article paths): each leads to the article its titles name; titles
+ * that meet in one loose key but lead to different articles (a reused title, such as a daily column) lead to the
+ * most recent article, the rule for a reused legacy address.
+ */
+export function looseLegacyKeys(map: ReadonlyMap<string, string>): Map<string, string> {
+  const groups = new Map<string, Set<string>>()
+
+  for (const [key, value] of map) {
+    const path = key.replace(/\?id=\d+$/, '')
+    const loose = isLegacyArticlePath(path) ? legacyLooseKey(path) : null
+
+    if (loose) {
+      groups.set(loose, (groups.get(loose) ?? new Set()).add(value))
+    }
+  }
+
+  return new Map([...groups].map(([loose, values]) => [loose, latestLegacyTarget([...values])]))
+}
+
+/** The value leading to the most recent article (ids are sequential); ties (non-archive targets) take the lesser value. */
+function latestLegacyTarget(values: readonly string[]): string {
+  return values.reduce((best, value) => {
+    const rank = targetArchiveId(value) ?? -1
+    const bestRank = targetArchiveId(best) ?? -1
+
+    return rank > bestRank || (rank === bestRank && value < best) ? value : best
+  })
+}
+
 /** The archive id a map value leads to, or null for any other target. */
 function targetArchiveId(value: string): number | null {
   const match = /\/archive\/(\d+)(?:\/|$)/.exec(parseLegacyTarget(value).path)
@@ -151,15 +249,7 @@ export function foldLegacyKeyCase(map: ReadonlyMap<string, string>): { map: Map<
     }
 
     if (!folded.has(lowered)) {
-      // Most recent article first; ties (two non-archive targets) take the lesser value, independent of order.
-      const [, latest] = group.reduce((best, entry) => {
-        const rank = targetArchiveId(entry[1]) ?? -1
-        const bestRank = targetArchiveId(best[1]) ?? -1
-
-        return rank > bestRank || (rank === bestRank && entry[1] < best[1]) ? entry : best
-      })
-
-      folded.set(lowered, latest)
+      folded.set(lowered, latestLegacyTarget(group.map(([, value]) => value)))
     }
   }
 
