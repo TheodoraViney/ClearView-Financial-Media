@@ -1,16 +1,43 @@
-import { stegaClean } from 'next-sanity'
+import type { ClientReturn, QueryParams } from '@sanity/client'
+import { stegaClean, type StegaBranded } from 'next-sanity'
 
 import { EDITORIAL_BRAND_KEYS, type EditorialBrandKey } from '@/brands'
 import { MOST_READ_COUNT } from '@/lib/article-copy'
 import { mostViewedSlugs } from '@/lib/ga4-most-viewed'
 
-import { cachedSanity, type DynamicFetchOptions } from './live'
+import { cachedSanity, cachedSanityByTime, type DynamicFetchOptions } from './live'
 import {
   MOST_READ_GROUP_LATEST_QUERY,
   MOST_READ_GROUP_VIEWED_QUERY,
   MOST_READ_LATEST_QUERY,
   MOST_READ_VIEWED_QUERY,
 } from './queries'
+
+// Enough for a full list even when every editor pick, or every most viewed post, is among the latest.
+const FILL_COUNT = MOST_READ_COUNT * 2
+
+/*
+ * The auto source's queries. Published: one entry per brand, refreshed once a day, not on publishes
+ * (cachedSanityByTime), so new posts reach Most read within a day. Draft mode keeps the live path, so previews behave
+ * as on every other list.
+ */
+async function fetchFill<const Q extends string>(
+  query: Q,
+  params: QueryParams,
+  options: DynamicFetchOptions,
+): Promise<StegaBranded<ClientReturn<Q, unknown>>> {
+  if (options.perspective === 'published' && !options.stega) {
+    // Clean data is a valid branded value: there is simply no stega in it.
+    return (await cachedSanityByTime(query, params, 'days')) as StegaBranded<ClientReturn<Q, unknown>>
+  }
+
+  const { data } = await cachedSanity({ query, params, ...options })
+
+  return data
+}
+
+/** GA's ranking sorted for the query: the query ignores the order, so the same slugs share one cache entry. */
+const sortedSlugs = (slugs: string[]) => [...slugs].sort()
 
 /** Posts in the order of `slugs` (GA's ranking), dropping slugs that resolved to no post. */
 function inSlugOrder<T extends { slug: string | null }>(slugs: string[], posts: T[] | null): T[] {
@@ -34,35 +61,28 @@ function viewedThenLatest<T extends { _id: string }>(viewed: T[], latest: T[] | 
 
 /*
  * Most read's auto source: the posts that fill the places the editor's picks leave empty. The brand's most viewed
- * posts over the last 30 days (GA4, `mostViewedSlugs`), then its latest posts. The adapter merges the list after the
- * picks, without duplicates and without the article being read.
+ * posts over the last 30 days (GA4, `mostViewedSlugs`), then its latest posts. The article being read (`slug`, none on
+ * an archive page or a sidebar block) is left out here, not in the query, so every page of a brand shares one cache
+ * entry. The adapter merges the list after the picks, without duplicates.
  */
 export async function mostReadAutoFill({
   brand,
   slug,
   ...options
-}: { brand: EditorialBrandKey; slug: string } & DynamicFetchOptions) {
-  const [slugs, { data: latest }] = await Promise.all([
+}: { brand: EditorialBrandKey; slug?: string } & DynamicFetchOptions) {
+  const [slugs, latest] = await Promise.all([
     mostViewedSlugs([brand]),
-    cachedSanity({
-      query: MOST_READ_LATEST_QUERY,
-      // Enough for a full list even when every pick is among the latest.
-      params: { brand, slug, limit: MOST_READ_COUNT * 2 },
-      ...options,
-    }),
+    // One more than needed, for the article being read.
+    fetchFill(MOST_READ_LATEST_QUERY, { brand, limit: FILL_COUNT + 1 }, options),
   ])
+  const viewed =
+    slugs.length === 0
+      ? []
+      : inSlugOrder(slugs, await fetchFill(MOST_READ_VIEWED_QUERY, { brand, slugs: sortedSlugs(slugs) }, options))
 
-  if (slugs.length === 0) {
-    return latest ?? []
-  }
-
-  const { data: viewed } = await cachedSanity({
-    query: MOST_READ_VIEWED_QUERY,
-    params: { brand, slug, slugs },
-    ...options,
-  })
-
-  return viewedThenLatest(inSlugOrder(slugs, viewed), latest)
+  return viewedThenLatest(viewed, latest)
+    .filter((post) => !slug || stegaClean(post.slug) !== slug)
+    .slice(0, FILL_COUNT)
 }
 
 export type MostReadAutoFill = Awaited<ReturnType<typeof mostReadAutoFill>>
@@ -74,21 +94,16 @@ export type MostReadAutoFill = Awaited<ReturnType<typeof mostReadAutoFill>>
  */
 export async function mostReadGroupFill(options: DynamicFetchOptions) {
   const brands = [...EDITORIAL_BRAND_KEYS]
-  const [slugs, { data: latest }] = await Promise.all([
+  const [slugs, latest] = await Promise.all([
     mostViewedSlugs(brands),
-    // Enough for a full list even when the most viewed are among the latest.
-    cachedSanity({ query: MOST_READ_GROUP_LATEST_QUERY, params: { brands, limit: MOST_READ_COUNT * 2 }, ...options }),
+    fetchFill(MOST_READ_GROUP_LATEST_QUERY, { brands, limit: FILL_COUNT }, options),
   ])
 
   if (slugs.length === 0) {
     return (latest ?? []).slice(0, MOST_READ_COUNT)
   }
 
-  const { data: viewed } = await cachedSanity({
-    query: MOST_READ_GROUP_VIEWED_QUERY,
-    params: { brands, slugs },
-    ...options,
-  })
+  const viewed = await fetchFill(MOST_READ_GROUP_VIEWED_QUERY, { brands, slugs: sortedSlugs(slugs) }, options)
 
   return viewedThenLatest(inSlugOrder(slugs, viewed), latest).slice(0, MOST_READ_COUNT)
 }

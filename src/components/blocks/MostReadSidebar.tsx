@@ -19,8 +19,8 @@ export async function MostReadSidebar({ brand, options }: BlockProps<'mostReadSi
 
   const [{ data: mostRead }, fill] = await Promise.all([
     cachedSanity({ query: MOST_READ_QUERY, params: { brand, id: mostReadDocumentId(brand) }, ...options }),
-    // No post is being read: an empty slug excludes none.
-    mostReadAutoFill({ brand, slug: '', ...options }),
+    // No post is being read, so no slug: none is left out.
+    mostReadAutoFill({ brand, ...options }),
   ])
   const view = toMostRead(null, mostRead, fill, brand)
 

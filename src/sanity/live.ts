@@ -1,5 +1,6 @@
 import { cacheLife } from 'next/cache'
 import { cookies, draftMode } from 'next/headers'
+import type { ClientReturn, QueryParams } from '@sanity/client'
 import {
   defineLive,
   resolvePerspectiveFromCookies,
@@ -26,7 +27,8 @@ export const { sanityFetch, SanityLive } = defineLive({
 
 type FetchOptions = Parameters<typeof sanityFetch>[0]
 
-// sanityFetch calls cacheTag/cacheLife internally but creates no boundary, so this is the app's only one for content and callers must not add their own.
+// sanityFetch calls cacheTag/cacheLife internally but creates no boundary, so this is the app's boundary for content
+// (cachedSanityByTime below is the time-based exception) and callers must not add their own.
 // `use cache: remote`: one copy for every server instance. Plain `use cache` is per-instance memory, so every cold
 // instance re-read Sanity for per-request renders such as the archive pages.
 async function remoteSanityFetch(options: FetchOptions) {
@@ -48,6 +50,22 @@ export const cachedSanity: StrictDefinedFetchType = (options: FetchOptions) => {
     stega,
     ...(tags === undefined ? {} : { tags }),
   })
+}
+
+/**
+ * Published content refreshed by time (`hours` or `days`) instead of by publishes: the client is called directly, so
+ * the entry carries no Sanity sync tags and a publish does not expire it. Only for parts where that delay is agreed,
+ * such as Most read's auto source. Published only; draft mode goes through cachedSanity.
+ */
+export async function cachedSanityByTime<const Q extends string>(
+  query: Q,
+  params: QueryParams,
+  profile: 'hours' | 'days',
+): Promise<ClientReturn<Q, unknown>> {
+  'use cache: remote'
+  if (profile === 'hours') cacheLife('hours')
+  else cacheLife('days')
+  return client.fetch(query, params, { perspective: 'published', useCdn: true, stega: false })
 }
 
 /**
