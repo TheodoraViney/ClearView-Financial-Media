@@ -23,6 +23,7 @@ import { subscribeOptions } from '@/lib/subscribe-options'
 import { fetchShell } from '@/sanity/brand-title'
 import { toShareImage } from '@/sanity/image'
 import { getDynamicFetchOptions, SanityLive, type DynamicFetchOptions } from '@/sanity/live'
+import { expireSanityTags } from '@/sanity/live-actions'
 import { brandIcons, fetchBrandSeo } from '@/sanity/seo'
 
 export function generateStaticParams() {
@@ -102,9 +103,9 @@ export default async function BrandLayout({
       <CachedBrandShell brand={brand} perspective="published" stega={false}>
         {children}
       </CachedBrandShell>
-      {/* Cache expiry only, so it waits for the page to load instead of sharing the first paint's bandwidth. */}
+      {/* Cache expiry only, and the tab is not refreshed after a publish. It waits for the page to load instead of sharing the first paint's bandwidth. */}
       <AfterLoad>
-        <SanityLive includeDrafts={false} />
+        <SanityLive includeDrafts={false} action={expireSanityTags} />
       </AfterLoad>
       {/* Ads on the live site only: in draft mode and Presentation the slots stay placeholders. */}
       {GAM_NETWORK_CODE && <GptLoader publication={brand} />}
