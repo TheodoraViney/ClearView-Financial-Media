@@ -13,7 +13,7 @@ import {
 } from '@/lib/company-engagement'
 
 import { client } from './client'
-import { COMPANY_ENGAGEMENT_SLUGS_QUERY, REDIRECTS_QUERY } from './queries'
+import { PROXY_ROUTES_QUERY, REDIRECTS_QUERY } from './queries'
 
 /**
  * How long a loaded redirect set is used before a refresh starts. A stale set keeps serving while it runs.
@@ -26,7 +26,10 @@ const RETRY_MS = 10_000
 
 const FETCH_TIMEOUT_MS = 3_000
 
-type Loaded = { map: RedirectMap; engagement: CompanyEngagementSlugs; loadedAt: number }
+/** Each published report's slug, with the summary slugs its Executive Summary answers at. */
+export type ExecutiveSummaries = Map<string, Set<string>>
+
+type Loaded = { map: RedirectMap; engagement: CompanyEngagementSlugs; summaries: ExecutiveSummaries; loadedAt: number }
 
 let current: Loaded | null = null
 let loading: Promise<void> | null = null
@@ -35,11 +38,19 @@ let retryAt = 0
 async function load(): Promise<void> {
   try {
     const options = { perspective: 'published', stega: false, useCdn: true, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) } as const
-    // The Company Engagement page's slugs load with the redirects: its former slugs are redirects too.
-    const [documents, engagement] = await Promise.all([
+    // The Company Engagement page's slugs load with the redirects (its former slugs are redirects too), and so do the
+    // Executive Summary addresses: two requests per load.
+    const [documents, { engagement, summaries }] = await Promise.all([
       client.fetch(REDIRECTS_QUERY, {}, options),
-      client.fetch(COMPANY_ENGAGEMENT_SLUGS_QUERY, { id: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID }, options),
+      client.fetch(PROXY_ROUTES_QUERY, { id: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID }, options),
     ])
+    const summarySlugs: ExecutiveSummaries = new Map()
+
+    for (const { slug, summary } of summaries) {
+      if (slug) {
+        summarySlugs.set(slug, (summarySlugs.get(slug) ?? new Set()).add(summary))
+      }
+    }
 
     current = {
       map: buildRedirectMap(documents),
@@ -47,6 +58,7 @@ async function load(): Promise<void> {
         slug: engagement?.slug ?? null,
         formerSlugs: (engagement?.formerSlugs ?? []).filter((slug): slug is string => typeof slug === 'string'),
       },
+      summaries: summarySlugs,
       loadedAt: Date.now(),
     }
   } catch (error) {
@@ -132,3 +144,9 @@ export async function findFormerSlugRedirect(url: { pathname: string; search: st
 
   return location.href
 }
+
+/**
+ * The Executive Summary addresses of the set already loaded (findCmsRedirect runs first on every request), without
+ * waiting for a load: null when none could be loaded.
+ */
+export const loadedExecutiveSummaries = (): ExecutiveSummaries | null => current?.summaries ?? null
