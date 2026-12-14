@@ -153,16 +153,26 @@ async function runMostViewedReport(key: ServiceAccountKey, hosts: string[]): Pro
 }
 
 /**
- * Cached for hours per brand set, so pages share one GA read per instance. A failure throws and is not cached;
- * `mostViewedSlugs` turns it into an empty list.
+ * Cached for hours per brand set, so pages share one GA read per instance. A failure is caught here, inside the cache:
+ * an error thrown from a `'use cache'` function fails the page render even when the caller catches it. The empty list
+ * is then cached for 15 minutes, so a spent GA quota (429) is not asked again on every render.
  */
 async function cachedMostViewedSlugs(brands: EditorialBrandKey[]): Promise<string[]> {
   'use cache'
-  cacheLife('hours')
 
-  const key = serviceAccountKey()
+  try {
+    const key = serviceAccountKey()
+    const slugs = key ? await runMostViewedReport(key, brands.flatMap(hostsOf)) : []
 
-  return key ? runMostViewedReport(key, brands.flatMap(hostsOf)) : []
+    cacheLife('hours')
+
+    return slugs
+  } catch (error) {
+    console.warn('[most-read] reading page views from GA4 failed:', error instanceof Error ? error.message : error)
+    cacheLife({ revalidate: 15 * 60, expire: 60 * 60 })
+
+    return []
+  }
 }
 
 /**
@@ -174,10 +184,5 @@ export async function mostViewedSlugs(brands: EditorialBrandKey[]): Promise<stri
     return []
   }
 
-  try {
-    return await cachedMostViewedSlugs([...brands].sort())
-  } catch (error) {
-    console.warn('[most-read] reading page views from GA4 failed:', error instanceof Error ? error.message : error)
-    return []
-  }
+  return cachedMostViewedSlugs([...brands].sort())
 }
