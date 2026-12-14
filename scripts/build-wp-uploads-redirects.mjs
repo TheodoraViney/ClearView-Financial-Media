@@ -11,6 +11,8 @@
  * - `jotform-docs-assets.json`, optional: the documents Jotform emails and thank-you pages link to, keyed by
  *   WordPress URL, each `{ _id, url, originalFilename }`.
  * - `wp-docs-assets.json`, optional, same shape: the library documents (PDF, .docx, ...) carried on 2026-12-13.
+ * - `gam-banner-assets.json`, optional, same shape: the banner images Google Ad Manager creatives load, carried on
+ *   2026-12-14.
  *
  * Writes `data/wp-uploads-redirects.json`, `{ [upload key]: CDN URL }`. The key is the decoded, NFC path
  * (`wpUploadsKey` in src/lib/wp-uploads.ts), case kept. A file URL carries `?dl=<original filename>` (PDF and video excepted, they open inline) so a download
@@ -54,7 +56,7 @@ async function readJson(name, { optional = false } = {}) {
 
 const assetMap = await readJson('asset-map.json')
 // Optional maps keyed by WordPress URL, each `{ _id, originalFilename }`.
-const URL_MAPS = { jotform: 'jotform-docs-assets.json', wpDocs: 'wp-docs-assets.json' }
+const URL_MAPS = { jotform: 'jotform-docs-assets.json', wpDocs: 'wp-docs-assets.json', gamBanners: 'gam-banner-assets.json' }
 const urlMaps = Object.fromEntries(
   await Promise.all(Object.entries(URL_MAPS).map(async ([source, name]) => [source, await readJson(name, { optional: true })])),
 )
@@ -70,7 +72,7 @@ if (projectId !== assetMap.projectId || dataset !== assetMap.dataset) {
 
 const map = new Map()
 const errors = []
-const counts = { assetMap: 0, jotform: 0, wpDocs: 0, shared: 0 }
+const counts = { assetMap: 0, jotform: 0, wpDocs: 0, gamBanners: 0, shared: 0 }
 
 function add(source, wpUrl, assetId, filename) {
   let url
