@@ -199,25 +199,23 @@ export const MOST_READ_QUERY = defineQuery(`
   }
 `)
 
-// Most read's measured source: the brand's posts among `$slugs` (the most viewed in GA4, ranked by the caller), the
-// article being read left out by `$slug`.
+// Most read's measured source: the brand's posts among `$slugs` (the most viewed in GA4, ranked by the caller). No
+// post is left out here: the adapter drops the article being read, so the result is one per brand, not per post.
 export const MOST_READ_VIEWED_QUERY = defineQuery(`
   *[
     _type == "post"
     && $brand in brands
     && slug.current in $slugs
-    && slug.current != $slug
   ]{ ${ARTICLE_CARD} }
 `)
 
-// Most read's fallback source: the brand's latest posts, the article being read left out by `$slug`. `$limit`
-// covers a full list after the adapter drops the editor's picks from it.
+// Most read's fallback source: the brand's latest posts. `$limit` covers a full list after the adapter drops the
+// article being read and the editor's picks from it.
 export const MOST_READ_LATEST_QUERY = defineQuery(`
   *[
     _type == "post"
     && $brand in brands
     && defined(slug.current)
-    && slug.current != $slug
   ] | order(publishedAt desc)[0...$limit]{ ${ARTICLE_CARD} }
 `)
 
