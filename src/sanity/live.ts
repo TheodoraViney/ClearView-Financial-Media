@@ -24,12 +24,30 @@ export const { sanityFetch, SanityLive } = defineLive({
   strict: true,
 })
 
-// sanityFetch calls cacheTag/cacheLife internally but creates no boundary, so this wrapper is the app's only one for content and callers must not add their own.
+type FetchOptions = Parameters<typeof sanityFetch>[0]
+
+// sanityFetch calls cacheTag/cacheLife internally but creates no boundary, so this is the app's only one for content and callers must not add their own.
 // `use cache: remote`: one copy for every server instance. Plain `use cache` is per-instance memory, so every cold
 // instance re-read Sanity for per-request renders such as the archive pages.
-export const cachedSanity: StrictDefinedFetchType = async (options) => {
+async function remoteSanityFetch(options: FetchOptions) {
   'use cache: remote'
   return sanityFetch(options)
+}
+
+// The cache key is the serialised options, property order and explicit `undefined` included. Callers spread
+// `{ perspective, stega }` or pass `variant: undefined`, so the options are rebuilt in one order without undefined
+// values first; otherwise metadata and page would store the same query twice. Lists every option sanityFetch takes.
+export const cachedSanity: StrictDefinedFetchType = (options: FetchOptions) => {
+  const { query, params, perspective, variant, stega, tags } = options
+
+  return remoteSanityFetch({
+    query,
+    ...(params === undefined ? {} : { params }),
+    perspective,
+    ...(variant === undefined ? {} : { variant }),
+    stega,
+    ...(tags === undefined ? {} : { tags }),
+  })
 }
 
 /**
