@@ -69,7 +69,7 @@ export function SearchPage({
           />
         )}
       </div>
-      <SearchClearance />
+      <SearchClearance href={searchHref(state)} />
     </main>
   )
 }

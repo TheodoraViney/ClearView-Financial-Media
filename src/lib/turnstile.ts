@@ -6,7 +6,7 @@
  *   token is sent.
  * - Search pre-clearance (preclearSearch): Cloudflare puts a Managed Challenge in front of `/search` against scrapers.
  *   A widget with pre-clearance, passed in the background, sets the same `cf_clearance` cookie a solved challenge does,
- *   so a reader who searches from the header or stays on the results page never sees the challenge screen. Its token
+ *   so a reader who searches from the header or moves through the results never sees the challenge screen. Its token
  *   is not used. Without `NEXT_PUBLIC_TURNSTILE_SEARCH_SITE_KEY` nothing runs.
  */
 
@@ -17,8 +17,8 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
 
 const SEARCH_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SEARCH_SITE_KEY?.trim()
 
-/** The zones' Challenge Passage is 5 minutes, which a pre-clearance lasts too; it is renewed a minute early. */
-export const SEARCH_CLEARANCE_MS = 4 * 60_000
+// The zones' Challenge Passage is 5 minutes, which a pre-clearance lasts too; it is renewed a minute early.
+const SEARCH_CLEARANCE_MS = 4 * 60_000
 
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 

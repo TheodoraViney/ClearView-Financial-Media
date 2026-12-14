@@ -193,7 +193,7 @@ Debounce is a build requirement at about 2.5 requests per search.
 
 Every search is a billed Algolia request, and scrapers walk `/search` through every term and page.
 Cloudflare puts a Managed Challenge in front of `/search` on each zone.
-Readers do not see it: an invisible Turnstile widget with pre-clearance (`src/lib/turnstile.ts`) passes it in the background when the header search opens and while the results page is open.
+Readers do not see it: an invisible Turnstile widget with pre-clearance (`src/lib/turnstile.ts`) passes it in the background when the header search opens and each time results show.
 
 ### No Content-Security-Policy ships
 
