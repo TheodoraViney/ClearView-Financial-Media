@@ -98,7 +98,7 @@ Next treats `_`-prefixed app folders as private and the URL-encoded workaround b
 `cachedSanity` caches content queries with `'use cache: remote'`, so all server instances share one copy and a cold instance does not re-read Sanity.
 Sanity Live tags each cached result with the documents that produced it, so publishing a WealthBriefing-only post never expires Family Wealth Report's pages.
 Cache expiry is triggered by `<SanityLive>` in a visitor's browser.
-Readers' tabs only expire the tags (`src/sanity/live-actions.ts`) and do not refresh after a publish; the new content shows on the next page load.
+Readers' tabs only expire the tags (`src/sanity/live-actions.ts`) and never refresh, not after a publish, a Live API restart or a goaway; the new content shows on the next page load.
 `cachedUkToday` caches today's UK date for one hour and is passed to queries as `$today`.
 Date-based lists, such as upcoming events and open awards, therefore roll over within an hour of UK midnight without any publish, and pages that use it revalidate hourly.
 `cachedSubscribeOptions` in `src/lib/subscribe-options.ts` caches the subscribe pop-up's Country and Industry lists from Brevo for hours.

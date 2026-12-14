@@ -103,9 +103,11 @@ export default async function BrandLayout({
       <CachedBrandShell brand={brand} perspective="published" stega={false}>
         {children}
       </CachedBrandShell>
-      {/* Cache expiry only, and the tab is not refreshed after a publish. It waits for the page to load instead of sharing the first paint's bandwidth. */}
+      {/* Cache expiry only: the tab is never refreshed, not after a publish, a Live API restart or a goaway (the
+          default polls router.refresh() every 30 s). `false`, as functions cannot cross to the client; goaway then logs
+          its reason through console.error. It waits for the page to load instead of sharing the first paint's bandwidth. */}
       <AfterLoad>
-        <SanityLive includeDrafts={false} action={expireSanityTags} />
+        <SanityLive includeDrafts={false} action={expireSanityTags} onRestart={false} onGoAway={false} />
       </AfterLoad>
       {/* Ads on the live site only: in draft mode and Presentation the slots stay placeholders. */}
       {GAM_NETWORK_CODE && <GptLoader publication={brand} />}
