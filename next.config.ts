@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
   cacheLife: {
     default: sanity,
   },
+  experimental: {
+    // `use cache` entries are keyed on the code that produced them, not on the deployment, so a deploy that leaves a
+    // query unchanged keeps its cached Sanity reads. Turbopack only. Needs a fixed NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:
+    // without one every clean build hashes the code differently and the cache resets anyway.
+    durableUseCacheEntries: true,
+  },
   images: {
     // Sanity's CDN resizes and encodes; the Next.js optimizer is never used (no double encode). See the loader file.
     loader: 'custom',
