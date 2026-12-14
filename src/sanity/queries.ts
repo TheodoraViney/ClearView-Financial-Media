@@ -373,6 +373,7 @@ export const NEWSLETTER_EMAIL_QUERY = defineQuery(`
       logo,
       "senderId": newsletter.sender.id,
       "subject": newsletter.subject,
+      "dateFormat": newsletter.dateFormat,
       "topBanner": newsletter.topBanner{ image, link },
       "bottomBanner": newsletter.bottomBanner{ image, link },
       "copy": newsletter.copy{ featuredLabel, readFullStory, readMore, advertisementLabel, footerText, unsubscribe }

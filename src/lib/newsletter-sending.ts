@@ -22,6 +22,7 @@ import {
   unscheduleEmailCampaign,
   updateEmailCampaign,
 } from './brevo'
+import { formatIssueDate, newsletterSubject } from './newsletter-date'
 import { renderNewsletterEmail, type NewsletterEmailBanner } from './newsletter-email'
 import { isLockedStatus } from './newsletter-status'
 import type { StudioUser } from './studio-auth'
@@ -273,9 +274,9 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
 
   const brandTitle = settings?.title || BRANDS[brand].title
   const senderId = settings?.senderId
-  const subject = settings?.subject?.trim()
+  const subjectText = settings?.subject?.trim()
 
-  if (!subject) {
+  if (!subjectText) {
     throw new NewsletterActionError(
       400,
       `Newsletter not configured for ${brandTitle}: add the subject in Brand settings → Newsletter.`,
@@ -288,6 +289,11 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
       `Newsletter not configured for ${brandTitle}: choose the sender in Brand settings → Newsletter.`,
     )
   }
+
+  // Required in Studio; a document saved before the field existed reads as the UK format.
+  const dateFormat = settings?.dateFormat === 'us' ? 'us' : 'uk'
+  const date = issueDate(action, version.scheduledAt)
+  const subject = newsletterSubject(subjectText, date, dateFormat)
 
   const byId = new Map(posts.map((post) => [post._id, post]))
   const ordered = postIds.flatMap((id) => byId.get(id) ?? [])
@@ -312,7 +318,7 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
       logo: settings?.logo ?? null,
       copy: settings?.copy ?? null,
       subject,
-      date: issueDate(action, version.scheduledAt),
+      date: formatIssueDate(date, dateFormat),
       posts: ordered,
       topBanner: chosenBanner(version.topBanner, settings?.topBanner),
       bottomBanner: chosenBanner(version.bottomBanner, settings?.bottomBanner),

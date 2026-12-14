@@ -13,6 +13,7 @@ import {
   positionShowsOn,
 } from '@/lib/gam'
 import { NEWSLETTER_BANNER_SLOTS, NEWSLETTER_BANNERS } from '@/lib/newsletter-banners'
+import { NEWSLETTER_DATE_FORMATS } from '@/lib/newsletter-date'
 import { NEWSLETTER_COPY_DEFAULTS, NEWSLETTER_TITLE_PLACEHOLDER } from '@/lib/newsletter-copy'
 import { lookupAdUnit } from '@/sanity/ad-unit-lookup'
 import { AdUnitCodeInput } from '@/sanity/components/ad-unit-code-input'
@@ -342,7 +343,16 @@ export const brand = defineType({
           name: 'subject',
           title: 'Subject',
           type: 'string',
-          description: 'The email subject line of every issue.',
+          description: 'The issue date is added at the end, e.g. "Family Wealth Report: Your News and Features Monday 14 December 2026".',
+          validation: (Rule) => Rule.custom(requiredForNewsletter('Required to send a newsletter issue')),
+        }),
+        defineField({
+          name: 'dateFormat',
+          title: 'Date format',
+          type: 'string',
+          description: 'The issue date in the subject and under the logo.',
+          options: { list: [...NEWSLETTER_DATE_FORMATS], layout: 'radio', direction: 'horizontal' },
+          initialValue: 'uk',
           validation: (Rule) => Rule.custom(requiredForNewsletter('Required to send a newsletter issue')),
         }),
         defineField({
