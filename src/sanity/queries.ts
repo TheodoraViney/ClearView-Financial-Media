@@ -1150,10 +1150,18 @@ export const COMPANY_ENGAGEMENT_SLUG_QUERY = defineQuery(`
   *[_type == "page" && _id == $id && brand == "clearview"][0].slug.current
 `)
 
-// The Company Engagement page's slug and former slugs for the proxy (src/sanity/redirect-route.ts): a request under a
-// former slug gets a 301 to the same path under the current one.
-export const COMPANY_ENGAGEMENT_SLUGS_QUERY = defineQuery(`
-  *[_type == "page" && _id == $id && brand == "clearview"][0]{ "slug": slug.current, formerSlugs }
+// What the proxy (src/sanity/redirect-route.ts) loads with the redirects, in one request: the Company Engagement page's
+// slug and former slugs (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID), so a request under a former slug gets a 301 to
+// the same path under the current one; and every report's slug with its summary slug (RESEARCH_REPORT_QUERY's rule),
+// so a missing Executive Summary is a 404 before rendering (src/sanity/summary-route.ts).
+export const PROXY_ROUTES_QUERY = defineQuery(`
+  {
+    "engagement": *[_type == "page" && _id == $id && brand == "clearview"][0]{ "slug": slug.current, formerSlugs },
+    "summaries": *[_type == "resource" && defined(slug.current)]{
+      "slug": slug.current,
+      "summary": coalesce(summarySlug.current, "executive-summary")
+    }
+  }
 `)
 
 // The Company Engagement page document (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID), built from blocks like any page.
