@@ -28,7 +28,7 @@ import {
 import { mostReadAutoFill } from '@/sanity/most-read'
 import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY, POST_QUERY, RECENT_POST_SLUGS_QUERY } from '@/sanity/queries'
 import { canonicalUrl, pageMetadata, recordShareImage, SEO_FETCH } from '@/sanity/seo'
-import { PLACEHOLDER_SLUG, withPlaceholder } from '@/sanity/static-params'
+import { PLACEHOLDER_SLUG, prerendersContent, withPlaceholder } from '@/sanity/static-params'
 
 // A slug of another brand, or of no post, ends in notFound() inside the page. Instant-navigation validation (dev
 // only) then reports the page segment as "prevented from rendering". The 404 is intended, so the route opts out of
@@ -43,7 +43,8 @@ export async function generateStaticParams({
 }) {
   const { brand } = params
 
-  if (!isBrandKey(brand)) {
+  // Preview builds render every path on its first visit instead.
+  if (!isBrandKey(brand) || !prerendersContent()) {
     return withPlaceholder([])
   }
 
