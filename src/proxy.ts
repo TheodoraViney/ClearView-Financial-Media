@@ -32,6 +32,33 @@ function redirectResponse(location: string | URL, status: 301 | 302, privateCach
   return response
 }
 
+/**
+ * A Server Action call (POST with `Next-Action`) whose `Origin` is `null`, unparsable or another host. Next would abort
+ * it with a 500; this answers 403 first. The host is compared as Next compares it (first `x-forwarded-host`, else
+ * `host`), so nothing Next accepts is refused. A missing `Origin` passes, as in Next. Other POSTs are left to the routes.
+ */
+function isCrossOriginServerAction(request: NextRequest): boolean {
+  const { headers } = request
+
+  if (request.method !== 'POST' || !headers.has('next-action')) {
+    return false
+  }
+
+  const origin = headers.get('origin')
+
+  if (origin === null) {
+    return false
+  }
+
+  const publicHost = headers.get('x-forwarded-host')?.split(',')[0]?.trim() || headers.get('host')
+
+  try {
+    return new URL(origin).host !== publicHost
+  } catch {
+    return true
+  }
+}
+
 export default async function proxy(request: NextRequest) {
   let pathname = request.nextUrl.pathname
 
@@ -46,6 +73,10 @@ export default async function proxy(request: NextRequest) {
     pathname === '/wp-upload'
   ) {
     return new NextResponse(null, { status: 404 })
+  }
+
+  if (isCrossOriginServerAction(request)) {
+    return new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'no-store' } })
   }
 
   const host = request.headers.get('host') ?? ''
