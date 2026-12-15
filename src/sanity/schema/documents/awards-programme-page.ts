@@ -205,6 +205,7 @@ export const awardsProgrammePage = defineType({
     label('launchingSoonLabel', 'Launching soon', 'Launching soon', { group: 'statuses', fieldset: 'statusLabels' }),
     label('submissionsOpenLabel', 'Submissions open', 'Submissions open', { group: 'statuses', fieldset: 'statusLabels' }),
     label('ceremonyDueLabel', 'Ceremony due', 'Ceremony due', { group: 'statuses', fieldset: 'statusLabels' }),
+    label('announcementDueLabel', 'Public announcement due', 'Public announcement due', { group: 'statuses', fieldset: 'statusLabels' }),
     label('winnersAnnouncedLabel', 'Winners announced', 'Winners announced', { group: 'statuses', fieldset: 'statusLabels' }),
   ],
   preview: {

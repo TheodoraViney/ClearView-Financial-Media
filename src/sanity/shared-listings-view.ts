@@ -130,7 +130,7 @@ const IMAGE_KINDS: Record<SharedListingsTab, ListingImageKind> = { awards: 'word
 const STATUS_OF_PARAM = Object.assign({}, ...Object.values(STATUS_PARAMS)) as Record<StatusParam, ListingStatus>
 
 /** How a record's row reads its labels and the block's copy. */
-type RowLabels = { statuses: Record<ListingStatus, string>; copy: RecordListingCopy }
+type RowLabels = { statuses: Record<ListingStatus, string>; announcementDue: string; copy: RecordListingCopy }
 
 /** A record's row, built once the labels are known. The ranking, filters and page count need no labels. */
 type RowOf = (labels: RowLabels) => ListingRowView
@@ -161,8 +161,12 @@ function cardDate(
 }
 
 /** The card's status tag, its look from the status. */
-const toStatus = (labels: RowLabels, status: ListingStatus | null, detail: string | null = null): ListingRowView['status'] =>
-  status ? { label: labels.statuses[status], variant: STATUS_VARIANTS[status], detail } : null
+const toStatus = (
+  labels: RowLabels,
+  status: ListingStatus | null,
+  detail: string | null = null,
+  label: string | null = null,
+): ListingRowView['status'] => (status ? { label: label || labels.statuses[status], variant: STATUS_VARIANTS[status], detail } : null)
 
 /** The card link's accessible name: the visible lines in order, stega removed, comma-separated. */
 const ariaLabel = (parts: (string | null | undefined)[]): string =>
@@ -245,7 +249,13 @@ function toRecords(tab: SharedListingsTab, data: SharedListingsData, today: stri
                 date: cardDate({ ...edition, startDate, endDate: stegaClean(edition.endDate) }, labels.copy.dateFallbackLabel),
                 dateTime: null,
                 typeLabel: null,
-                status: toStatus(labels, status, detail),
+                // An edition announced in public: the row reads "Public announcement due"; the filter keeps "Ceremony due".
+                status: toStatus(
+                  labels,
+                  status,
+                  detail,
+                  status === 'ceremonyDue' && stegaClean(edition.publicAnnouncement) ? labels.announcementDue : null,
+                ),
                 image: toImage(edition.logo),
               })
             },
@@ -407,9 +417,10 @@ export function toRecordListingView(block: RecordListingBlock, context: RecordLi
   }
 
   const copy = toCopy(block)
-  const statuses = statusLabels(copy, toStatuses(data.statuses))
+  const editionStatuses = toStatuses(data.statuses)
+  const statuses = statusLabels(copy, editionStatuses)
   const regions = regionTitles(data)
-  const labels: RowLabels = { statuses, copy }
+  const labels: RowLabels = { statuses, announcementDue: editionStatuses.announcementDueLabel, copy }
   const start = (state.page - 1) * LISTING_PAGE_SIZE
   const rows = records.slice(start, start + LISTING_PAGE_SIZE).map((record) => record.item.row(labels))
   const total = records.length

@@ -137,6 +137,14 @@ export const awardsProgramme = defineType({
       initialValue: false,
     }),
     defineField({
+      name: 'publicAnnouncement',
+      title: 'Public announcement instead of a ceremony',
+      type: 'boolean',
+      group: 'header',
+      fieldset: 'dates',
+      initialValue: false,
+    }),
+    defineField({
       name: 'nominationsOpeningDate',
       title: 'Opening date',
       type: 'date',

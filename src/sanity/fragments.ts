@@ -856,7 +856,8 @@ export const BLOCKS_PROJECTION = /* groq */ `
 // The status still reads the dates when `hideDateTime` is set; only the date in the meta line is left out.
 export const OTHER_AWARDS_EDITION = /* groq */ `
   _id, title, "slug": slug.current, "programmeId": programme._ref,
-  startDate, endDate, hideDateTime, country, nominationsOpeningDate, nominationsClosingDate
+  startDate, endDate, hideDateTime, country, nominationsOpeningDate, nominationsClosingDate,
+  publicAnnouncement
 `
 
 // The award category page's sidebar: upcoming editions of other programmes (`$programme` is the page's programme

@@ -19,7 +19,7 @@ import {
   type AwardsProgrammePageCopyKey,
   type EditionStatusCopy,
 } from '@/lib/awards-programme-copy'
-import { EDITION_STATUS_LABELS, editionStatus } from '@/lib/awards-status'
+import { editionStatus, editionStatusLabelKey } from '@/lib/awards-status'
 import { countryName } from '@/lib/countries'
 import { formatLongDate, formatWeekdayDate } from '@/lib/dates'
 import type { AdUnits } from '@/lib/gam'
@@ -239,7 +239,7 @@ function toOpenProgramme(
     key: edition._id,
     title,
     href: sharedRecordHref('awardsProgramme', edition.slug, 'clearview'),
-    status: status ? statuses[EDITION_STATUS_LABELS[status]] || null : null,
+    status: status ? statuses[editionStatusLabelKey(status, stegaClean(edition.publicAnnouncement))] || null : null,
     highlight: true,
     meta: deadline ? [`${deadlineLabel} ${deadline}`] : [],
   }
@@ -280,7 +280,7 @@ export function toAwardsProgrammeView({
   )
   // Nominations are open (or about to open) while the closing date is today or later.
   const nominationsOpen = status === 'submissionsOpen' || status === 'launchingSoon'
-  const statusLabel = status ? statuses[EDITION_STATUS_LABELS[status]] || null : null
+  const statusLabel = status ? statuses[editionStatusLabelKey(status, stegaClean(edition.publicAnnouncement))] || null : null
   const year = stegaClean(edition.startDate)?.slice(0, 4)
   const previousHref = edition.programme ? sharedRecordHref('awardsProgramme', history?.previous?.slug, 'clearview') : null
   const videoId = stegaClean(edition.highlightsVideoId)?.trim()
