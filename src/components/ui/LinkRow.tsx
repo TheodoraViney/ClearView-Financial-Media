@@ -30,7 +30,7 @@ export function LinkRow({
   href: string
   label: string
   chevronAlign?: keyof typeof CHEVRON_ALIGN
-  /** Opens in a new tab, for links that leave the site (Acclaim on Issuu). */
+  /** Opens in a new tab, for links that leave the page (an Acclaim magazine's PDF). */
   newTab?: boolean
   image?: MediaImage | null
 }) {

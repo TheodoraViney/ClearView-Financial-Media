@@ -9,7 +9,7 @@ import { cx } from './cx'
 export type EmbedConsentCopy = { text: string; button: string }
 
 /**
- * A third-party player (Vimeo, YouTube, Issuu, libsyn) that loads only once the reader allows functional cookies, and
+ * A third-party player (Vimeo, YouTube, libsyn) that loads only once the reader allows functional cookies, and
  * goes again when they withdraw. Until then a box of the same size explains why and opens the cookie settings. The
  * server always renders the box, since consent is only known in the browser.
  */

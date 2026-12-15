@@ -69,8 +69,8 @@ export function safeHref(value: string | null | undefined): string | null {
 }
 
 /**
- * A research report's download target, on the report page and in the highlights promo: the form or Issuu link first,
- * the uploaded PDF only without one.
+ * A research report's download target, on the report page and in the highlights promo: the download URL or form
+ * first, the uploaded PDF only without one. Every report has its PDF uploaded today; the URL field stays.
  */
 export function researchDownloadHref(report: {
   downloadUrl?: string | null

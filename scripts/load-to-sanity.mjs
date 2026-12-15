@@ -671,9 +671,9 @@ function prose(html, context, plan) {
 
   // The converter removes what richText has no member for and reports it
   // rather than dropping it silently. Those reports stop at the converter, so
-  // they are carried up here: 12 iframes (11 Photobucket, 1 Twitter widget)
-  // and 50 tables across the corpus are content that will not be on the
-  // migrated page. The 25 Vimeo and Issuu iframes are kept as `embed` blocks.
+  // they are carried up here: 21 iframes (11 Photobucket, 9 Issuu, 1 Twitter
+  // widget) and 50 tables across the corpus are content that will not be on
+  // the migrated page. The 16 Vimeo iframes are kept as `embed` blocks.
   for (const embed of notes.embeds) plan.embeds.push({ where: context.where, provider: embed.provider, id: embed.id })
   for (const iframe of notes.iframes) {
     plan.removed.push(`${context.where}: <iframe> removed, ${iframe.reason || 'no richText member for it'} — ${String(iframe.src || iframe).slice(0, 80)}`)

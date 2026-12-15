@@ -47,12 +47,12 @@ GA4 counts them in its Key events reports.
 | `sponsorship_enquiry` | The sponsorship enquiry form is sent successfully. | None. |
 | `contact_enquiry` | The contact form is sent successfully. | None. |
 | `award_entry_click` | A reader clicks an awards programme's register or enter button, which goes to the external entry form. | **Awards programme**: the programme's title. `link_url`: the address of the entry form. |
-| `report_download` | A reader clicks a research report's download button. | **Report**: the report's title. `link_url`: the address the button opens. |
+| `report_download` | A reader clicks the download button of a research report or of an event's post-event report. | **Report**: the research report's title, or the event's title for a post-event report. `link_url`: the address the button opens. |
 
 How to read two of them:
 
 - `newsletter_signup` counts signups started. `newsletter_confirm` counts signups the reader confirmed. The gap between them is readers who never clicked the email link.
-- `report_download` counts clicks on the download button. The button opens the report's download form, its Issuu page, or the PDF itself, whichever the report has. It counts requests started, not files delivered. When the button opens the PDF, GA4 also records its automatic `file_download` event for the same click.
+- `report_download` counts clicks on the download button. The button opens the report's PDF, or its download form if a research report has one. It counts requests started, not files delivered. When the button opens the PDF, GA4 also records its automatic `file_download` event for the same click.
 
 ## 3. Other events
 

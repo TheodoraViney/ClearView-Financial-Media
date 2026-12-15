@@ -306,7 +306,7 @@ export const conferenceEvent = defineType({
       group: 'postEventReport',
       options: { collapsible: false },
       // The last section of the page, headed and linked in the section navigation by its title. Optional, but a
-      // title needs content and content needs a title.
+      // title needs content or a PDF, and either needs a title. The PDF shows as a download button under the content.
       fields: [
         defineField({
           name: 'title',
@@ -314,9 +314,9 @@ export const conferenceEvent = defineType({
           type: 'string',
           validation: (Rule) =>
             Rule.custom((value: string | undefined, context) => {
-              const content = (context.parent as { content?: unknown[] } | undefined)?.content
+              const parent = context.parent as { content?: unknown[]; pdf?: { asset?: unknown } } | undefined
 
-              return value?.trim() || !content?.length ? true : 'Required'
+              return value?.trim() || (!parent?.content?.length && !parent?.pdf?.asset) ? true : 'Required'
             }),
         }),
         defineField({
@@ -325,10 +325,16 @@ export const conferenceEvent = defineType({
           type: 'richText',
           validation: (Rule) =>
             Rule.custom((value: unknown[] | undefined, context) => {
-              const title = (context.parent as { title?: string } | undefined)?.title
+              const parent = context.parent as { title?: string; pdf?: { asset?: unknown } } | undefined
 
-              return value?.length || !title?.trim() ? true : 'Required'
+              return value?.length || parent?.pdf?.asset || !parent?.title?.trim() ? true : 'Add content or a PDF'
             }),
+        }),
+        defineField({
+          name: 'pdf',
+          title: 'Report PDF',
+          type: 'file',
+          options: { accept: 'application/pdf' },
         }),
       ],
     }),

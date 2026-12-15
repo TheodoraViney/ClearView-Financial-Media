@@ -45,9 +45,10 @@ import { seoField } from '../objects/seo'
  * field cannot hold a PDF, so the two are split here and the migration routes each
  * attachment by its MIME type.
  *
- * `download_url` holds a download form or an Issuu link: 9 Profundcom forms,
- * 2 Issuu links, 1 Jotform. The download button uses it first and falls back to
- * `downloadFile` only when it is empty.
+ * `download_url` held a download form or an Issuu link in WordPress. Every
+ * resource now has its PDF in `downloadFile`; `downloadUrl` stays as a field.
+ * The download button uses it first and falls back to `downloadFile` only when
+ * it is empty.
  */
 /** A section of the Executive Summary page: a heading beside its text. */
 const executiveSummarySectionMember = defineArrayMember({

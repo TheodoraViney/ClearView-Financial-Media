@@ -95,7 +95,7 @@ export const articlePage = defineType({
     // The cookie button opens the cookie settings.
     label('embedConsentText', 'Cookie notice', {
       fieldset: 'embed',
-      description: 'Shown instead of a video, podcast or Issuu player until the reader allows cookies.',
+      description: 'Shown instead of a video or podcast player until the reader allows cookies.',
     }),
     label('embedConsentButton', 'Cookie button', { fieldset: 'embed' }),
     label('recommendedHeading', 'Recommended heading'),
