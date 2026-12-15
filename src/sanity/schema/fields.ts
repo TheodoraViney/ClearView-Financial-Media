@@ -4,6 +4,7 @@ import {
   type Path,
   type ReferenceFilterResolver,
   type SlugIsUniqueValidator,
+  type SlugRule,
   type StringRule,
   type ValidationContext,
   defineArrayMember,
@@ -42,6 +43,17 @@ export const altField = defineField({
 
 export { EVENT_COUNTRIES } from '@/lib/countries'
 export { ANCHOR_ID } from '@/lib/links'
+
+/**
+ * A URL slug as the Generate button makes it: lowercase letters, digits, hyphens and underscores. The site matches a
+ * slug exactly, so a slug typed by hand with a capital letter or a space gave a 404 on the address editors expected.
+ */
+export const urlSlugValidation = (Rule: SlugRule) =>
+  Rule.required().custom((value) =>
+    !value?.current || /^[a-z0-9_-]+$/.test(value.current)
+      ? true
+      : 'Use lowercase letters, digits and hyphens only, no spaces. Press Generate to make the slug from the title.',
+  )
 
 /** `HH:mm` clock time, kept apart from the date exactly as the source stores it. */
 export const timeField = (name: string, title: string, group?: string) =>

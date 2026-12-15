@@ -16,7 +16,7 @@ import { AutoFillPicksInput } from '@/sanity/components/auto-fill-picks-input'
 import { PeopleSortInput } from '@/sanity/components/people-sort-input'
 import { ResearchGenerateInput } from '@/sanity/components/research-generate-input'
 
-import { altField, keyFindingMember, legacyWpIdField } from '../fields'
+import { altField, keyFindingMember, legacyWpIdField, urlSlugValidation } from '../fields'
 import { blocksTextLength, paragraphsBlock } from '../objects/rich-text'
 import { seoField } from '../objects/seo'
 
@@ -105,7 +105,7 @@ export const resource = defineType({
       group: 'details',
       options: { source: 'title', maxLength: 96 },
       description: 'Changing it breaks a live URL.',
-      validation: (Rule) => Rule.required(),
+      validation: urlSlugValidation,
     }),
     defineField({
       name: 'publishedAt',

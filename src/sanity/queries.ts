@@ -156,6 +156,12 @@ export const POST_QUERY = defineQuery(`
   }
 `)
 
+// The stored slug of this brand's post whose slug equals $slug in any letter case ($slug lowercased). The post page
+// runs it only when POST_QUERY found nothing, to redirect an address that differs from the slug in case alone.
+export const POST_SLUG_ANY_CASE_QUERY = defineQuery(`
+  *[_type == "post" && lower(slug.current) == $slug && $brand in brands][0].slug.current
+`)
+
 // The brand's post index: one cached result per brand that every automatic post list derives its items from
 // (src/sanity/post-index.ts): the block fills on pages (Top stories, News Analysis, News in Brief, Weekly Roundup, Top
 // Picks, Explore posts cards, Sponsored content) and Recommended under each article. It filters the whole post type,

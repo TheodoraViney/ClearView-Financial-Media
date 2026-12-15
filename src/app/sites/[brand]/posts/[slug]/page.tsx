@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import { stegaClean } from 'next-sanity'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 
 import {
@@ -27,7 +27,13 @@ import {
 } from '@/sanity/live'
 import { mostReadAutoFill } from '@/sanity/most-read'
 import { fetchPostIndex, recommendedFill } from '@/sanity/post-index'
-import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY, POST_QUERY, RECENT_POST_SLUGS_QUERY } from '@/sanity/queries'
+import {
+  ARTICLE_PAGE_QUERY,
+  MOST_READ_QUERY,
+  POST_QUERY,
+  POST_SLUG_ANY_CASE_QUERY,
+  RECENT_POST_SLUGS_QUERY,
+} from '@/sanity/queries'
 import { canonicalUrl, pageMetadata, recordShareImage, SEO_FETCH } from '@/sanity/seo'
 import { PLACEHOLDER_SLUG, prerendersContent, withPlaceholder } from '@/sanity/static-params'
 
@@ -148,6 +154,30 @@ async function DynamicPost({ brand, slug }: { brand: EditorialBrandKey; slug: st
   )
 }
 
+// A post's address must match its slug exactly. An address that differs only in letter case, such as a slug typed with
+// capitals and a link lowercased on the way, redirects to the stored slug. The redirect is temporary, so a browser does
+// not keep it after the slug is corrected. Only plain slug characters are looked up: anything else is not a post.
+async function slugInOtherCase({
+  brand,
+  slug,
+  perspective,
+  variant,
+}: { brand: EditorialBrandKey; slug: string } & Pick<DynamicFetchOptions, 'perspective' | 'variant'>) {
+  if (!/^[\w-]+$/.test(slug)) {
+    return null
+  }
+
+  const { data } = await cachedSanity({
+    query: POST_SLUG_ANY_CASE_QUERY,
+    params: { brand, slug: slug.toLowerCase() },
+    perspective,
+    variant,
+    stega: false,
+  })
+
+  return data && data !== slug ? data : null
+}
+
 async function CachedPost({
   brand,
   slug,
@@ -186,6 +216,12 @@ async function CachedPost({
   ])
 
   if (!post) {
+    const stored = await slugInOtherCase({ brand, slug, perspective, variant })
+
+    if (stored) {
+      redirect(postPath(stored))
+    }
+
     notFound()
   }
 
