@@ -247,23 +247,44 @@ export async function pageMetadata(input: PageMetadataInput): Promise<Metadata> 
 }
 
 const FAVICON_SIZES = [32, 192] as const
+/** `/favicon.ico`: 48×48, the smallest size Google Search asks a favicon to be. */
+const FAVICON_ICO_SIZE = 48
+
+/** The favicon's Sanity CDN address without loader parameters, or null without a favicon. */
+function faviconBase(favicon: SanityImage | null | undefined): string | null {
+  const media = toImage(favicon ? { asset: favicon.asset } : null)
+
+  return media ? (media.src.split('?', 1)[0] ?? media.src) : null
+}
+
+/** A square PNG rendition of the favicon, resized on the Sanity CDN. */
+function faviconPng(base: string, size: number): string {
+  return `${base}?w=${size}&h=${size}&fit=crop&fm=png`
+}
+
+/** The brand's favicon as a 48×48 PNG for `/favicon.ico`, or null without a favicon in Brand settings. */
+export function brandFaviconIco(favicon: SanityImage | null | undefined): string | null {
+  const base = faviconBase(favicon)
+
+  return base ? faviconPng(base, FAVICON_ICO_SIZE) : null
+}
 const APPLE_ICON_SIZE = 180
 
 /**
  * The brand's favicon from Brand settings as explicit links: an SVG as itself (any size) with PNG renditions for
  * browsers without SVG favicons, a PNG resized on the Sanity CDN; plus a 180×180 PNG apple-touch icon. Undefined
- * without a favicon: browsers then ask for /favicon.ico, the generic fallback.
+ * without a favicon. Browsers ask for /favicon.ico wherever a page names no icon (an XML file, for one), answered by
+ * src/app/sites/[brand]/favicon.ico/route.ts with the same favicon.
  */
 export function brandIcons(favicon: SanityImage | null | undefined): Metadata['icons'] {
-  const media = toImage(favicon ? { asset: favicon.asset } : null)
+  const base = faviconBase(favicon)
 
-  if (!media) {
+  if (!base) {
     return undefined
   }
 
-  const base = media.src.split('?', 1)[0] ?? media.src
   const svg = base.endsWith('.svg')
-  const png = (size: number) => `${base}?w=${size}&h=${size}&fit=crop&fm=png`
+  const png = (size: number) => faviconPng(base, size)
 
   return {
     icon: [
