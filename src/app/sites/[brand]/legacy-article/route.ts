@@ -17,6 +17,7 @@ import {
   LEGACY_REDIRECTS_DIR,
   LEGACY_URL_HEADER,
   legacyArticleId,
+  legacyGarbledArticleId,
   legacyKeyCandidates,
   legacyLooseKeyCandidates,
   legacyShard,
@@ -192,7 +193,9 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
       const keys = legacyKeyCandidates(legacy.pathname, legacy.search)
       target = mapTarget(await lookupLegacyTarget([...keys, ...keys.map((key) => key.toLowerCase())]))
 
-      const id = target ? null : legacyArticleId(legacy.search)
+      const id = target
+        ? null
+        : (legacyArticleId(legacy.search) ?? legacyGarbledArticleId(legacy.pathname, legacy.search))
 
       if (id !== null) {
         target = await archiveTarget(id)
