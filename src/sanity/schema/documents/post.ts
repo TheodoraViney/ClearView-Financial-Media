@@ -5,7 +5,7 @@ import { BRIEF_MAX_CHARS, BRIEF_TARGET_MIN_CHARS } from '@/lib/brief-prompt'
 
 import { BriefTextInput } from '@/sanity/components/brief-text-input'
 
-import { imageField } from '../fields'
+import { imageField, urlSlugValidation } from '../fields'
 import { seoField } from '../objects/seo'
 
 type RefValue = { _ref?: string } | undefined
@@ -59,7 +59,7 @@ export const post = defineType({
       type: 'slug',
       group: 'content',
       options: { source: 'title' },
-      validation: (Rule) => Rule.required(),
+      validation: urlSlugValidation,
     }),
     defineField({
       name: 'publishedAt',
