@@ -22,7 +22,9 @@
  * differs from the sitemap's only in case resolves; spellings that differ only
  * in case but lead to different articles also keep their own keys.
  * Each article title also gets a loose key (legacyLooseKey: no punctuation, no
- * `/html/`), the fallback for links that spell a title differently.
+ * `/html/`), the fallback for links that spell a title differently; a title
+ * shared by several articles leads to the one with the highest legacy id (the
+ * CSV `id` for a post or resource target).
  *
  * Fails, writing nothing, on a target off its brand's host, a target path
  * starting `//` or holding a backslash, a target that is not an article's off
@@ -104,6 +106,8 @@ for (const name of ['legacy_url', 'domain', 'target_url']) {
 }
 
 const shards = new Map()
+/** Legacy id of each post or resource target, whose path holds none: ranks reused titles (looseLegacyKeys). */
+const legacyIds = new Map()
 const errors = []
 let entries = 0
 let crossBrand = 0
@@ -175,6 +179,12 @@ for (const line of lines.slice(1)) {
 
   add(key, value)
 
+  const id = Number(row[column.id])
+
+  if (isArticle && !target.pathname.startsWith('/archive/') && Number.isInteger(id) && id > 0) {
+    legacyIds.set(value, Math.max(id, legacyIds.get(value) ?? 0))
+  }
+
   if (BARE_ARTICLE_SCRIPT.test(key)) {
     add(key.slice(0, -1), value)
   }
@@ -190,7 +200,7 @@ if (errors.length > 0) {
 
 const exact = new Map([...shards.values()].flatMap((map) => Object.entries(map)))
 const { map: folded, exceptions } = foldLegacyKeyCase(exact)
-const loose = looseLegacyKeys(exact)
+const loose = looseLegacyKeys(exact, legacyIds)
 const written = new Map()
 
 for (const [key, value] of [...folded, ...loose]) {

@@ -1,7 +1,7 @@
 import { brandUrl, type BrandKey } from '@/brands'
 
 import { CATEGORIES_PATH } from './categories'
-import { withoutLegacyPhpSuffix } from './legacy-redirects'
+import { legacyEncodedQueryId, withoutLegacyPhpSuffix } from './legacy-redirects'
 import { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from './links'
 
 /**
@@ -69,12 +69,20 @@ export function isLegacyPagePath(pathname: string, brand: BrandKey): boolean {
   return brand === 'clearview' ? wealthAwardsFile(pathname) !== null : legacyScript(pathname) !== null
 }
 
-/** The article id of a legacy print or share view (`printarticle.php?id=N`, `sharearticle.php?id=N`), else null. */
+/**
+ * The article id of a legacy print or share view (`printarticle.php?id=N`, `sharearticle.php?id=N`, or that query
+ * encoded as a whole, legacyEncodedQueryId), else null.
+ */
 export function legacyPrintArticleId(pathname: string, searchParams: URLSearchParams): number | null {
   const script = legacyScript(pathname)
+
+  if (script !== 'printarticle' && script !== 'sharearticle') {
+    return null
+  }
+
   const id = searchParams.get('id')?.trim()
 
-  return (script === 'printarticle' || script === 'sharearticle') && id && LEGACY_ID.test(id) ? Number(id) : null
+  return id && LEGACY_ID.test(id) ? Number(id) : legacyEncodedQueryId(searchParams)
 }
 
 /** A query value as the legacy site compared it: decoded, `+` as a space, trimmed, case and repeated spaces ignored. */

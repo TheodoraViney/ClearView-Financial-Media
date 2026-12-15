@@ -76,6 +76,53 @@ export function legacyArticleId(search: string): number | null {
   return match ? Number(match[1]) : null
 }
 
+/** `…%3Fid%3DN` closing a path: the `?id=N` encoded along with a twice-encoded title. */
+const ENCODED_TRAILING_LEGACY_ID = /%3Fid%3D([1-9]\d{0,8})$/i
+
+/**
+ * `id=N` closing an HTML attribute that opens the next one: a link copied with the rest of its anchor
+ * (`?id=207010%22+target%3D%22_blank%22`). Only `" name="` may follow the id, so a probe such as `id=N" AND …` stays a miss.
+ */
+const ATTRIBUTE_TAIL_LEGACY_ID_PARAM = /(?:^|[?&]|%3F)id=([1-9]\d{0,8})(?:%22|")(?:\+|%20)[a-z][a-z-]*(?:%3D|=)(?:%22|")/i
+
+/**
+ * The article id of a legacy URL that legacyArticleId misses, in two spellings seen in links: a path without a query
+ * ending `%3Fid%3DN` (`…-Investment-Opportunities%3Fid%3D203530`), and `id=N` followed by the rest of an HTML anchor.
+ * Anything else after the id still names no article.
+ */
+export function legacyGarbledArticleId(pathname: string, search: string): number | null {
+  const match = search === '' ? ENCODED_TRAILING_LEGACY_ID.exec(pathname) : ATTRIBUTE_TAIL_LEGACY_ID_PARAM.exec(search)
+
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * `id=N` from a query sent encoded as a whole (`?id%3D16150%26utm_source%3Dchatgpt.com=`): its one parameter, without
+ * a value, reads as a query once decoded.
+ */
+export function legacyEncodedQueryId(searchParams: URLSearchParams): number | null {
+  const entries = [...searchParams]
+
+  if (entries.length !== 1 || entries[0][1] !== '' || !entries[0][0].includes('=')) {
+    return null
+  }
+
+  const id = new URLSearchParams(entries[0][0]).get('id')
+
+  return id && LEGACY_ID.test(id) ? Number(id) : null
+}
+
+/**
+ * A query that is the rest of a title cut short by an unencoded `?`, split again at each `&` of the title into empty
+ * parameters as clients write them back (`?-_dash_-Rothschild-=&-Co%2C-BNY-Mellon-WM-=`): read back as the title text
+ * (`?-_dash_-Rothschild-&-Co%2C-BNY-Mellon-WM-`). Null for any other query.
+ */
+const AMPERSAND_TITLE_QUERY = /^\?(?:-|_dash_)[^=&]*=(?:&[^=&]+=)+$/
+
+function ampersandTitleQuery(search: string): string | null {
+  return AMPERSAND_TITLE_QUERY.test(search) ? search.replaceAll('=', '') : null
+}
+
 /**
  * Map keys to try for a legacy article URL, in order. First, when a `?` in the title came unencoded, the path and
  * query read back as one path with any closing `?id=N` kept as the id: the map's key for such a title holds the `?`
@@ -84,6 +131,13 @@ export function legacyArticleId(search: string): number | null {
  * name another article, so the id decides instead.
  */
 export function legacyKeyCandidates(pathname: string, search: string): string[] {
+  const titleQuery = ampersandTitleQuery(search)
+
+  // The path alone is the title cut short, often a reused column title: only the whole title may match.
+  if (titleQuery !== null) {
+    return [legacyKey(pathname + titleQuery, new URLSearchParams())]
+  }
+
   const params = new URLSearchParams(search)
   const keys: string[] = []
 
@@ -169,6 +223,15 @@ export function legacyLooseKey(path: string): string | null {
  * a reused column title (`What's New In Investments, Funds?`) and would lead to another article.
  */
 export function legacyLooseKeyCandidates(pathname: string, search: string): string[] {
+  const titleQuery = ampersandTitleQuery(search)
+
+  // As in legacyKeyCandidates: the whole title or nothing.
+  if (titleQuery !== null) {
+    const key = legacyLooseKey(pathname + titleQuery)
+
+    return key === null ? [] : [key]
+  }
+
   // A closing `=` is how some clients send a bare query (`?-Trump-Might-Put-That-On-The-Menu=`).
   const rest = search.replace(TRAILING_LEGACY_ID, '$1').replace(/=$/, '')
   const queryId = new URLSearchParams(search).get('id')?.trim() ?? ''
@@ -184,9 +247,13 @@ export function legacyLooseKeyCandidates(pathname: string, search: string): stri
 /**
  * Loose keys for the map's article keys (legacy article paths): each leads to the article its titles name; titles
  * that meet in one loose key but lead to different articles (a reused title, such as a daily column) lead to the
- * most recent article, the rule for a reused legacy address.
+ * most recent article, the rule for a reused legacy address. `legacyIds` gives the legacy id of each post or resource
+ * target (an article brought into the CMS), whose path holds none.
  */
-export function looseLegacyKeys(map: ReadonlyMap<string, string>): Map<string, string> {
+export function looseLegacyKeys(
+  map: ReadonlyMap<string, string>,
+  legacyIds: ReadonlyMap<string, number> = new Map(),
+): Map<string, string> {
   const groups = new Map<string, Set<string>>()
 
   for (const [key, value] of map) {
@@ -198,14 +265,19 @@ export function looseLegacyKeys(map: ReadonlyMap<string, string>): Map<string, s
     }
   }
 
-  return new Map([...groups].map(([loose, values]) => [loose, latestLegacyTarget([...values])]))
+  return new Map([...groups].map(([loose, values]) => [loose, latestLegacyTarget([...values], legacyIds)]))
 }
 
-/** The value leading to the most recent article (ids are sequential); ties (non-archive targets) take the lesser value. */
-function latestLegacyTarget(values: readonly string[]): string {
+/**
+ * The value leading to the most recent article (ids are sequential): an archive target by the id in its path, a post
+ * or resource by its legacy id in `legacyIds`. Ties (targets without an id) take the lesser value.
+ */
+function latestLegacyTarget(values: readonly string[], legacyIds: ReadonlyMap<string, number> = new Map()): string {
+  const rankOf = (value: string) => targetArchiveId(value) ?? legacyIds.get(value) ?? -1
+
   return values.reduce((best, value) => {
-    const rank = targetArchiveId(value) ?? -1
-    const bestRank = targetArchiveId(best) ?? -1
+    const rank = rankOf(value)
+    const bestRank = rankOf(best)
 
     return rank > bestRank || (rank === bestRank && value < best) ? value : best
   })
