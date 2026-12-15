@@ -198,10 +198,11 @@ export const config = {
   // archive-media is rewritten to the archive Worker in next.config and must keep its path.
   // Dotted paths are skipped, so robots.txt, llms.txt, the sitemaps and the legacy .php paths are listed on their own.
   matcher: [
-    '/((?!api|archive-media/|_next/static|_next/image|favicon.ico|.*\\..*).*)',
+    '/((?!api|archive-media/|_next/static|_next/image|.*\\..*).*)',
     // The internal prefix with a dotted last segment (/sites/{brand}/robots.txt), so the 404 above covers it too.
     '/sites/:path*',
     '/robots.txt',
+    '/favicon.ico',
     '/llms.txt',
     '/sitemap.xml',
     '/sitemap/:file',
