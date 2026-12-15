@@ -696,7 +696,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         }
       },
       faq[]{ _key, question, answer[]{ ${ARTICLE_BODY} } },
-      "acclaimLink": coalesce(acclaim->pdf.asset->url, acclaim->link),
+      "acclaimLink": acclaim->pdf.asset->url,
       "acclaimThumbnail": acclaim->thumbnailImage{ ${IMAGE} }
     },
     _type == "conferenceEvent" => {

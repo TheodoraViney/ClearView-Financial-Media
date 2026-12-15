@@ -351,9 +351,9 @@ export function awardCategoryHref(
 }
 
 /**
- * Href of an Acclaim magazine: the record's uploaded PDF, else its `link` (Issuu or any page), opened in a new tab. There is
- * no Acclaim page on the site; the legacy `/acclaim/{slug}/` addresses redirect to the programme page
- * (docs/migration-baseline.md). Null unless `safeHref` allows it.
+ * Href of an Acclaim magazine: the record's uploaded PDF, opened in a new tab. There is no Acclaim page on the site;
+ * the legacy `/acclaim/{slug}/` addresses redirect to the programme page (docs/migration-baseline.md). Null unless
+ * `safeHref` allows it.
  */
 export function acclaimHref(link: string | null | undefined): string | null {
   return safeHref(link)
