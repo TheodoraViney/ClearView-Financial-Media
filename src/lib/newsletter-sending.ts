@@ -15,12 +15,14 @@ import {
   createEmailCampaign,
   type EmailCampaign,
   type EmailCampaignFields,
+  getContact,
   getEmailCampaign,
   isEmailCampaignEditable,
   sendEmailCampaignNow,
   sendEmailCampaignTest,
   unscheduleEmailCampaign,
   updateEmailCampaign,
+  upsertContact,
 } from './brevo'
 import { formatIssueDate, newsletterSubject } from './newsletter-date'
 import { renderNewsletterEmail, type NewsletterEmailBanner } from './newsletter-email'
@@ -34,6 +36,12 @@ import type { StudioUser } from './studio-auth'
  * and writes its result to the published issue and its draft together, so Studio's lock logic reads the same status
  * from either version.
  */
+
+/**
+ * Brevo list NEWSLETTER_TEST. Brevo sends a test only to a contact on some list, so a Studio user who is not a contact,
+ * or is on no list, is put on this one before their first test. No real campaign targets it.
+ */
+const NEWSLETTER_TEST_LIST_ID = 172
 
 export const NEWSLETTER_ACTIONS = ['test', 'send', 'schedule', 'cancel', 'sync'] as const
 
@@ -517,7 +525,10 @@ async function sendTest(
     throw new NewsletterActionError(409, 'This issue is already scheduled or sent. Cancel a scheduled issue to test it again.')
   }
 
-  if (!user.email) {
+  // Brevo matches test addresses case-sensitively against contacts, which it stores in lower case.
+  const email = user.email?.trim().toLowerCase()
+
+  if (!email) {
     throw new NewsletterActionError(400, 'Your Sanity account has no email address to send the test to.')
   }
 
@@ -530,13 +541,15 @@ async function sendTest(
     fields,
   )
 
+  await ensureTestRecipient(email)
+
   try {
-    await sendEmailCampaignTest(campaignId, [user.email])
+    await sendEmailCampaignTest(campaignId, [email])
   } catch (error) {
     if (error instanceof BrevoError && error.status === 400) {
       throw new NewsletterActionError(
         400,
-        testRefusalMessage(error, user.email),
+        testRefusalMessage(error, email),
         `Brevo refused the test address: ${error.status} ${error.code ?? ''}`,
       )
     }
@@ -547,8 +560,22 @@ async function sendTest(
   return {
     status: (version.status as IssueStatus | null) ?? 'draft',
     campaignId,
-    message: `Test sent to ${user.email}.`,
+    message: `Test sent to ${email}.`,
   }
+}
+
+/**
+ * Makes the address a Brevo contact on at least one list, adding it to NEWSLETTER_TEST when it is on none.
+ * A blocklisted contact is left alone: Brevo refuses the test and the editor sees why.
+ */
+async function ensureTestRecipient(email: string): Promise<void> {
+  const contact = await getContact(email)
+
+  if (contact && (contact.listIds.length > 0 || contact.emailBlacklisted)) {
+    return
+  }
+
+  await upsertContact({ email, listIds: [NEWSLETTER_TEST_LIST_ID] })
 }
 
 /** Brevo's reason for refusing a test address, from the error body's address lists. */
