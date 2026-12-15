@@ -12,9 +12,9 @@ import { altField, legacyWpIdField } from '../fields'
  * its own ratio, cut at the bottom past A4 height, so it has no hotspot.
  *
  * Studio shows Title, Magazine PDF, Thumbnail image and Awards programme. The rest is WordPress data the site does not
- * read, kept but hidden: the slug (kept for the legacy `/acclaim/{slug}/` redirects, so not required on new records),
- * the Issuu id and embed code, and the legacy id. `programme` is not read by the site either; it tells editors which
- * programme a magazine belongs to.
+ * read, kept but hidden: the slug (kept for the legacy `/acclaim/{slug}/` redirects, so not required on new records)
+ * and the legacy id. `programme` is not read by the site either; it tells editors which programme a magazine belongs
+ * to. The WordPress Issuu id and embed code are not kept: Issuu is no longer used.
  */
 export const acclaim = defineType({
   name: 'acclaim',
@@ -53,21 +53,6 @@ export const acclaim = defineType({
       title: 'Awards programme',
       type: 'reference',
       to: [{ type: 'awardsProgrammeGroup' }],
-    }),
-    defineField({
-      name: 'issuuId',
-      title: 'Issuu ID',
-      type: 'string',
-      hidden: true,
-      validation: (Rule) =>
-        Rule.regex(/^[0-9a-f]{32}$/, { name: 'Issuu document hash', invert: false }),
-    }),
-    defineField({
-      name: 'embedCode',
-      title: 'Issuu embed code',
-      type: 'text',
-      rows: 6,
-      hidden: true,
     }),
     { ...legacyWpIdField, hidden: true },
   ],
