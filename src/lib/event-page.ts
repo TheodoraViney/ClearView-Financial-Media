@@ -213,9 +213,11 @@ export type EventPageView = {
   /** The post-summit or post-forum report, headed and linked in the nav by its own title. */
   postEventReport: {
     heading: HeadingView
-    content: RichTextValue
+    content: RichTextValue | null
     /** The texts shown instead of an embedded player until the reader allows functional cookies. */
     consent: EmbedConsentCopy
+    /** The report's PDF, opened in a new tab from a button under the content. */
+    download: { label: string; href: string } | null
   } | null
   relatedEvents: { heading: HeadingView; items: OtherProgrammeView[] }
   ads: Pick<AdUnits, 'top' | 'side'>

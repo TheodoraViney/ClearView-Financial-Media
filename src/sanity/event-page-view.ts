@@ -20,7 +20,7 @@ import {
 import { EVENT_PAGE_COPY_KEYS, type EventPageCopy, type EventPageCopyKey } from '@/lib/event-page-copy'
 import type { AdUnits } from '@/lib/gam'
 import type { PersonView } from '@/lib/person'
-import { EVENT_LISTING_PATHS, isEventType, resolveHref, sharedRecordHref } from '@/lib/links'
+import { EVENT_LISTING_PATHS, isEventType, resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
 
 import { clipDescription, plainText, sectionHeading } from './awards-programme-view'
 import { toImage } from './image'
@@ -294,6 +294,8 @@ export function toEventPageView({
   const report = event.postEventReport
   const reportTitle = filled(report?.title) ? report.title : null
   const reportContent = richText(report?.content)
+  // The report's PDF opens from a download button under its content; left out without a button label.
+  const reportPdfHref = filled(copy.reportDownloadButton) ? safeHref(report?.pdfUrl) : null
   const venue = filled(event.venue?.title) ? event.venue.title : null
   const date = hideDateTime ? null : formatWeekdayDate(startDate, endDate)
   const startTime = hideDateTime ? null : timeRange(event.startTime, event.endTime)
@@ -365,13 +367,14 @@ export function toEventPageView({
         : null,
     venueInfo: venueItems.length > 0 ? { heading: sectionHeading(rawCopy.venueHeading), items: venueItems } : null,
     relatedCoverage: coverage.length > 0 ? { heading: sectionHeading(rawCopy.relatedCoverageHeading), links: coverage } : null,
-    // Shown only with both a title and content; the title is the heading.
+    // Shown only with a title and content or a PDF; the title is the heading.
     postEventReport:
-      reportTitle && reportContent
+      reportTitle && (reportContent || reportPdfHref)
         ? {
             heading: sectionHeading(reportTitle),
             content: reportContent,
             consent: { text: copy.embedConsentText, button: copy.embedConsentButton },
+            download: reportPdfHref ? { label: copy.reportDownloadButton, href: reportPdfHref } : null,
           }
         : null,
     relatedEvents: {

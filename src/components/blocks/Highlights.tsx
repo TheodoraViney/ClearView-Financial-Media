@@ -147,7 +147,7 @@ function toPromo(promo: Block['promo'], source: Source, brand: BrandKey): Highli
 
   const image = toImage(promo.image) ?? toImage(resource?.downloadThumbnail)
   const href = resolveHref(promo.link, brand)
-  // As the report page's download button: the form or Issuu link first, the PDF only without one.
+  // As the report page's download button: the download URL or form first, the uploaded PDF only without one.
   const downloadHref = resource ? researchDownloadHref(resource) : null
 
   return {

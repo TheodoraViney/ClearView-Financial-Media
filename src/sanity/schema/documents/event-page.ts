@@ -115,12 +115,14 @@ export const eventPage = defineType({
 
     ...section('relatedCoverage', 'relatedCoverageHeading', 'Related coverage', 'navRelatedCoverageLabel', 'Related Coverage'),
 
-    // The report's heading and menu link are the event's own title; its Issuu or Vimeo embed waits for cookies.
+    // The report's heading and menu link are its own title, set on the event. A Vimeo embed in its content waits for
+    // cookies; its PDF opens from the download button.
     label('embedConsentText', 'Cookie notice', 'This content is hosted by a third party and sets cookies. Allow functional cookies to view it.', {
       fieldset: 'postEventReport',
       description: 'Shown in the report player until the reader allows cookies.',
     }),
     label('embedConsentButton', 'Cookie button', 'Cookie settings', { fieldset: 'postEventReport' }),
+    label('reportDownloadButton', 'Download button', 'Download PDF', { fieldset: 'postEventReport' }),
 
     // Sidebar
     heading('relatedEventsHeading', 'Related events', { group: 'sidebar' }),

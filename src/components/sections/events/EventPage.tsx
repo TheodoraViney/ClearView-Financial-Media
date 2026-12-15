@@ -1,3 +1,4 @@
+import { stegaClean } from 'next-sanity'
 import { Fragment, type ReactNode } from 'react'
 
 import { RichText } from '@/components/sections/article/ArticleBody'
@@ -7,6 +8,7 @@ import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { AgendaList } from '@/components/ui/AgendaList'
 import { BIO_NAME_BUTTON } from '@/components/ui/bio-name'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
+import { Button } from '@/components/ui/Button'
 import { cx } from '@/components/ui/cx'
 import { DefinitionList } from '@/components/ui/DefinitionList'
 import { Heading } from '@/components/ui/Heading'
@@ -16,6 +18,7 @@ import { Meta } from '@/components/ui/Meta'
 import { PartnerCard } from '@/components/ui/PartnerCard'
 import { SectionNav } from '@/components/ui/SectionNav.client'
 import { TechDemoCard } from '@/components/ui/TechDemoCard'
+import { trackAttributes } from '@/lib/analytics'
 import type { HeadingView } from '@/lib/awards-programme'
 import type { EventAgendaTrackView, EventPageView } from '@/lib/event-page'
 import { adPositionLabel } from '@/lib/gam'
@@ -98,13 +101,31 @@ export function EventPage({ view }: { view: EventPageView }) {
       {(heading) => (
         <>
           {heading}
-          {/* Usually one Issuu publication, held until the reader allows functional cookies. */}
-          <RichText
-            value={postEventReport.content}
-            under={postEventReport.heading?.as ?? 'h1'}
-            embedCopy={postEventReport.consent}
-            className={TEXT}
-          />
+          {/* A Vimeo player in the content is held until the reader allows functional cookies. */}
+          {postEventReport.content && (
+            <RichText
+              value={postEventReport.content}
+              under={postEventReport.heading?.as ?? 'h1'}
+              embedCopy={postEventReport.consent}
+              className={TEXT}
+            />
+          )}
+          {postEventReport.download && (
+            // As the research report's download button: 44 then 40 from the header breakpoint, 20px sides, 16px
+            // download icon; full width on mobile. GA4's Report is the event's title: report titles repeat
+            // ("Post Forum Report").
+            <Button
+              href={postEventReport.download.href}
+              newTab
+              track={trackAttributes('report_download', { report: stegaClean(view.title) })}
+              icon="download-tray"
+              padding="wide"
+              size="compact"
+              className="w-full self-start md:w-auto"
+            >
+              {postEventReport.download.label}
+            </Button>
+          )}
         </>
       )}
     </Section>

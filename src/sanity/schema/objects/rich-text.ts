@@ -165,7 +165,7 @@ export const richTextVideoFile = defineArrayMember({
   },
 })
 
-/** A Vimeo or Issuu embed, stored as a provider and an id, never a URL or HTML. */
+/** A Vimeo embed, stored as a provider and an id, never a URL or HTML. */
 export const richTextEmbed = defineArrayMember({
   name: 'embed',
   title: 'Embed',
@@ -176,22 +176,21 @@ export const richTextEmbed = defineArrayMember({
       name: 'provider',
       title: 'Provider',
       type: 'string',
+      // Vimeo only since Issuu was dropped (post-event reports are PDFs now); kept as a field so the stored blocks and
+      // the front end's per-provider template stay as they are.
       options: {
-        list: [
-          { title: 'Vimeo', value: 'vimeo' },
-          { title: 'Issuu', value: 'issuu' },
-        ],
+        list: [{ title: 'Vimeo', value: 'vimeo' }],
         layout: 'radio',
       },
+      initialValue: 'vimeo',
       validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'id',
       title: 'ID',
       type: 'string',
-      // Vimeo e.g. 762229585 or showcase/6614946; Issuu e.g. 68c1ef3232d11826d464e0575ef51f0b or
-      // clearviewpublishing/fwrfintechreport2024 (older embeds).
-      description: 'Vimeo: the numeric id or showcase/{id}; Issuu: the 32-character pubId or {user}/{document}.',
+      // e.g. 762229585 or showcase/6614946.
+      description: 'The numeric Vimeo id, or showcase/{id}.',
       validation: (Rule) =>
         Rule.required().custom((id, context) => {
           const { provider } = (context.parent ?? {}) as { provider?: string }
@@ -201,9 +200,6 @@ export const richTextEmbed = defineArrayMember({
           }
           if (provider === 'vimeo' && !/^(?:showcase\/)?\d+$/.test(id)) {
             return 'A Vimeo id is digits only, or showcase/ followed by digits'
-          }
-          if (provider === 'issuu' && !/^(?:[0-9a-f]{32}|[\w.-]+\/[\w.-]+)$/.test(id)) {
-            return 'An Issuu id is a 32-character pubId, or {user}/{document}'
           }
 
           return true
@@ -227,7 +223,7 @@ export const richTextEmbed = defineArrayMember({
     select: { provider: 'provider', id: 'id', caption: 'caption' },
     prepare({ provider, id, caption }) {
       return {
-        title: caption || (provider === 'issuu' ? 'Issuu publication' : 'Vimeo video'),
+        title: caption || (provider === 'vimeo' ? 'Vimeo video' : 'Embed'),
         subtitle: id,
       }
     },
@@ -245,8 +241,8 @@ export const richTextEmbed = defineArrayMember({
  * `javascript:` href is stored XSS, one of the three live bugs in README
  * section 10.
  *
- * The embed member exists for the Vimeo and Issuu iframes inside migrated
- * prose. It stores an identifier, never a URL or HTML, so the front end builds
+ * The embed member exists for the Vimeo iframes inside migrated prose (Issuu
+ * was dropped: those reports are PDFs now). It stores an identifier, never a URL or HTML, so the front end builds
  * the iframe from a fixed template per provider and nothing an editor types can
  * point it at another host.
  *

@@ -151,7 +151,7 @@ export type ResearchReportView = {
   publishedAt: string | null
   date: string | null
   standfirst: string | null
-  /** The download form or Issuu link, else the PDF; null without either. */
+  /** The download URL or form, else the uploaded PDF; null without either. */
   download: LinkView | null
   cover: MediaImage | null
   nav: { id: ResearchReportSectionId; label: string }[]
