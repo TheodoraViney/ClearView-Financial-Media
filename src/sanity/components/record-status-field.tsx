@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { defineField, useClient, useFormValue } from 'sanity'
 
 import { AWARDS_PROGRAMME_PAGE_ID, EVENT_PAGE_ID } from '@/brands'
-import { EDITION_STATUS_LABELS, type EditionStatus, editionStatus } from '@/lib/awards-status'
+import { type EditionStatus, editionStatus, editionStatusLabelKey } from '@/lib/awards-status'
 import { ukToday } from '@/lib/dates'
 import { isUpcomingEvent } from '@/lib/event-page'
 import { apiVersion } from '@/sanity/env'
@@ -27,6 +27,7 @@ const SOURCES: Record<Kind, { id: string; fallback: Record<string, string>; from
       launchingSoonLabel: 'Launching soon',
       submissionsOpenLabel: 'Submissions open',
       ceremonyDueLabel: 'Ceremony due',
+      announcementDueLabel: 'Public announcement due',
       winnersAnnouncedLabel: 'Winners announced',
     },
   },
@@ -52,6 +53,7 @@ function useStatus(kind: Kind): Status {
   const startDate = useFormValue(['startDate']) as string | undefined
   const endDate = useFormValue(['endDate']) as string | undefined
   const winners = useFormValue(['winners']) as WinnerRow[] | undefined
+  const publicAnnouncement = useFormValue(['publicAnnouncement']) as boolean | undefined
   const today = ukToday()
 
   if (kind === 'conferenceEvent') {
@@ -68,7 +70,7 @@ function useStatus(kind: Kind): Status {
   )
 
   if (status) {
-    return { key: EDITION_STATUS_LABELS[status], tone: EDITION_TONES[status] }
+    return { key: editionStatusLabelKey(status, publicAnnouncement), tone: EDITION_TONES[status] }
   }
 
   return {

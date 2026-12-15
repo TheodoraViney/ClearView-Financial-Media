@@ -10,6 +10,7 @@ export const EDITION_STATUS_COPY_KEYS = [
   'launchingSoonLabel',
   'submissionsOpenLabel',
   'ceremonyDueLabel',
+  'announcementDueLabel',
   'winnersAnnouncedLabel',
 ] as const
 

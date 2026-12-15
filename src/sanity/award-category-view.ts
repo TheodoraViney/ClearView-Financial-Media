@@ -17,7 +17,7 @@ import {
   type AwardCategoryPageCopyKey,
 } from '@/lib/award-category-copy'
 import { EDITION_STATUS_COPY_KEYS, type EditionStatusCopy } from '@/lib/awards-programme-copy'
-import { EDITION_STATUS_LABELS, editionStatus } from '@/lib/awards-status'
+import { editionStatus, editionStatusLabelKey } from '@/lib/awards-status'
 import { countryName } from '@/lib/countries'
 import { formatDateRange } from '@/lib/dates'
 import type { AdUnits } from '@/lib/gam'
@@ -132,7 +132,7 @@ function toOtherProgramme(edition: SidebarEdition, title: string, statuses: Edit
     key: edition._id,
     title,
     href: sharedRecordHref('awardsProgramme', edition.slug, 'clearview'),
-    status: status ? statuses[EDITION_STATUS_LABELS[status]] : null,
+    status: status ? statuses[editionStatusLabelKey(status, stegaClean(edition.publicAnnouncement))] : null,
     highlight: status === 'submissionsOpen',
     meta: [place, dates].filter((part): part is string => Boolean(part)),
   }

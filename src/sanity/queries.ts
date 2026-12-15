@@ -623,6 +623,7 @@ export const AWARD_CATEGORY_PAGE_QUERY = defineQuery(`
       launchingSoonLabel,
       submissionsOpenLabel,
       ceremonyDueLabel,
+      announcementDueLabel,
       winnersAnnouncedLabel
     }
   }
@@ -652,6 +653,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       hideDateTime,
       nominationsOpeningDate,
       nominationsClosingDate,
+      publicAnnouncement,
       country,
       "venue": venue->title,
       "venueAddress": venue->address,
@@ -816,6 +818,7 @@ export const AWARDS_PROGRAMME_PAGE_QUERY = defineQuery(`
     launchingSoonLabel,
     submissionsOpenLabel,
     ceremonyDueLabel,
+    announcementDueLabel,
     winnersAnnouncedLabel,
     overviewHeading,
     videoHeading,
@@ -904,6 +907,7 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       launchingSoonLabel,
       submissionsOpenLabel,
       ceremonyDueLabel,
+      announcementDueLabel,
       winnersAnnouncedLabel
     },
     // The regions of the Awards and Events tabs (src/lib/regions.ts), in filter order.
@@ -918,6 +922,7 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       hideDateTime,
       nominationsOpeningDate,
       nominationsClosingDate,
+      publicAnnouncement,
       country,
       "programmeRegion": programme->region->slug.current,
       "venue": venue->title,
