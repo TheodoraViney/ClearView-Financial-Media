@@ -89,7 +89,7 @@ export function Publications({ heading, body, cards, banner, look = 'group' }: P
       {/* A flex item of the section (the @container), so when hidden, where the column is narrower than the banner or
           with no unit, it takes the gap above it along. */}
       <div role="complementary" aria-label="Advertisement" className={banner ? AD_SLOT_FITS.billboard : AD_SLOT_UNSET}>
-        <AdSlot size="billboard" look={look} unit={banner} label={adPositionLabel('publications')} />
+        <AdSlot size="billboard" look={look} unit={banner} outline={false} label={adPositionLabel('publications')} />
       </div>
     </section>
   )
