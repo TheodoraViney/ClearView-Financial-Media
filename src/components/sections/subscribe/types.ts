@@ -1,4 +1,3 @@
-import type { SelectOption } from '@/components/ui/Select'
 import type { SignupLocation } from '@/lib/analytics'
 import type { SubscribeModalTextField } from '@/lib/subscribe'
 
@@ -9,8 +8,8 @@ export type SubscribeModalText = Record<SubscribeModalTextField, string>
 export type SubscribeInterestOption = { key: string; label: string; locked: boolean; checked: boolean }
 
 /**
- * What the browser gets for a brand's pop-up: copy, interest keys with their labels, Brevo's Country and Industry
- * option texts, and the privacy link. No Brevo attribute name, list or template.
+ * What the page gives the browser for a brand's pop-up: copy, interest keys with their labels, and the privacy link.
+ * No Brevo attribute name, list or template. Country and Industry come from SUBSCRIBE_OPTIONS_ENDPOINT when it opens.
  */
 export type SubscribeModalData = {
   text: SubscribeModalText
@@ -19,8 +18,6 @@ export type SubscribeModalData = {
   interests: SubscribeInterestOption[]
   // ClearView: no heading above the interests, none always ticked, and at least one must be ticked.
   chooseAny: boolean
-  countries: SelectOption[]
-  industries: SelectOption[]
 }
 
 /**

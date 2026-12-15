@@ -17,6 +17,7 @@ import {
   SUBSCRIBE_ENDPOINT,
   SUBSCRIBE_MAX_LENGTH,
   type SubscribeField,
+  type SubscribeOptions,
   type SubscribeRequest,
   type SubscribeResponse,
 } from '@/lib/subscribe'
@@ -53,6 +54,8 @@ const text = (data: FormData, name: string) => {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+const toSelectOptions = (values: string[] = []) => values.map((value) => ({ key: value, label: value }))
+
 /** Two fields side by side from the header breakpoint (1200), stacked below, as the design. */
 function FieldRow({ children }: { children: ReactNode }) {
   return <div className="grid gap-6 header:grid-cols-2 header:gap-x-4">{children}</div>
@@ -67,6 +70,7 @@ function FieldRow({ children }: { children: ReactNode }) {
  */
 export function SubscribeModal({
   data,
+  options,
   open,
   prefill,
   location,
@@ -74,13 +78,17 @@ export function SubscribeModal({
   onClose,
 }: {
   data: SubscribeModalData
+  // Brevo's Country and Industry texts; null while loading. An empty list hides its field.
+  options: SubscribeOptions | null
   open: boolean
   prefill?: SubscribePrefill
   location?: SignupLocation
   returnFocus?: HTMLElement | null
   onClose: () => void
 }) {
-  const { text: copy, interests, chooseAny, countries, industries } = data
+  const { text: copy, interests, chooseAny } = data
+  const countries = toSelectOptions(options?.countries)
+  const industries = toSelectOptions(options?.industries)
   // The opener's ticks replace the defaults. A locked box is ticked by `locked` itself.
   const ticked = (item: SubscribeInterestOption) => (prefill?.interests ? prefill.interests.includes(item.key) : item.checked)
   const titleId = useId()
@@ -105,7 +113,7 @@ export function SubscribeModal({
     if (!isEmailAddress(email)) result.email = email ? copy.emailInvalidError : copy.emailMissingError
     if (!text(form, 'company')) result.company = copy.companyError
     if (!text(form, 'jobTitle')) result.jobTitle = copy.jobTitleError
-    // Country and Industry are hidden when Brevo's lists could not be read, and then not asked for.
+    // Country and Industry are hidden until Brevo's lists arrive, or when they cannot be read, and then not asked for.
     if (countries.length > 0 && !text(form, 'country')) result.country = copy.countryError
     if (industries.length > 0 && !text(form, 'industry')) result.industry = copy.industryError
     if (chooseAny && form.getAll('interests').length === 0) result.interests = copy.noPublicationError

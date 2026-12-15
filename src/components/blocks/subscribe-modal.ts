@@ -5,7 +5,6 @@ import type { SubscribeModalData, SubscribeModalText } from '@/components/sectio
 import { resolveHref } from '@/lib/links'
 import { splitConsentText } from '@/lib/consent-text'
 import { SUBSCRIBE_MODAL_TEXT_FIELDS } from '@/lib/subscribe'
-import type { SubscribeOptions } from '@/lib/subscribe-options'
 
 import { isPresent, type ShellData } from './shell'
 
@@ -13,9 +12,9 @@ import { isPresent, type ShellData } from './shell'
  * The brand's subscribe pop-up for the browser, or null when the brand has no pop-up document (or, on ClearView, one
  * without interests): then no Subscribe button renders. Copy comes from the document only. Labels keep stega for
  * click-to-edit; keys, flags and the select lists are cleaned, since a native option cannot be clicked to edit and
- * stega would change its value. Country and Industry are Brevo's own options, passed in by the caller.
+ * stega would change its value. Country and Industry are not here: the pop-up loads them from Brevo when it opens.
  */
-export function toSubscribeModal(data: ShellData, brand: BrandKey, options: SubscribeOptions): SubscribeModalData | null {
+export function toSubscribeModal(data: ShellData, brand: BrandKey): SubscribeModalData | null {
   const doc = data.subscribeModal
 
   if (!doc) {
@@ -54,14 +53,10 @@ export function toSubscribeModal(data: ShellData, brand: BrandKey, options: Subs
     return null
   }
 
-  const toOptions = (values: string[]) => values.map((value) => ({ key: value, label: value }))
-
   return {
     text,
     consent: { before, after, href: resolveHref(doc.privacyLink, brand) },
     interests,
     chooseAny,
-    countries: toOptions(options.countries),
-    industries: toOptions(options.industries),
   }
 }

@@ -101,10 +101,11 @@ Cache expiry is triggered by `<SanityLive>` in a visitor's browser.
 Readers' tabs only expire the tags (`src/sanity/live-actions.ts`) and never refresh, not after a publish, a Live API restart or a goaway; the new content shows on the next page load.
 `cachedUkToday` caches today's UK date for one hour and is passed to queries as `$today`.
 Date-based lists, such as upcoming events and open awards, therefore roll over within an hour of UK midnight without any publish, and pages that use it revalidate hourly.
-`cachedSubscribeOptions` in `src/lib/subscribe-options.ts` caches the subscribe pop-up's Country and Industry lists from Brevo and reads Brevo once a day.
-Concurrent refills on one server instance share one Brevo request.
+A page regeneration on Vercel bypasses every `'use cache'` entry, `'use cache: remote'` included, so a cached read in a page or layout still runs on each regeneration.
+The subscribe pop-up's Country and Industry lists from Brevo are therefore not in the page: the pop-up loads them from `GET /api/subscribe-options` when it first opens.
+The CDN keeps that answer for a day, and `cachedSubscribeOptions` in `src/lib/subscribe-options.ts` keeps one copy behind it, so Brevo is read about once a day per host.
 The brand layout also reads `cachedUkToday` (the footer year), so every page still revalidates at least hourly.
-A Brevo failure is cached as empty lists for 10 minutes; the two fields are hidden until then, and a signup reads Brevo again.
+A Brevo failure is answered as empty lists, kept for 10 minutes; the two fields are hidden until then, and a signup reads Brevo again.
 It and `cachedMostViewedSlugs` (GA4) use `'use cache: remote'`: one copy for all server instances, so cold instances under traffic do not each call a rate-limited API.
 An error thrown from inside a `'use cache'` function fails the page render even when the caller catches it, so these catch inside.
 `curl` alone never expires anything.
