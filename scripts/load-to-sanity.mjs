@@ -29,7 +29,7 @@
  *
  * ## What is deliberately not automatic
  *
- * Five decisions are implemented as one switch each, because they are content
+ * Four decisions are implemented as one switch each, because they are content
  * decisions and not technical ones. They are listed by `--help` and every one
  * is reported by name on every run:
  *
@@ -40,8 +40,6 @@
  *                             WordPress and none of their URLs appear in
  *                             baseline.csv. Default writes them as Sanity
  *                             drafts.
- *   --acclaim-embed           the raw Issuu iframe. Default lands it in
- *                             `acclaim.embedCode`, which exists for it.
  *   --accept                  named blockers, acknowledged one at a time.
  *   --gallery-alt             how a gallery photograph's alt text is phrased.
  *
@@ -394,11 +392,14 @@ const IGNORED = [
       'A different taxonomy from `awards_event_programme`, with its own term ids (62,63,64,66,67,68,69) and no labels in the dump, so it cannot be resolved to an awardsProgrammeGroup. acclaim.programme is derived instead from the event that links to the acclaim through cyph_connect_acclaim, which reaches 7 of 8 records. The 8th, 46385, is linked from two events on two different programmes and is the one record whose own taxonomy field is empty.',
   },
   {
+    leaf: F.acclaimIssuuId,
+    types: ['acclaim'],
+    reason: 'The Issuu document hash. Issuu is no longer used; the magazine is an uploaded PDF.',
+  },
+  {
     leaf: F.acclaimEmbedCode,
     types: ['acclaim'],
-    when: (options) => options.acclaimEmbed === 'drop',
-    reason:
-      'The raw Issuu <iframe>. Dropped only under --acclaim-embed=drop, on the argument that it is an embed and not prose and that acclaim.issuuId already holds the 32-character document hash. The default is to keep it: acclaim.embedCode exists in the schema for exactly this value ("Raw iframe as published by Issuu"), and dropping it leaves that field dead on all 8 records.',
+    reason: 'The raw Issuu <iframe>. Issuu is no longer used; the magazine is an uploaded PDF.',
   },
 ]
 
@@ -1330,20 +1331,20 @@ function buildWinnerCompanies(plan, winners, sourceCompanies, companyIds) {
 
 function buildAcclaim(plan, records, acclaimProgramme) {
   const ids = new Map()
+  // `pdf` is required in the schema and WordPress has no PDF for it: the magazine
+  // is uploaded in Studio after the load, so every acclaim lands without one.
+  if (records.length) {
+    plan.problems.push(`acclaim: ${records.length} records land without the required \`pdf\`; upload each magazine PDF in Studio`)
+  }
 
   for (const record of records) {
     const seen = new Set(['rec:id', 'rec:title', 'rec:slug', 'rec:status'])
     const where = `acclaim ${record.id}`
     const title = (record.title || '').trim()
 
-    consume(seen, F.acclaimThumb, F.acclaimIssuuId)
-    if (plan.options.acclaimEmbed === 'keep') consume(seen, F.acclaimEmbedCode)
+    consume(seen, F.acclaimThumb)
 
     const thumbId = textOf(record.fields?.[`acf[${F.acclaimThumb}]`])
-    const issuuId = textOf(record.fields?.[`acf[${F.acclaimIssuuId}]`])
-    if (issuuId && !/^[0-9a-f]{32}$/.test(issuuId)) {
-      plan.problems.push(`${where}: issuuId ${JSON.stringify(issuuId)} does not match the 32-hex schema rule`)
-    }
 
     const programmeId = acclaimProgramme.get(String(record.id))
     addDocument(
@@ -1355,11 +1356,6 @@ function buildAcclaim(plan, records, acclaimProgramme) {
         slug: { _type: 'slug', current: record.slug || slugify(title) },
         programme: programmeId ? reference(programmeId) : undefined,
         thumbnailImage: thumbId ? image(plan, thumbId, 'acclaimThumbnail', { where, parentTitle: title }) : undefined,
-        issuuId: issuuId || undefined,
-        embedCode:
-          plan.options.acclaimEmbed === 'keep'
-            ? textOf(record.fields?.[`acf[${F.acclaimEmbedCode}]`])
-            : undefined,
         legacyWpId: Number(record.id),
       }),
     )
@@ -2548,7 +2544,6 @@ function report(plan) {
   line('='.repeat(78))
   line(`  --inline-foreign-images=${plan.options.inlineForeignImages}`)
   line(`  --unpublished=${plan.options.unpublished}`)
-  line(`  --acclaim-embed=${plan.options.acclaimEmbed}`)
   line(`  --gallery-alt=${plan.options.galleryAlt}`)
   line(`  --accept=${[...plan.options.accept].join(',') || '(nothing)'}`)
   if (plan.stats.taxonomyFile) {
@@ -2769,7 +2764,6 @@ Usage: node scripts/load-to-sanity.mjs --dataset <name> [options]
   --accept=<code>[,<code>]    proceed despite a named blocker. Repeatable.
   --inline-foreign-images=drop|keep     default drop
   --unpublished=draft|skip|publish      default draft
-  --acclaim-embed=keep|drop             default keep
   --gallery-alt=positional|bare         default positional
   --concurrency <n>           asset workers, default 3
   --asset-delay <ms>          minimum ms per request per worker, default 300
@@ -2784,7 +2778,6 @@ function parseArgs(argv) {
     accept: new Set(),
     inlineForeignImages: 'drop',
     unpublished: 'draft',
-    acclaimEmbed: 'keep',
     galleryAlt: 'positional',
     concurrency: 3,
     assetDelay: 300,
@@ -2808,7 +2801,6 @@ function parseArgs(argv) {
       case '--accept': for (const code of next().split(',')) options.accept.add(code.trim()); break
       case '--inline-foreign-images': options.inlineForeignImages = next(); break
       case '--unpublished': options.unpublished = next(); break
-      case '--acclaim-embed': options.acclaimEmbed = next(); break
       case '--gallery-alt': options.galleryAlt = next(); break
       case '--concurrency': options.concurrency = Number(next()); break
       case '--asset-delay': options.assetDelay = Number(next()); break
@@ -2824,7 +2816,6 @@ function parseArgs(argv) {
   if (options.production && options.dataset !== 'production') throw new Error('--production only goes with --dataset production')
   if (!['drop', 'keep'].includes(options.inlineForeignImages)) throw new Error('--inline-foreign-images takes drop or keep')
   if (!['draft', 'skip', 'publish'].includes(options.unpublished)) throw new Error('--unpublished takes draft, skip or publish')
-  if (!['keep', 'drop'].includes(options.acclaimEmbed)) throw new Error('--acclaim-embed takes keep or drop')
   if (!['positional', 'bare'].includes(options.galleryAlt)) throw new Error('--gallery-alt takes positional or bare')
 
   return options

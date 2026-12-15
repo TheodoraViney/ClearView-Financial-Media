@@ -3334,8 +3334,6 @@ export type Acclaim = {
     _type: "image";
   };
   programme?: AwardsProgrammeGroupReference;
-  issuuId?: string;
-  embedCode?: string;
   legacyWpId?: number;
 };
 

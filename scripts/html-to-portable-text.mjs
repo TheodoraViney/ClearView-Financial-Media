@@ -58,7 +58,7 @@
  *    are uploaded PDFs now), so its 9 are removed and reported too. Same remove-and-report treatment for the 50 `<table>`
  *    elements in 14 blobs, 48 `<hr>`, and the 4 `<script>`/`<style>` blocks. A
  *    further 8 iframes live in the acclaim `issuu_embed_code` field, which is
- *    not prose and is excluded below with its reason.
+ *    not prose and is excluded below; the loader drops it.
  *
  * ## Paste noise that is inert, and paste noise that is not
  *
@@ -917,7 +917,8 @@ export function blockText(blocks) {
  * notes requires every non-empty source field to have either an address in the
  * schema or a written reason:
  *   - acclaim `acf[field_693aae5141adc]` (issuu_embed_code): an `<iframe>`
- *     embed, not prose. `acclaim.issuuId` holds the document hash instead.
+ *     embed, not prose. The loader drops it: Issuu is no longer used and the
+ *     magazine is an uploaded PDF.
  */
 const PROSE_FIELDS = {
   events: [
