@@ -56,11 +56,14 @@ export function legacyKey(pathname: string, searchParams: URLSearchParams): stri
   return id && LEGACY_ID.test(id) ? `${path}?id=${id}` : path
 }
 
-/** `id=N` as a parameter of a raw query string, wherever it sits. */
-const LEGACY_ID_PARAM = /(?:^|[?&])id=([1-9]\d{0,8})(?=&|$)/
+/**
+ * `id=N` as a parameter of a raw query string, wherever it sits. Some links carry the `?` before it encoded
+ * (`…-Franklin-Templeton%3Fid=209635`), which the legacy site still read as the id.
+ */
+const LEGACY_ID_PARAM = /(?:^|[?&]|%3F)id=([1-9]\d{0,8})(?=&|$)/i
 
-/** `…?id=N` or `…&id=N` closing a raw path and query. */
-const TRAILING_LEGACY_ID = /^(.*)[?&]id=([1-9]\d{0,8})$/
+/** `…?id=N`, `…&id=N` or `…%3Fid=N` closing a raw path and query. */
+const TRAILING_LEGACY_ID = /^(.*)(?:[?&]|%3F)id=([1-9]\d{0,8})$/i
 
 /**
  * The article id of a legacy URL, read from the raw query string (`?…` as requested). A `?` in a title sent
@@ -161,16 +164,19 @@ export function legacyLooseKey(path: string): string | null {
 
 /**
  * Loose keys to try for a legacy URL the map missed as spelled. A `?` sent unencoded in a title cuts the path
- * short, so the query (without a closing id) is read back into the title too, unless it holds parameters.
+ * short, so the query (without a closing id) is read back into the title too, unless it holds parameters. When
+ * such a URL also names its article by an id the archive lacks, the short title alone is not tried: it is often
+ * a reused column title (`What's New In Investments, Funds?`) and would lead to another article.
  */
 export function legacyLooseKeyCandidates(pathname: string, search: string): string[] {
-  const keys = [legacyLooseKey(pathname)]
   // A closing `=` is how some clients send a bare query (`?-Trump-Might-Put-That-On-The-Menu=`).
   const rest = search.replace(TRAILING_LEGACY_ID, '$1').replace(/=$/, '')
-
-  if (rest.length > 1 && !rest.includes('=')) {
-    keys.unshift(legacyLooseKey(pathname + rest))
-  }
+  const queryId = new URLSearchParams(search).get('id')?.trim() ?? ''
+  const cutShort = legacyArticleId(search) !== null && !LEGACY_ID.test(queryId)
+  const keys = [
+    rest.length > 1 && !rest.includes('=') ? legacyLooseKey(pathname + rest) : null,
+    cutShort ? null : legacyLooseKey(pathname),
+  ]
 
   return [...new Set(keys.filter((key) => key !== null))]
 }
