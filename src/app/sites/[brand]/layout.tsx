@@ -19,7 +19,6 @@ import { SkipLink, SkipTarget } from '@/components/ui/SkipLink'
 import { WebVitals } from '@/components/ui/WebVitals.client'
 import type { SubscribeModalData } from '@/components/sections/subscribe/types'
 import { GAM_NETWORK_CODE } from '@/lib/gam'
-import { subscribeOptions } from '@/lib/subscribe-options'
 import { fetchShell } from '@/sanity/brand-title'
 import { toShareImage } from '@/sanity/image'
 import { getDynamicFetchOptions, SanityLive, type DynamicFetchOptions } from '@/sanity/live'
@@ -147,14 +146,14 @@ async function CachedBrandShell({
   variant,
   stega,
 }: { brand: BrandKey; children: ReactNode } & DynamicFetchOptions) {
-  const [{ data }, options] = await Promise.all([fetchShell(brand, { perspective, variant, stega }), subscribeOptions()])
+  const { data } = await fetchShell(brand, { perspective, variant, stega })
 
   return (
     <BrandShell
       brand={brand}
       header={<Header data={data} brand={brand} />}
       footer={<Footer data={data} brand={brand} />}
-      subscribe={toSubscribeModal(data, brand, options) ?? undefined}
+      subscribe={toSubscribeModal(data, brand) ?? undefined}
     >
       {children}
     </BrandShell>
