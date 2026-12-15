@@ -15,9 +15,9 @@ import { expireSyncTags } from '@/sanity/sync-tags'
  * works as the target.
  */
 
-// A Sanity sync tag: a short prefix and an opaque id, e.g. `s1:6yosfQ`. Accepted with or without the `sanity:`
-// prefix that sanityFetch puts on the cache tags.
-const SYNC_TAG = /^s\d+:[A-Za-z0-9_-]{1,64}$/
+// A Sanity sync tag: a short prefix and an opaque base64 id, e.g. `s1:6yosfQ`, `s1:N6/upQ`, `s1:vC+yZQ`. Accepted with
+// or without the `sanity:` prefix that sanityFetch puts on the cache tags. The tag only reaches revalidateTag.
+const SYNC_TAG = /^s\d+:[A-Za-z0-9+/=_-]{1,64}$/
 // An event names the documents it changed; a bulk publish can name many. Anything larger is not a Sanity event.
 const MAX_TAGS = 1000
 
