@@ -108,8 +108,11 @@ export default async function BrandLayout({
       </CachedBrandShell>
       {/* Cache expiry only: the tab is never refreshed, not after a publish, a Live API restart or a goaway (the
           default polls router.refresh() every 30 s). `false`, as functions cannot cross to the client; goaway then logs
-          its reason through console.error. It waits for the page to load instead of sharing the first paint's bandwidth. */}
-      <AfterLoad>
+          its reason through console.error. It waits for the page to load instead of sharing the first paint's bandwidth.
+          Not on archive articles: Cloudflare keeps those pages until a purge (src/proxy.ts, ARCHIVE_EDGE_CACHE), so one
+          can carry the Server Action id of a build long gone, and the call would fail. Their content is not live, and
+          functions/invalidate-tags expires the same tags without any open tab. */}
+      <AfterLoad skipPathPrefix="/archive/">
         <SanityLive includeDrafts={false} action={expireSanityTags} onRestart={false} onGoAway={false} />
       </AfterLoad>
       {/* Ads on the live site only: in draft mode and Presentation the slots stay placeholders. */}

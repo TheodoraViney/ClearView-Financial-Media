@@ -5,11 +5,13 @@ import {
   brandUrl,
   fallbackBrand,
   isEditorialBrandKey,
+  isPrimaryHost,
   resolveBrandFromHost,
   takesTrailingSlash,
   withoutTrailingSlash,
 } from '@/brands'
 import { archiveRecordAvailable, archiveRequest } from '@/lib/archive'
+import { ARCHIVE_EDGE_CACHE_HEADER } from '@/lib/archive-edge-purge'
 import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { isLegacyPagePath } from '@/lib/legacy-routes'
 import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
@@ -25,11 +27,13 @@ const ARCHIVE_PREFIX = '/archive/'
 const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } as const
 
 /**
- * How long Cloudflare keeps an archive article page. Read only by Cloudflare, and only where a Cache Rule makes
- * `/archive/` eligible for cache; browsers and Vercel go by `Cache-Control`. The article never changes: the TTL bounds
- * how long the cached page keeps an old header, footer and ads. Purge the zone's cache to show a change sooner.
+ * How long Cloudflare keeps an archive article page: a year, the longest Cloudflare honours, so time alone never expires
+ * it. Read only by Cloudflare, and only where a Cache Rule makes `/archive/` eligible for cache; browsers and Vercel go by
+ * `Cache-Control`. The article never changes; publishing the header or footer purges the cached pages
+ * (functions/purge-archive-cache). Anything else, a deploy that changes them included, needs a purge by hand
+ * (docs/infrastructure.md §6).
  */
-const ARCHIVE_EDGE_CACHE = 'public, max-age=604800'
+const ARCHIVE_EDGE_CACHE = 'public, max-age=31536000'
 
 /**
  * A plain page load that a shared cache may answer: GET or HEAD, no query, no draft mode. Next's own fetches of a page
@@ -242,19 +246,38 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
         ? `/sites/${resolved}/sitemap-index`
         : `/sites/${resolved}${pathname === '/' ? '' : pathname}`
 
-  const response = NextResponse.rewrite(url)
-  response.headers.set('x-brand', resolved)
-
   // An archive article on its canonical address may be kept by Cloudflare (ARCHIVE_EDGE_CACHE), on a known host only.
   // Only once the Worker has returned the record: the page's 200 goes out before the page reads it, so a failure would
-  // otherwise be cached as an error page. That check costs a Worker call on each cache miss, none on a hit.
-  if (
+  // otherwise be cached as an error page. That check costs a Worker call on each cache miss, none on a hit. The page
+  // reads the record again; if that or anything else in its render fails, it purges its own URL after the response
+  // (ARCHIVE_EDGE_CACHE_HEADER, src/lib/archive-edge-purge.ts).
+  const edgeCache =
     archive?.action === 'render' &&
     archive.indexedId !== null &&
-    brand &&
+    brand !== null &&
     isPlainPageRequest(request) &&
     (await archiveRecordAvailable(archive.indexedId))
-  ) {
+
+  // The header is the proxy's alone: one sent by the client is removed.
+  let response: NextResponse
+
+  if (edgeCache || request.headers.has(ARCHIVE_EDGE_CACHE_HEADER)) {
+    const headers = new Headers(request.headers)
+    headers.delete(ARCHIVE_EDGE_CACHE_HEADER)
+
+    // The address Cloudflare keys the page on, on a live host only: staging and preview hosts have no Cloudflare.
+    if (edgeCache && isPrimaryHost(host)) {
+      headers.set(ARCHIVE_EDGE_CACHE_HEADER, `https://${BRANDS[resolved].host}${request.nextUrl.pathname}`)
+    }
+
+    response = NextResponse.rewrite(url, { request: { headers } })
+  } else {
+    response = NextResponse.rewrite(url)
+  }
+
+  response.headers.set('x-brand', resolved)
+
+  if (edgeCache) {
     response.headers.set('Cloudflare-CDN-Cache-Control', ARCHIVE_EDGE_CACHE)
   }
 
