@@ -1,42 +1,74 @@
-# Cloudflare keeps archive article pages for up to seven days, header and footer included (docs/infrastructure.md §6).
-# After a production deploy that changes the shared header, footer, brand layout or global styles, this clears
-# `/archive/` on the three editorial zones, so the archive shows the change on the next view. Other deploys purge
-# nothing: older cached pages still load their own `/_next/static/` files.
+# Cloudflare keeps archive article pages until a purge, header and footer included (docs/infrastructure.md §6).
+# After a production deploy that changes the shared header, footer, brand layout, global styles or the archive article
+# template, this clears `/archive/` on the three editorial zones, so the archive shows the change on the next view.
+# Other deploys purge nothing: older cached pages still load their own `/_next/static/` files.
 #
 # Secret: CLOUDFLARE_PURGE_TOKEN, an API token with Zone → Cache Purge on the three editorial zones.
-# Keep the path list in step with where the header and footer live.
+# Keep the path list in step with where those files live, and the zone ids with src/lib/archive-edge-purge.ts.
 name: Purge archive cache
 
 on: deployment_status
 
 permissions:
   contents: read
+  deployments: read
 
 jobs:
   purge:
     if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout v4.4.0, pinned to its commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.deployment.sha }}
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Purge when the shell changed
         env:
           CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ github.event.deployment.id }}
+          DEPLOYMENT_SHA: ${{ github.event.deployment.sha }}
         run: |
-          # Vercel deploys each push to main, so the deployed commit's first parent is the previous production commit.
-          changed=$(git diff --name-only HEAD^1 HEAD -- \
-            'src/components/blocks/Header.tsx' \
-            'src/components/blocks/Footer.tsx' \
-            'src/components/sections/header/' \
-            'src/components/sections/footer/' \
-            'src/app/sites/[[]brand]/layout.tsx' \
-            'src/app/globals.css')
+          set -euo pipefail
+
+          # Compared with the previous successful production deployment, not the previous commit: a deploy can carry
+          # several commits (one that failed or was skipped, a multi-commit push), and a promoted or rolled-back
+          # deployment can be older than the one it replaces. With none found, everything counts as changed.
+          previous=''
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=Production&per_page=30" \
+            --jq ".[] | select(.id < $DEPLOYMENT_ID) | .id"); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=100" \
+              --jq '[.[] | select(.state == "success")] | length')" != "0" ]; then
+              previous=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id" --jq .sha)
+              break
+            fi
+          done
+
+          paths=(
+            'src/components/blocks/Header.tsx'
+            'src/components/blocks/Footer.tsx'
+            'src/components/sections/header/'
+            'src/components/sections/footer/'
+            'src/app/sites/[[]brand]/layout.tsx'
+            'src/app/sites/[[]brand]/archive/'
+            'src/components/sections/article/'
+            'src/brands.ts'
+            'src/app/globals.css'
+          )
+
+          if [ -n "$previous" ] && git cat-file -e "$previous^{commit}" 2>/dev/null; then
+            echo "Previous production deployment: $previous"
+            changed=$(git diff --name-only "$previous" "$DEPLOYMENT_SHA" -- "${paths[@]}")
+          else
+            echo "No previous production deployment found: purging."
+            changed='(unknown)'
+          fi
 
           if [ -z "$changed" ]; then
-            echo "Header, footer, layout and global styles unchanged: nothing to purge."
+            echo "Header, footer, layout, global styles and archive template unchanged: nothing to purge."
             exit 0
           fi
 
@@ -48,6 +80,10 @@ jobs:
             exit 1
           fi
 
+          # Vercel reports success once the deployment serves the domains; the pause lets requests still in flight on
+          # the previous deployment finish, so none of them refills the cache with the old shell.
+          sleep 30
+
           # zone id, host: the editorial zones (zone ids are not secrets).
           status=0
           for zone in \
@@ -56,15 +92,16 @@ jobs:
             '991c216a12522ea368c8a8eeb7116264 www.wealthbriefingasia.com'
           do
             set -- $zone
-            result=$(curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/$1/purge_cache" \
-              -H "Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN" \
-              -H 'Content-Type: application/json' \
-              --data "{\"prefixes\":[\"$2/archive/\"]}")
-
-            if echo "$result" | grep -q '"success":true'; then
+            # Cloudflare can answer HTTP 200 with "success": false, so the body decides, not the status.
+            if result=$(curl -sS --max-time 30 --retry 3 --retry-all-errors -X POST \
+                "https://api.cloudflare.com/client/v4/zones/$1/purge_cache" \
+                -H "Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN" \
+                -H 'Content-Type: application/json' \
+                --data "{\"prefixes\":[\"$2/archive/\"]}") \
+              && echo "$result" | jq -e '.success == true' > /dev/null; then
               echo "Purged $2/archive/"
             else
-              echo "::error::Purge of $2/archive/ failed: $result"
+              echo "::error::Purge of $2/archive/ failed: ${result:-no response}"
               status=1
             fi
           done

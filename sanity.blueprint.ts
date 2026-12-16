@@ -5,7 +5,7 @@ import { defineBlueprint, defineDocumentFunction, defineSyncTagInvalidateFunctio
  * - the function that expires the site's cache when published content changes (functions/invalidate-tags). Sanity
  *   allows one such function per dataset;
  * - the function that clears a brand's archive pages from Cloudflare when its header or footer is published
- *   (functions/purge-archive-cache).
+ *   (functions/purge-archive-cache), twice, a minute and three minutes after the publish.
  * Their environment variables are set with `sanity functions env add`, not here, as this file is committed.
  */
 export default defineBlueprint({
@@ -18,7 +18,8 @@ export default defineBlueprint({
     }),
     defineDocumentFunction({
       name: 'purge-archive-cache',
-      timeout: 15,
+      // The second purge runs 180 s after the publish (PURGE_DELAYS_MS in the function).
+      timeout: 200,
       event: {
         on: ['publish'],
         // The editorial brands' header and footer documents (src/brands.ts); ClearView has no archive.
