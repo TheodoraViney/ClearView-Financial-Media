@@ -223,7 +223,7 @@ Without it, roughly 30% of archive requests would come from the cache instead of
 A cached article page keeps the header, footer and ad units it had when it was cached, for up to seven days.
 Two automatic purges clear `/archive/` sooner, by prefix (`www.{host}/archive/`), which the Free plan allows:
 
-- Publishing an editorial brand's header, footer or brand settings document in Sanity (`header-{key}`, `footer-{key}`, `brand-{key}`) purges that brand's zone. Sanity Function `purge-archive-cache` (`functions/purge-archive-cache`, `sanity.blueprint.ts`), environment variable `CLOUDFLARE_PURGE_TOKEN`.
+- Publishing an editorial brand's header or footer document in Sanity (`header-{key}`, `footer-{key}`) purges that brand's zone. Sanity Function `purge-archive-cache` (`functions/purge-archive-cache`, `sanity.blueprint.ts`), environment variable `CLOUDFLARE_PURGE_TOKEN`.
 - A production deploy that changes the shared header, footer, brand layout or global styles purges all three zones. GitHub workflow `.github/workflows/purge-archive-cache.yml`, run on Vercel's `deployment_status`, repository secret `CLOUDFLARE_PURGE_TOKEN`. Its path list must follow those files if they move.
 
 Both use one API token with Zone → Cache Purge on the three editorial zones.

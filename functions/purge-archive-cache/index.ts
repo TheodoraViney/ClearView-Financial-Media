@@ -3,7 +3,7 @@ import { documentEventHandler } from '@sanity/functions'
 /**
  * Sanity Function (document, on publish), deployed with sanity.blueprint.ts. Cloudflare keeps archive article pages
  * for up to seven days (src/proxy.ts, ARCHIVE_EDGE_CACHE), header and footer included. When an editorial brand's
- * header, footer or brand settings are published, this clears that brand's `/archive/` pages from Cloudflare, so the
+ * header or footer document is published, this clears that brand's `/archive/` pages from Cloudflare, so the
  * archive shows the change on the next view instead of within the week.
  *
  * Function environment variable (`sanity functions env add purge-archive-cache NAME VALUE`, never in the blueprint):
@@ -19,9 +19,9 @@ const ARCHIVE_ZONES: Record<string, { zoneId: string; host: string }> = {
 
 const REQUEST_TIMEOUT_MS = 8_000
 
-/** `header-wealthbriefing`, `footer-…`, `brand-…` (src/brands.ts) → the brand key, or null for any other document. */
+/** `header-wealthbriefing`, `footer-…` (src/brands.ts) → the brand key, or null for any other document. */
 function brandOfDocument(id: string): string | null {
-  const key = /^(?:header|footer|brand)-(.+)$/.exec(id)?.[1]
+  const key = /^(?:header|footer)-(.+)$/.exec(id)?.[1]
 
   return key && key in ARCHIVE_ZONES ? key : null
 }

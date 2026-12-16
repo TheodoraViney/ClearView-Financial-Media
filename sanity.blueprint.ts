@@ -4,8 +4,8 @@ import { defineBlueprint, defineDocumentFunction, defineSyncTagInvalidateFunctio
  * Sanity resources deployed with `sanity blueprints deploy`, both scoped to the production dataset:
  * - the function that expires the site's cache when published content changes (functions/invalidate-tags). Sanity
  *   allows one such function per dataset;
- * - the function that clears a brand's archive pages from Cloudflare when its header, footer or brand settings are
- *   published (functions/purge-archive-cache).
+ * - the function that clears a brand's archive pages from Cloudflare when its header or footer is published
+ *   (functions/purge-archive-cache).
  * Their environment variables are set with `sanity functions env add`, not here, as this file is committed.
  */
 export default defineBlueprint({
@@ -21,9 +21,9 @@ export default defineBlueprint({
       timeout: 15,
       event: {
         on: ['publish'],
-        // The editorial brands' header, footer and brand settings (src/brands.ts); ClearView has no archive.
+        // The editorial brands' header and footer documents (src/brands.ts); ClearView has no archive.
         filter:
-          '_id in ["header-wealthbriefing", "footer-wealthbriefing", "brand-wealthbriefing", "header-familywealthreport", "footer-familywealthreport", "brand-familywealthreport", "header-wealthbriefingasia", "footer-wealthbriefingasia", "brand-wealthbriefingasia"]',
+          '_id in ["header-wealthbriefing", "footer-wealthbriefing", "header-familywealthreport", "footer-familywealthreport", "header-wealthbriefingasia", "footer-wealthbriefingasia"]',
         projection: '{_id}',
         resource: { type: 'dataset', id: 'hcxqlh4h.production' },
       },
