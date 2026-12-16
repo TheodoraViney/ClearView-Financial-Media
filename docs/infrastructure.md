@@ -221,7 +221,13 @@ Smart Tiered Cache is on for the three editorial zones, so data centres share on
 Without it, roughly 30% of archive requests would come from the cache instead of about 70%: Google, Exa and OpenAI crawl from different data centres.
 
 A cached article page keeps the header, footer and ad units it had when it was cached, for up to seven days.
-To show a change sooner, purge the zone's cache: Caching → Configuration → Purge Everything.
+Two automatic purges clear `/archive/` sooner, by prefix (`www.{host}/archive/`), which the Free plan allows:
+
+- Publishing an editorial brand's header, footer or brand settings document in Sanity (`header-{key}`, `footer-{key}`, `brand-{key}`) purges that brand's zone. Sanity Function `purge-archive-cache` (`functions/purge-archive-cache`, `sanity.blueprint.ts`), environment variable `CLOUDFLARE_PURGE_TOKEN`.
+- A production deploy that changes the shared header, footer, brand layout or global styles purges all three zones. GitHub workflow `.github/workflows/purge-archive-cache.yml`, run on Vercel's `deployment_status`, repository secret `CLOUDFLARE_PURGE_TOKEN`. Its path list must follow those files if they move.
+
+Both use one API token with Zone → Cache Purge on the three editorial zones.
+For anything else, purge by hand: Caching → Configuration → Custom Purge → Prefix, or Purge Everything.
 Deploys do not need a purge: Vercel keeps earlier deployments' `/_next/static/` files, so an older cached page still loads its own scripts and styles.
 
 Everything else bypasses the Cloudflare cache and reaches Vercel.
