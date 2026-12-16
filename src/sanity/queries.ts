@@ -1148,14 +1148,16 @@ export const PARTNER_PROFILE_PAGE_QUERY = defineQuery(`
 // (COMPANY_HAS_PROFILE), each with its About as plain text; the awards editions, events, research reports and posts
 // with the company references that count as activity, as ids (`_ref`, never dereferenced here: the view joins them to
 // the companies). Venues, speakers, judges and people do not count. Posts follow the brand rule of the Sponsored
-// content block (every editorial brand on ClearView).
+// content block (every editorial brand on ClearView). Only the fields the view reads: a logo without its alt (a card's
+// logo is decorative), winners without keys, reports without ids. Read only when the view's cache misses
+// (src/sanity/company-engagement-cache.ts).
 export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
   {
     "companies": *[_type == "company" && defined(slug.current) && ${COMPANY_HAS_PROFILE}]{
       _id,
       title,
       "slug": slug.current,
-      "logo": logo{ ${IMAGE} },
+      "logo": logo{ asset, hotspot, crop },
       "about": pt::text(about)
     },
     "awards": *[_type == "awardsProgramme" && defined(slug.current)]{
@@ -1163,7 +1165,7 @@ export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
       title,
       "slug": slug.current,
       startDate,
-      "winners": winners[defined(company._ref)]{ _key, "company": company._ref, "category": category->title },
+      "winners": winners[defined(company._ref)]{ "company": company._ref, "category": category->title },
       "sponsors": sponsorTypes[].companies[]._ref,
       "charityPartners": charityPartners[]._ref
     },
@@ -1176,7 +1178,6 @@ export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
       "techDemos": techDemos[defined(company._ref)].company._ref
     },
     "research": *[_type == "resource" && defined(researchPartner.company._ref)]{
-      _id,
       publishedAt,
       "company": researchPartner.company._ref
     },

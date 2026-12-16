@@ -12,44 +12,45 @@ import {
 } from '@/lib/company-engagement'
 import { jsonLdGraph } from '@/lib/json-ld'
 import { fetchAdUnits } from '@/sanity/brand-title'
+import { loadCompanyEngagement } from '@/sanity/company-engagement-cache'
 import { companyDirectoryHrefs, toCompanyEngagementContext } from '@/sanity/company-engagement-view'
 import { absoluteUrl, blocksBreadcrumb, breadcrumbList, itemList } from '@/sanity/json-ld'
 import { cachedNow, cachedSanity, cachedUkToday, type DynamicFetchOptions } from '@/sanity/live'
-import { COMPANY_ENGAGEMENT_PAGE_QUERY, COMPANY_ENGAGEMENT_QUERY } from '@/sanity/queries'
+import { COMPANY_ENGAGEMENT_PAGE_QUERY } from '@/sanity/queries'
 import { pageMetadata } from '@/sanity/seo'
 
 // The Company Engagement page, Industry Engagement, on ClearView Publishing, rendered by the page route ([slug]) when
 // the slug is the page's current one (fetchCompanyEngagementSlug): the `page` document
 // COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, built from blocks like any page (page heading, search and filters, company
-// directory, winners and awards sponsors, forum and summit partners, sponsored content). It fetches the companies and
-// the records that name them once and hands them, with the URL, to the blocks (`companies`).
+// directory, winners and awards sponsors, forum and summit partners, sponsored content). It loads the view of the URL
+// state (loadCompanyEngagement: the open page of each list) and hands it to the blocks (`companies`).
 //
-// Blocking, like the shared listings: the lists depend on searchParams, so nothing of it prerenders. Both queries stay
-// cached by cachedSanity (the records for every visitor, the filters applied to the cached result).
+// Blocking, like the shared listings: the lists depend on searchParams, so nothing of it prerenders. The page document
+// is cached by cachedSanity; published views are cached per query (src/sanity/company-engagement-cache.ts), so a
+// request reads neither the companies nor the records that name them.
 
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }
 
-function fetchPage(today: string, options: DynamicFetchOptions) {
+function fetchPage(slug: string, params: RawSearchParams, today: string, options: DynamicFetchOptions) {
   return Promise.all([
     cachedSanity({
       query: COMPANY_ENGAGEMENT_PAGE_QUERY,
       params: { id: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, brand: 'clearview', today },
       ...options,
     }),
-    cachedSanity({ query: COMPANY_ENGAGEMENT_QUERY, params: { brand: 'clearview' }, ...options }),
+    loadCompanyEngagement(slug, params, options),
   ])
 }
 
 // The unfiltered pages are indexable and their own canonical; a searched or filtered view is noindex.
 export async function companyEngagementMetadata(slug: string, searchParams: RawSearchParams): Promise<Metadata> {
-  const [{ data: page }, { data }] = await fetchPage(await cachedUkToday(), PUBLISHED)
+  const [{ data: page }, result] = await fetchPage(slug, searchParams, await cachedUkToday(), PUBLISHED)
 
   if (!page) {
     return {}
   }
 
-  const context = toCompanyEngagementContext({ data, blocks: page.blocks, params: searchParams, slug })
-  const canonical = context ? companyEngagementCanonical(context.state) : null
+  const canonical = result ? companyEngagementCanonical(result.state) : null
 
   return pageMetadata({
     brand: 'clearview',
@@ -69,19 +70,19 @@ export async function CompanyEngagement({
 }: { slug: string; params: RawSearchParams } & DynamicFetchOptions) {
   const options = { perspective, variant, stega }
   const [today, now, ads] = await Promise.all([cachedUkToday(), cachedNow(), fetchAdUnits('clearview', 'other', options)])
-  const [{ data: page }, { data }] = await fetchPage(today, options)
+  const [{ data: page }, result] = await fetchPage(slug, params, today, options)
 
   // The page document is required: no copy defaults in code.
   if (!page) {
     notFound()
   }
 
-  const context = toCompanyEngagementContext({ data, blocks: page.blocks, params, slug })
-
   // A page past the end of any list is a 404.
-  if (!context) {
+  if (!result) {
     notFound()
   }
+
+  const context = toCompanyEngagementContext({ ...result, blocks: page.blocks })
 
   // The companies the directory lists on this page (when the page has the directory), and the heading block's trail.
   const directory = page.blocks?.some((block) => block._type === 'companyDirectory')
