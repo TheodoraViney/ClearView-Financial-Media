@@ -8,7 +8,7 @@ import { dataset, projectId } from './env'
 export type SanityImage = {
   asset?: { _ref?: string | null } | null
   crop?: { top?: number | null; bottom?: number | null; left?: number | null; right?: number | null } | null
-  hotspot?: { x?: number | null; y?: number | null } | null
+  hotspot?: { x?: number | null; y?: number | null; width?: number | null; height?: number | null } | null
   alt?: string | null
 }
 
@@ -33,6 +33,25 @@ export function toAssetUrl(url: string | null | undefined): string | null {
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
+
+/**
+ * Whether an editor placed the hotspot. Opening "Crop image" saves Studio's default (centre, full size) even when
+ * nothing was moved, so that counts as unset.
+ */
+function isSetHotspot(hotspot: SanityImage['hotspot']): hotspot is { x: number; y: number } {
+  if (typeof hotspot?.x !== 'number' || typeof hotspot.y !== 'number') {
+    return false
+  }
+
+  const isDefault = hotspot.x === 0.5 && hotspot.y === 0.5 && (hotspot.width ?? 1) === 1 && (hotspot.height ?? 1) === 1
+
+  return !isDefault
+}
+
+// Without a hotspot, a square or upright image is almost always a headshot: focus its upper fifth, so a wide box shows
+// the head and shoulders instead of the chest. A landscape image keeps the centre.
+const PORTRAIT_MIN_RATIO = 0.9
+const PORTRAIT_FOCUS = '50% 33%'
 const percent = (value: number) => `${Math.round(clamp(value) * 10000) / 100}%`
 
 /**
@@ -40,7 +59,8 @@ const percent = (value: number) => `${Math.round(clamp(value) * 10000) / 100}%`
  * - `src`: the CDN URL with the editor's crop as `rect` and no width; the image loader adds the width per srcset entry.
  * - `width`/`height`: the pixel size after the crop. Read from the asset reference id, not from projected metadata,
  *   so the queries need no asset dereference and a raw Portable Text image works too.
- * - `position`: the hotspot as CSS `object-position`, relative to the cropped image.
+ * - `position`: the focal point as `x% y%` of the cropped image: the editor's hotspot, else the upper fifth of a square
+ *   or upright image (PORTRAIT_FOCUS), else unset (centre). Media centres it in the box.
  * - `alt`: the field's alt, else the media library's (`coalesce` in the IMAGE fragment), cleaned of stega; empty when neither exists.
  */
 export function toImage(image: SanityImage | null | undefined): MediaImage | null {
@@ -76,9 +96,11 @@ export function toImage(image: SanityImage | null | undefined): MediaImage | nul
   const spanX = 1 - crop.left - crop.right
   const spanY = 1 - crop.top - crop.bottom
   const position =
-    typeof hotspot?.x === 'number' && typeof hotspot.y === 'number' && spanX > 0 && spanY > 0
+    isSetHotspot(hotspot) && spanX > 0 && spanY > 0
       ? `${percent((hotspot.x - crop.left) / spanX)} ${percent((hotspot.y - crop.top) / spanY)}`
-      : undefined
+      : cropHeight >= cropWidth * PORTRAIT_MIN_RATIO
+        ? PORTRAIT_FOCUS
+        : undefined
 
   return {
     src,
