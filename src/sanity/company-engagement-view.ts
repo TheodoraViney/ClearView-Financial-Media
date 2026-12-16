@@ -11,7 +11,6 @@ import {
   type CompanyCardView,
   type CompanyDirectoryView,
   companyEngagementHref,
-  companyEngagementPath,
   type CompanyEngagementState,
   type CompanyEventsView,
   type CompanyFiltersView,
@@ -26,10 +25,8 @@ import {
   pageCount,
   type PagedList,
   pageOf,
-  PAGE_PARAMS,
   paginationOf,
-  parseCompanyEngagementState,
-  type RawSearchParams,
+  searchKey,
   withoutFilters,
   yearOf,
   yearOptions,
@@ -50,10 +47,12 @@ import { toImage } from './image'
 import type { COMPANY_ENGAGEMENT_QUERY_RESULT } from './types'
 
 /*
- * The Company Engagement page's blocks as plain props. The route fetches the records once (COMPANY_ENGAGEMENT_QUERY)
- * and builds one context from them and the URL (toCompanyEngagementContext): the lists, label-free, filtered by the
- * search and filters, and the URL state. Each block then applies its own labels to its list. The Activity labels are the search and filters block's; the
- * directory's card tags and summary line share them.
+ * The Company Engagement page's blocks as plain props. The records (COMPANY_ENGAGEMENT_QUERY) become label-free lists
+ * (companyEngagementLists); the URL state is read against their index (companyEngagementIndex), and each list keeps
+ * only its open page (companyEngagementListPage). src/sanity/company-engagement-cache.ts caches the index and each
+ * list's page, so a request does not read the records. The route builds one context from the view and the URL
+ * state (toCompanyEngagementContext). Each block then applies its own labels to its list. The Activity labels are the
+ * search and filters block's; the directory's card tags and summary line share them.
  */
 
 export type CompanyEngagementData = StegaBranded<COMPANY_ENGAGEMENT_QUERY_RESULT>
@@ -280,65 +279,124 @@ function collect(data: CompanyEngagementData, engagementSlug: string) {
 
 type RecordList = keyof typeof LIST_ACTIVITY
 
+/** Everything the page lists, before the URL state and the labels are applied (collect). */
+export type CompanyEngagementLists = ReturnType<typeof collect>
+
+/** The lists of the page's records. `slug` is the page's current slug: its links and the company profiles' sit under it. */
+export const companyEngagementLists = (data: CompanyEngagementData, slug: string): CompanyEngagementLists =>
+  collect(data, slug)
+
 /**
- * What the Company Engagement route hands its blocks: the lists (label-free), the URL state, the directory's matches,
- * each record list's matches (null when the Activity filter hides the list), the Year filter's options, and the
- * Activity labels of the page's search and filters block (null without one: the directory's cards then carry no
- * activity tags). A block without it renders nothing.
+ * What the URL state is read against before any list is filtered: the Year filter's options, the directory's size (the
+ * summary line's total) and each list's page count without filters. A filter only narrows a list, so a page past that
+ * count is past the end under any filters.
  */
-export type CompanyEngagementContext = {
-  lists: ReturnType<typeof collect>
-  state: CompanyEngagementState
-  matches: DirectoryEntry<DirectoryCard>[]
-  shown: Record<RecordList, RecordCard[] | null>
-  years: string[]
-  activityLabels: Record<ActivityType, string> | null
+export type CompanyEngagementIndex = { years: string[]; directoryTotal: number; pageLimits: Record<PagedList, number> }
+
+export function companyEngagementIndex(lists: CompanyEngagementLists): CompanyEngagementIndex {
+  const recordLists = (Object.keys(LIST_ACTIVITY) as RecordList[]).map((list) => lists[list])
+
+  return {
+    // Every year the filter can match: of any directory activity, and of any card (sponsored posts are no activity).
+    years: yearOptions([
+      ...lists.directory.flatMap((entry) => entry.activities.map((activity) => activity.year)),
+      ...recordLists.flatMap((cards) => cards.map((card) => yearOf(card.date))),
+    ]),
+    directoryTotal: lists.directory.length,
+    pageLimits: {
+      directory: pageCount(lists.directory.length),
+      awards: pageCount(lists.awards.length),
+      events: pageCount(lists.events.length),
+      sponsored: pageCount(lists.sponsored.length),
+      contributed: pageCount(lists.contributed.length),
+    },
+  }
+}
+
+/** One list's open page: its cards and the number of cards matching across all pages. */
+export type ListPage<T> = { cards: T[]; total: number }
+
+/** A record card as a view keeps it: its company without the About text, which only directory cards show. */
+type ViewRecordCard = Omit<RecordCard, 'company'> & { company: Omit<Company, 'about'> }
+
+/**
+ * Each list's key: the inputs its open page depends on and nothing else, so a list's page is shared by every URL that
+ * differs only in the other lists' pages. The search as its match key (searchKey: case, accents and spacing dropped),
+ * the Year filter, the Activity filter for the directory only (for a record list it only decides whether the list
+ * shows), and the list's own page; all already validated by parseCompanyEngagementState, so unknown parameters and
+ * invalid values never reach a key. Null for a list the Activity filter hides.
+ */
+export function companyEngagementListKeys(state: CompanyEngagementState): Record<PagedList, string | null> {
+  const q = searchKey(state.q)
+  const recordKey = (list: RecordList) =>
+    listMatchesActivity(state, LIST_ACTIVITY[list]) ? JSON.stringify([list, q, state.years, state.pages[list]]) : null
+
+  return {
+    directory: JSON.stringify(['directory', q, state.activities, state.years, state.pages.directory]),
+    awards: recordKey('awards'),
+    events: recordKey('events'),
+    sponsored: recordKey('sponsored'),
+    contributed: recordKey('contributed'),
+  }
+}
+
+export type CompanyEngagementListPage = ListPage<DirectoryCard> | ListPage<ViewRecordCard>
+
+const recordCardOfView = ({ company, ...card }: RecordCard): ViewRecordCard => ({
+  ...card,
+  company: { id: company.id, name: company.name, title: company.title, logo: company.logo, href: company.href },
+})
+
+/** The open page of the list a key names (companyEngagementListKeys), or null for a page past its end (a 404). */
+export function companyEngagementListPage(lists: CompanyEngagementLists, key: string): CompanyEngagementListPage | null {
+  const parsed = JSON.parse(key) as ['directory', string, ActivityType[], string[], number] | [RecordList, string, string[], number]
+
+  if (parsed[0] === 'directory') {
+    const [, q, activities, years, page] = parsed
+    const matches = filterDirectory(lists.directory, { q, activities, years })
+
+    return page <= pageCount(matches.length)
+      ? { cards: pageOf(matches, page).map((entry) => entry.item), total: matches.length }
+      : null
+  }
+
+  const [list, q, years, page] = parsed
+  const cards = filterRecords(lists[list], { q, activities: [], years }, (card) => ({
+    name: card.company.name,
+    year: yearOf(card.date),
+  }))
+
+  return page <= pageCount(cards.length) ? { cards: pageOf(cards, page).map(recordCardOfView), total: cards.length } : null
 }
 
 /**
- * The context of a request, or null for a page past the end of any list (a 404), shown on the page or not. `slug` is
- * the page's current slug: its links and the company profiles' sit under it.
+ * What the blocks render of one URL state, label-free: the open page of the directory's matches, and of each record
+ * list's matches (null when the Activity filter hides the list), with their totals.
  */
+export type CompanyEngagementView = {
+  /** Every company of the directory, unfiltered: the summary line's total. */
+  directoryTotal: number
+  directory: ListPage<DirectoryCard>
+} & Record<RecordList, ListPage<ViewRecordCard> | null>
+
+/**
+ * What the Company Engagement route hands its blocks: the URL state, the Year filter's options, the view of the state
+ * (loadCompanyEngagement), and the Activity labels of the page's search and filters block (null without one: the
+ * directory's cards then carry no activity tags). A block without it renders nothing.
+ */
+export type CompanyEngagementContext = {
+  state: CompanyEngagementState
+  years: string[]
+  view: CompanyEngagementView
+  activityLabels: Record<ActivityType, string> | null
+}
+
 export function toCompanyEngagementContext({
-  data,
+  state,
+  years,
+  view,
   blocks,
-  params,
-  slug,
-}: {
-  data: CompanyEngagementData
-  blocks: PageBlock[] | null | undefined
-  params: RawSearchParams
-  slug: string
-}): CompanyEngagementContext | null {
-  const lists = collect(data, slug)
-  const recordLists = (Object.keys(LIST_ACTIVITY) as RecordList[]).map((list) => [list, lists[list]] as const)
-  // Every year the filter can match: of any directory activity, and of any card (sponsored posts are no activity).
-  const years = yearOptions([
-    ...lists.directory.flatMap((entry) => entry.activities.map((activity) => activity.year)),
-    ...recordLists.flatMap(([, cards]) => cards.map((card) => yearOf(card.date))),
-  ])
-  const state = parseCompanyEngagementState(params, years, companyEngagementPath(slug))
-  const matches = filterDirectory(lists.directory, state)
-  const shown = Object.fromEntries(
-    recordLists.map(([list, cards]) => [
-      list,
-      listMatchesActivity(state, LIST_ACTIVITY[list])
-        ? filterRecords(cards, state, (card) => ({ name: card.company.name, year: yearOf(card.date) }))
-        : null,
-    ]),
-  ) as Record<RecordList, RecordCard[] | null>
-  const totals: Record<PagedList, number> = {
-    directory: matches.length,
-    awards: shown.awards?.length ?? 0,
-    events: shown.events?.length ?? 0,
-    sponsored: shown.sponsored?.length ?? 0,
-    contributed: shown.contributed?.length ?? 0,
-  }
-
-  if (!(Object.keys(PAGE_PARAMS) as PagedList[]).every((list) => state.pages[list] <= pageCount(totals[list]))) {
-    return null
-  }
-
+}: Omit<CompanyEngagementContext, 'activityLabels'> & { blocks: PageBlock[] | null | undefined }): CompanyEngagementContext {
   const filters = blocks?.find((block): block is FiltersBlock => block._type === 'companyFilters')
   const activityLabels = filters
     ? (Object.fromEntries(ACTIVITY_TYPES.map((type) => [type, text(filters[ACTIVITY_LABELS[type]])])) as Record<
@@ -347,20 +405,20 @@ export function toCompanyEngagementContext({
       >)
     : null
 
-  return { lists, state, matches, shown, years, activityLabels }
+  return { state, years, view, activityLabels }
 }
 
-/** One list's page of cards and its pagination, which changes that list's page only. */
+/** One list's open page of cards and its pagination, which changes that list's page only. */
 function listOf<T>(
   context: CompanyEngagementContext,
   list: PagedList,
-  items: T[],
+  page: ListPage<T>,
   toCard: (item: T) => CompanyCardView,
   labels: { previousLabel: string | null; nextLabel: string | null },
 ): CardListView {
   return {
-    cards: pageOf(items, context.state.pages[list]).map(toCard),
-    pagination: paginationOf(context.state, list, items.length, {
+    cards: page.cards.map(toCard),
+    pagination: paginationOf(context.state, list, page.total, {
       previousLabel: text(labels.previousLabel),
       nextLabel: text(labels.nextLabel),
     }),
@@ -370,7 +428,7 @@ function listOf<T>(
 type RecordLabels = { meta: string; cta: string; roles?: Partial<Record<Role, string>> }
 
 /** A record or post card with its block's labels: the type label, the link text and a tag per role. */
-function recordCard(card: RecordCard, labels: RecordLabels): CompanyCardView {
+function recordCard(card: ViewRecordCard, labels: RecordLabels): CompanyCardView {
   const tags = [...card.roles.map((role) => labels.roles?.[role] ?? ''), ...card.categories]
     .filter(filled)
     .map((label, index) => ({ key: `${index}-${plain(label)}`, label }))
@@ -426,13 +484,13 @@ export function toCompanyFiltersView(block: FiltersBlock, context: CompanyEngage
 
 /** The summary line over the directory: the default line, the filtered one, or the no-results text. */
 function summaryOf(block: BlockOf<'companyDirectory'>, context: CompanyEngagementContext): string {
-  const { state, matches, lists, activityLabels } = context
+  const { state, view, activityLabels } = context
 
   if (!hasFilters(state)) {
     return text(block.summaryDefaultText)
   }
 
-  if (matches.length === 0) {
+  if (view.directory.total === 0) {
     return text(block.noResultsText)
   }
 
@@ -445,8 +503,8 @@ function summaryOf(block: BlockOf<'companyDirectory'>, context: CompanyEngagemen
     state.years.join(', '),
   ].filter(Boolean)
   const parts: [string, string][] = [
-    [COUNT_TOKEN, String(matches.length)],
-    [TOTAL_TOKEN, String(lists.directory.length)],
+    [COUNT_TOKEN, String(view.directory.total)],
+    [TOTAL_TOKEN, String(view.directoryTotal)],
     [
       FILTERS_TOKEN,
       values.length > 0 ? ` ${fillTemplate(text(block.summaryFiltersText), FILTER_VALUES_TOKEN, values.join(' · '))}` : '',
@@ -459,7 +517,7 @@ function summaryOf(block: BlockOf<'companyDirectory'>, context: CompanyEngagemen
 
 /** The profile links of the companies the directory's open page lists, in order: the page's structured data. */
 export function companyDirectoryHrefs(context: CompanyEngagementContext): string[] {
-  return pageOf(context.matches, context.state.pages.directory).map((entry) => entry.item.company.href)
+  return context.view.directory.cards.map((card) => card.company.href)
 }
 
 /** The company directory block: the summary line and the companies matching the search and filters, A to Z. */
@@ -467,9 +525,10 @@ export function toCompanyDirectoryView(
   block: BlockOf<'companyDirectory'>,
   context: CompanyEngagementContext,
 ): CompanyDirectoryView {
-  const { state, matches, activityLabels } = context
+  const { state, view, activityLabels } = context
+  const matches = view.directory
   const cta = text(block.ctaLabel)
-  const toCard = ({ item: { company, types } }: DirectoryEntry<DirectoryCard>): CompanyCardView => ({
+  const toCard = ({ company, types }: DirectoryCard): CompanyCardView => ({
     key: company.id,
     href: company.href,
     title: company.title,
@@ -488,9 +547,9 @@ export function toCompanyDirectoryView(
 
   return {
     summary: summaryOf(block, context),
-    list: matches.length > 0 ? listOf(context, 'directory', matches, toCard, block) : null,
+    list: matches.total > 0 ? listOf(context, 'directory', matches, toCard, block) : null,
     empty:
-      matches.length === 0
+      matches.total === 0
         ? {
             title: text(block.noResultsText),
             clear: { label: text(block.clearFiltersLabel), href: companyEngagementHref(withoutFilters(state)) },
@@ -504,9 +563,9 @@ export function toCompanyAwardsView(
   block: BlockOf<'companyAwards'>,
   context: CompanyEngagementContext,
 ): CompanyAwardsView | null {
-  const awards = context.shown.awards
+  const awards = context.view.awards
 
-  if (!awards || awards.length === 0) {
+  if (!awards || awards.total === 0) {
     return null
   }
 
@@ -535,9 +594,9 @@ export function toCompanyEventsView(
   block: BlockOf<'companyEvents'>,
   context: CompanyEngagementContext,
 ): CompanyEventsView | null {
-  const events = context.shown.events
+  const events = context.view.events
 
-  if (!events || (events.length === 0 && hasFilters(context.state))) {
+  if (!events || (events.total === 0 && hasFilters(context.state))) {
     return null
   }
 
@@ -550,8 +609,8 @@ export function toCompanyEventsView(
   return {
     heading: toHeading(block.heading),
     intro: optional(block.intro),
-    list: events.length > 0 ? listOf(context, 'events', events, (card) => recordCard(card, labels), block) : null,
-    empty: events.length === 0 ? { badges: (block.emptyBadges ?? []).filter(filled), text: text(block.emptyText) } : null,
+    list: events.total > 0 ? listOf(context, 'events', events, (card) => recordCard(card, labels), block) : null,
+    empty: events.total === 0 ? { badges: (block.emptyBadges ?? []).filter(filled), text: text(block.emptyText) } : null,
   }
 }
 
@@ -563,7 +622,7 @@ export function toCompanySponsoredContentView(
   block: BlockOf<'companySponsoredContent'>,
   context: CompanyEngagementContext,
 ): CompanySponsoredContentView | null {
-  const { sponsored, contributed } = context.shown
+  const { sponsored, contributed } = context.view
   const groups = (
     [
       {
@@ -580,7 +639,7 @@ export function toCompanySponsoredContentView(
       },
     ] as const
   ).flatMap(({ key, label, cards, labels }) =>
-    cards && cards.length > 0 ? [{ key, label, list: listOf(context, key, cards, (card) => recordCard(card, labels), block) }] : [],
+    cards && cards.total > 0 ? [{ key, label, list: listOf(context, key, cards, (card) => recordCard(card, labels), block) }] : [],
   )
 
   return groups.length > 0 ? { heading: toHeading(block.heading), intro: optional(block.intro), groups } : null
