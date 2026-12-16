@@ -139,7 +139,7 @@ function imageByHeight(image: EmailImage, height: number): SizedImage | null {
   return src ? { src, width: Math.round((height * media.width) / media.height), height, alt: media.alt } : null
 }
 
-/** The hotspot as fractions of the cropped image, parsed from toImage's CSS `object-position`; centre when unset. */
+/** The focal point as fractions of the cropped image, parsed from toImage's `x% y%`; centre when unset. */
 function focusOf(position: string | undefined) {
   const match = /^([\d.]+)% ([\d.]+)%$/.exec(position ?? '')
 
