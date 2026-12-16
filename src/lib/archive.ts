@@ -143,6 +143,21 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
 })
 
 /**
+ * Whether the Worker returns the record for `id` right now. The proxy asks this before it lets Cloudflare keep an
+ * article page (src/proxy.ts, ARCHIVE_EDGE_CACHE): the page's 200 goes out with the layout, before the page reads the
+ * record, so a Worker failure would otherwise stay cached as an error page. Costs one Worker call, on a cache miss only.
+ */
+export async function archiveRecordAvailable(id: number): Promise<boolean> {
+  try {
+    return (await getArchiveRecord(id)) !== null
+  } catch (error) {
+    console.warn(`archive: record ${id} unavailable in the proxy, page not cached at the edge`, error)
+
+    return false
+  }
+}
+
+/**
  * What the proxy does with an `/archive/{id}/...` path before any rendering, so the status is real: the article page
  * streams after the layout, where a 404 or a redirect would go out as a 200. `missing` for no article (a host without
  * the archive, an id that is not a legacy id, or one the archive does not hold), `redirect` to the canonical path for
@@ -152,11 +167,13 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
  * Decided from the archive index (src/lib/archive-index.ts) without asking the Worker, so a view costs the Worker one
  * request, the page's: the canonical path renders and an id the archive does not hold is missing. The Worker is asked
  * only for the canonical slug of a redirect, and for an article moved to the CMS, which the index leaves out.
+ * `indexedId` is the id of a canonical path the index confirmed, null for a path the Worker had to decide: only the
+ * former may be kept at the edge.
  */
 export async function archiveRequest(
   pathname: string,
   hasArchive: boolean,
-): Promise<{ action: 'missing' | 'render' } | { action: 'redirect'; path: string } | null> {
+): Promise<{ action: 'missing' } | { action: 'render'; indexedId: number | null } | { action: 'redirect'; path: string } | null> {
   const match = /^\/archive\/([^/]+)(?:\/(.*))?$/.exec(pathname)
 
   if (!match || (match[1] === 'sitemap' && match[2] !== undefined)) {
@@ -179,7 +196,7 @@ export async function archiveRequest(
   const slug = match[2] === undefined ? null : safeDecode(match[2])
 
   if (indexed && slug !== null && archiveSlugHash(slug) === indexed.slugHash) {
-    return { action: 'render' }
+    return { action: 'render', indexedId: id }
   }
 
   let record: ArchiveRecord | null
@@ -198,7 +215,9 @@ export async function archiveRequest(
 
   const path = archiveArticlePath(record)
 
-  return pathname === path || safeDecode(pathname) === safeDecode(path) ? { action: 'render' } : { action: 'redirect', path }
+  return pathname === path || safeDecode(pathname) === safeDecode(path)
+    ? { action: 'render', indexedId: null }
+    : { action: 'redirect', path }
 }
 
 function safeDecode(value: string): string | null {
