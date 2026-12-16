@@ -1,4 +1,5 @@
 import { stegaClean } from 'next-sanity'
+import { cache } from 'react'
 
 import {
   BRANDS,
@@ -35,6 +36,21 @@ export function brandTitleIn(titles: BrandTitles, key: BrandKey): string {
  * so a page or metadata that also needs the brand title shares the layout's cache entry instead of adding a fetch.
  */
 export function fetchShell(brand: BrandKey, { perspective, variant, stega }: DynamicFetchOptions) {
+  if (perspective !== 'published' || stega) {
+    return fetchDraftShell(brand, JSON.stringify(perspective), variant, stega)
+  }
+
+  return fetchShellFrom(brand, { perspective, variant, stega })
+}
+
+// Draft mode runs no 'use cache', so the layout and the page's ad units would each read the shell from the uncached
+// API. React's request cache makes it one read per render; its key is the arguments, so the perspective (an array for
+// a release) is passed as a string.
+const fetchDraftShell = cache((brand: BrandKey, perspective: string, variant: string | undefined, stega: boolean) =>
+  fetchShellFrom(brand, { perspective: JSON.parse(perspective) as DynamicFetchOptions['perspective'], variant, stega }),
+)
+
+function fetchShellFrom(brand: BrandKey, { perspective, variant, stega }: DynamicFetchOptions) {
   return cachedSanity({
     query: SHELL_QUERY,
     params: {

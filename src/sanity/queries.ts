@@ -197,8 +197,9 @@ export const POST_INDEX_QUERY = defineQuery(`
 
 // The brand's article page labels and share rail networks (`$id` from articlePageDocumentId). Missing until seeded:
 // the page falls back to the design texts in src/lib/article-copy.ts and shows only the copy link button.
-export const ARTICLE_PAGE_QUERY = defineQuery(`
-  *[_type == "articlePage" && _id == $id][0]{
+// Article page and Most read bodies take their id param, so POST_PAGE_DRAFT_QUERY can hold both without a clash.
+const articlePageDocument = <const Id extends string>(id: Id) =>
+  `*[_type == "articlePage" && _id == ${id}][0]{
     recommendedHeading,
     breadcrumbHomeLabel,
     shareLabel,
@@ -210,19 +211,25 @@ export const ARTICLE_PAGE_QUERY = defineQuery(`
     embedConsentText,
     embedConsentButton,
     "shareLinks": coalesce(shareLinks[]{ _key, label, url, icon{ asset->{ url } } }, [])
-  }
+  }` as const
+
+export const ARTICLE_PAGE_QUERY = defineQuery(`
+  ${articlePageDocument('$id')}
 `)
 
 // The brand's Most read picks (`$id` from mostReadDocumentId), 0 to 5. Dereferenced (`->`) through a brand filter, so
 // only posts of this brand resolve and the entry carries the tags of its own documents, not of the whole post type;
 // the adapter restores the editor's order from `ids`. The Studio unsets an emptied array, hence the
 // coalesce. The places left empty come from the auto source (src/sanity/most-read.ts).
-export const MOST_READ_QUERY = defineQuery(`
-  *[_type == "mostRead" && _id == $id][0]{
+const mostReadDocument = <const Id extends string>(id: Id) =>
+  `*[_type == "mostRead" && _id == ${id}][0]{
     title,
     "ids": coalesce(posts[]._ref, []),
     "posts": coalesce(posts, [])[$brand in @->brands && defined(@->slug.current)]->{ ${ARTICLE_CARD} }
-  }
+  }` as const
+
+export const MOST_READ_QUERY = defineQuery(`
+  ${mostReadDocument('$id')}
 `)
 
 // Most read's measured source: the brand's posts among `$slugs` (the most viewed in GA4, ranked by the caller). No
@@ -243,6 +250,19 @@ export const MOST_READ_LATEST_QUERY = defineQuery(`
     && $brand in brands
     && defined(slug.current)
   ] | order(publishedAt desc)[0...$limit]{ ${ARTICLE_CARD} }
+`)
+
+// The post page in draft mode, where every read goes to the uncached API on each Live event: the reader queries above in
+// one round trip, built from the same bodies. Params: $brand, $slug, $articlePageId, $mostReadId, $limit, $slugs.
+export const POST_PAGE_DRAFT_QUERY = defineQuery(`
+  {
+    "post": ${POST_QUERY},
+    "copy": ${articlePageDocument('$articlePageId')},
+    "mostRead": ${mostReadDocument('$mostReadId')},
+    "mostReadLatest": ${MOST_READ_LATEST_QUERY},
+    "mostReadViewed": ${MOST_READ_VIEWED_QUERY},
+    "index": ${POST_INDEX_QUERY}
+  }
 `)
 
 // Most read on a ClearView page (the research report sidebar): ClearView runs no posts of its own, so the posts of the

@@ -28016,6 +28016,402 @@ export type MOST_READ_LATEST_QUERY_RESULT = Array<{
 }>;
 
 // Source: src/sanity/queries.ts
+// Variable: POST_PAGE_DRAFT_QUERY
+// Query: {    "post":   *[_type == "post" && slug.current == $slug && $brand in brands][0]{    _id,    _updatedAt,    title,    "slug": slug.current,    brands,    publishedAt,    "seo": seo{   title,  description,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  canonical,  noIndex },    excerpt,    "keyTakeaways": keyTakeaways{ title, facts[]{ _key, label, value }, source },    "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText), credit },    "category": category->{ title, "slug": slug.current },    "categoryId": category._ref,    "primaryTopic": primaryTopic->{ title, "slug": slug.current },    "secondaryTopics": secondaryTopics[]->{ title, "slug": slug.current },    "region": region->{ title, "slug": slug.current },    "author": author->{ name, jobTitle, city, bio, "photo": photo{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) } },    content[]{   _type != "infographic" => { ... },  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },  _type == "image" => { "alt": coalesce(alt, asset->altText) },  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType } },    contentAfter[]{   _type != "infographic" => { ... },  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },  _type == "image" => { "alt": coalesce(alt, asset->altText) },  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType } },    "recommendedIds": coalesce(recommended[]._ref, []),    "picks": coalesce(recommended, [])[$brand in @->brands && defined(@->slug.current)]->{   _id,  title,  "slug": slug.current,  brands,  publishedAt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "topic": primaryTopic->{ title, "slug": slug.current } }  },    "copy": *[_type == "articlePage" && _id == $articlePageId][0]{    recommendedHeading,    breadcrumbHomeLabel,    shareLabel,    copyLinkLabel,    linkCopiedLabel,    readTimeSuffix,    imageCreditPrefix,    shareRailLabel,    embedConsentText,    embedConsentButton,    "shareLinks": coalesce(shareLinks[]{ _key, label, url, icon{ asset->{ url } } }, [])  },    "mostRead": *[_type == "mostRead" && _id == $mostReadId][0]{    title,    "ids": coalesce(posts[]._ref, []),    "posts": coalesce(posts, [])[$brand in @->brands && defined(@->slug.current)]->{   _id,  title,  "slug": slug.current,  brands,  publishedAt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "topic": primaryTopic->{ title, "slug": slug.current } }  },    "mostReadLatest":   *[    _type == "post"    && $brand in brands    && defined(slug.current)  ] | order(publishedAt desc)[0...$limit]{   _id,  title,  "slug": slug.current,  brands,  publishedAt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "topic": primaryTopic->{ title, "slug": slug.current } },    "mostReadViewed":   *[    _type == "post"    && $brand in brands    && slug.current in $slugs  ]{   _id,  title,  "slug": slug.current,  brands,  publishedAt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "topic": primaryTopic->{ title, "slug": slug.current } },    "index":   {    "latest": *[      _type == "post"      && defined(slug.current)      && ($brand == "clearview" || $brand in brands)    ] | order(publishedAt desc)[0...30]{   _type,    _id,  title,  "slug": slug.current,  brands,    "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title },  publishedAt,  excerpt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "category": category->{ title, "slug": slug.current },  "categoryId": category._ref,  "topic": primaryTopic->{ title, "slug": slug.current },  briefText,  "sponsored": defined(sponsor) },    "byCategory": *[_type == "category"]{      _id,      "posts": *[        _type == "post"        && defined(slug.current)        && ($brand == "clearview" || $brand in brands)        && category._ref == ^._id      ] | order(publishedAt desc)[0...10]{   _type,    _id,  title,  "slug": slug.current,  brands,    "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title },  publishedAt,  excerpt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "category": category->{ title, "slug": slug.current },  "categoryId": category._ref,  "topic": primaryTopic->{ title, "slug": slug.current },  briefText,  "sponsored": defined(sponsor) }    }[count(posts) > 0],    "sponsored": *[      _type == "post"      && defined(slug.current)      && defined(sponsor)      && ($brand == "clearview" || $brand in brands)    ] | order(publishedAt desc)[0]{     _id,  title,  "slug": slug.current,  brands,    "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title },  publishedAt,  excerpt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "category": category->{ title, "slug": slug.current },  "hasSponsor": defined(sponsor),  "sponsor": sponsor->{    title,    "slug": slug.current,    "logo": logo{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) }  },  "companyEngagementSlug":   *[_type == "page" && _id == "page-company-engagement" && brand == "clearview"][0].slug.current }  }  }
+export type POST_PAGE_DRAFT_QUERY_RESULT = {
+  post: {
+    _id: string;
+    _updatedAt: string;
+    title: string | null;
+    slug: string | null;
+    brands: Array<string> | null;
+    publishedAt: string | null;
+    seo: {
+      title: string | null;
+      description: string | null;
+      image: {
+        asset: SanityImageAssetReference | null;
+        hotspot: SanityImageHotspot | null;
+        crop: SanityImageCrop | null;
+        alt: string | null;
+      } | null;
+      canonical: string | null;
+      noIndex: boolean | null;
+    } | null;
+    excerpt: string | null;
+    keyTakeaways: {
+      title: string | null;
+      facts: Array<{
+        _key: string;
+        label: string | null;
+        value: string | null;
+      }> | null;
+      source: string | null;
+    } | null;
+    image: {
+      asset: SanityImageAssetReference | null;
+      hotspot: SanityImageHotspot | null;
+      crop: SanityImageCrop | null;
+      alt: string | null;
+      credit: string | null;
+    } | null;
+    category: {
+      title: string | null;
+      slug: string | null;
+    } | null;
+    categoryId: string | null;
+    primaryTopic: {
+      title: string | null;
+      slug: string | null;
+    } | null;
+    secondaryTopics: Array<{
+      title: string | null;
+      slug: string | null;
+    }> | null;
+    region: {
+      title: string | null;
+      slug: string | null;
+    } | null;
+    author: {
+      name: string | null;
+      jobTitle: string | null;
+      city: string | null;
+      bio: string | null;
+      photo: {
+        asset: SanityImageAssetReference | null;
+        hotspot: SanityImageHotspot | null;
+        crop: SanityImageCrop | null;
+        alt: string | null;
+      } | null;
+    } | null;
+    content: Array<
+      | {
+          children?: Array<{
+            marks?: Array<string>;
+            text?: string;
+            _type: "span";
+            _key: string;
+          }>;
+          style?: "blockquote" | "h2" | "h3" | "h4" | "normal";
+          listItem?: "bullet" | "number";
+          markDefs?: Array<{
+            href?: string;
+            openInNewTab?: boolean;
+            _type: "link";
+            _key: string;
+          }>;
+          level?: number;
+          _type: "block";
+          _key: string;
+        }
+      | {
+          provider?: "vimeo";
+          id?: string;
+          hash?: string;
+          caption?: string;
+          _type: "embed";
+          _key: string;
+        }
+      | {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          alt: string | null;
+          _type: "image";
+          _key: string;
+        }
+      | {
+          _key: string;
+          _type: "infographic";
+          eyebrow: string | null;
+          title: string | null;
+          description: string | null;
+          wide: string | null;
+          narrow: string | null;
+        }
+      | {
+          _key: string;
+          _type: "pullQuote";
+          quote?: string;
+          cite?: string;
+        }
+      | {
+          asset?: SanityFileAssetReference;
+          media?: unknown;
+          title?: string;
+          _type: "videoFile";
+          _key: string;
+          url: string | null;
+          mimeType: string | null;
+        }
+    > | null;
+    contentAfter: Array<
+      | {
+          children?: Array<{
+            marks?: Array<string>;
+            text?: string;
+            _type: "span";
+            _key: string;
+          }>;
+          style?: "blockquote" | "h2" | "h3" | "h4" | "normal";
+          listItem?: "bullet" | "number";
+          markDefs?: Array<{
+            href?: string;
+            openInNewTab?: boolean;
+            _type: "link";
+            _key: string;
+          }>;
+          level?: number;
+          _type: "block";
+          _key: string;
+        }
+      | {
+          provider?: "vimeo";
+          id?: string;
+          hash?: string;
+          caption?: string;
+          _type: "embed";
+          _key: string;
+        }
+      | {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          alt: string | null;
+          _type: "image";
+          _key: string;
+        }
+      | {
+          _key: string;
+          _type: "infographic";
+          eyebrow: string | null;
+          title: string | null;
+          description: string | null;
+          wide: string | null;
+          narrow: string | null;
+        }
+      | {
+          _key: string;
+          _type: "pullQuote";
+          quote?: string;
+          cite?: string;
+        }
+      | {
+          asset?: SanityFileAssetReference;
+          media?: unknown;
+          title?: string;
+          _type: "videoFile";
+          _key: string;
+          url: string | null;
+          mimeType: string | null;
+        }
+    > | null;
+    recommendedIds: Array<string> | Array<never>;
+    picks:
+      | Array<{
+          _id: string;
+          title: string | null;
+          slug: string | null;
+          brands: Array<string> | null;
+          publishedAt: string | null;
+          image: {
+            asset: SanityImageAssetReference | null;
+            hotspot: SanityImageHotspot | null;
+            crop: SanityImageCrop | null;
+            alt: string | null;
+          } | null;
+          topic: {
+            title: string | null;
+            slug: string | null;
+          } | null;
+        }>
+      | Array<never>;
+  } | null;
+  copy: {
+    recommendedHeading: string | null;
+    breadcrumbHomeLabel: string | null;
+    shareLabel: string | null;
+    copyLinkLabel: string | null;
+    linkCopiedLabel: string | null;
+    readTimeSuffix: string | null;
+    imageCreditPrefix: string | null;
+    shareRailLabel: string | null;
+    embedConsentText: string | null;
+    embedConsentButton: string | null;
+    shareLinks:
+      | Array<{
+          _key: string;
+          label: string | null;
+          url: string | null;
+          icon: {
+            asset: {
+              url: string | null;
+            } | null;
+          } | null;
+        }>
+      | Array<never>;
+  } | null;
+  mostRead: {
+    title: string | null;
+    ids: Array<string> | Array<never>;
+    posts:
+      | Array<{
+          _id: string;
+          title: string | null;
+          slug: string | null;
+          brands: Array<string> | null;
+          publishedAt: string | null;
+          image: {
+            asset: SanityImageAssetReference | null;
+            hotspot: SanityImageHotspot | null;
+            crop: SanityImageCrop | null;
+            alt: string | null;
+          } | null;
+          topic: {
+            title: string | null;
+            slug: string | null;
+          } | null;
+        }>
+      | Array<never>;
+  } | null;
+  mostReadLatest: Array<{
+    _id: string;
+    title: string | null;
+    slug: string | null;
+    brands: Array<string> | null;
+    publishedAt: string | null;
+    image: {
+      asset: SanityImageAssetReference | null;
+      hotspot: SanityImageHotspot | null;
+      crop: SanityImageCrop | null;
+      alt: string | null;
+    } | null;
+    topic: {
+      title: string | null;
+      slug: string | null;
+    } | null;
+  }>;
+  mostReadViewed: Array<{
+    _id: string;
+    title: string | null;
+    slug: string | null;
+    brands: Array<string> | null;
+    publishedAt: string | null;
+    image: {
+      asset: SanityImageAssetReference | null;
+      hotspot: SanityImageHotspot | null;
+      crop: SanityImageCrop | null;
+      alt: string | null;
+    } | null;
+    topic: {
+      title: string | null;
+      slug: string | null;
+    } | null;
+  }>;
+  index: {
+    latest: Array<{
+      _type: "post";
+      _id: string;
+      title: string | null;
+      slug: string | null;
+      brands: Array<string> | null;
+      brandTitles: Array<{
+        key: string | null;
+        title: string | null;
+      }>;
+      publishedAt: string | null;
+      excerpt: string | null;
+      image: {
+        asset: SanityImageAssetReference | null;
+        hotspot: SanityImageHotspot | null;
+        crop: SanityImageCrop | null;
+        alt: string | null;
+      } | null;
+      category: {
+        title: string | null;
+        slug: string | null;
+      } | null;
+      categoryId: string | null;
+      topic: {
+        title: string | null;
+        slug: string | null;
+      } | null;
+      briefText: string | null;
+      sponsored: false | true;
+    }>;
+    byCategory: Array<{
+      _id: string;
+      posts: Array<{
+        _type: "post";
+        _id: string;
+        title: string | null;
+        slug: string | null;
+        brands: Array<string> | null;
+        brandTitles: Array<{
+          key: string | null;
+          title: string | null;
+        }>;
+        publishedAt: string | null;
+        excerpt: string | null;
+        image: {
+          asset: SanityImageAssetReference | null;
+          hotspot: SanityImageHotspot | null;
+          crop: SanityImageCrop | null;
+          alt: string | null;
+        } | null;
+        category: {
+          title: string | null;
+          slug: string | null;
+        } | null;
+        categoryId: string | null;
+        topic: {
+          title: string | null;
+          slug: string | null;
+        } | null;
+        briefText: string | null;
+        sponsored: false | true;
+      }>;
+    }>;
+    sponsored: {
+      _id: string;
+      title: string | null;
+      slug: string | null;
+      brands: Array<string> | null;
+      brandTitles: Array<{
+        key: string | null;
+        title: string | null;
+      }>;
+      publishedAt: string | null;
+      excerpt: string | null;
+      image: {
+        asset: SanityImageAssetReference | null;
+        hotspot: SanityImageHotspot | null;
+        crop: SanityImageCrop | null;
+        alt: string | null;
+      } | null;
+      category: {
+        title: string | null;
+        slug: string | null;
+      } | null;
+      hasSponsor: false | true;
+      sponsor: {
+        title: string | null;
+        slug: string | null;
+        logo: {
+          asset: SanityImageAssetReference | null;
+          hotspot: SanityImageHotspot | null;
+          crop: SanityImageCrop | null;
+          alt: string | null;
+        } | null;
+      } | null;
+      companyEngagementSlug: string | null;
+    } | null;
+  };
+};
+
+// Source: src/sanity/queries.ts
 // Variable: MOST_READ_GROUP_VIEWED_QUERY
 // Query: *[    _type == "post"    && slug.current in $slugs    && count(brands[@ in $brands]) > 0  ]{   _id,  title,  "slug": slug.current,  brands,  publishedAt,  "image": image{   asset,  hotspot,  crop,  "alt": coalesce(alt, asset->altText) },  "topic": primaryTopic->{ title, "slug": slug.current } }
 export type MOST_READ_GROUP_VIEWED_QUERY_RESULT = Array<{
@@ -51112,6 +51508,7 @@ declare global {
     '\n  *[_type == "mostRead" && _id == $id][0]{\n    title,\n    "ids": coalesce(posts[]._ref, []),\n    "posts": coalesce(posts, [])[$brand in @->brands && defined(@->slug.current)]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n  }\n': MOST_READ_QUERY_RESULT;
     '\n  *[\n    _type == "post"\n    && $brand in brands\n    && slug.current in $slugs\n  ]{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n': MOST_READ_VIEWED_QUERY_RESULT;
     '\n  *[\n    _type == "post"\n    && $brand in brands\n    && defined(slug.current)\n  ] | order(publishedAt desc)[0...$limit]{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n': MOST_READ_LATEST_QUERY_RESULT;
+    '\n  {\n    "post": \n  *[_type == "post" && slug.current == $slug && $brand in brands][0]{\n    _id,\n    _updatedAt,\n    title,\n    "slug": slug.current,\n    brands,\n    publishedAt,\n    "seo": seo{ \n  title,\n  description,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  canonical,\n  noIndex\n },\n    excerpt,\n    "keyTakeaways": keyTakeaways{ title, facts[]{ _key, label, value }, source },\n    "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n, credit },\n    "category": category->{ title, "slug": slug.current },\n    "categoryId": category._ref,\n    "primaryTopic": primaryTopic->{ title, "slug": slug.current },\n    "secondaryTopics": secondaryTopics[]->{ title, "slug": slug.current },\n    "region": region->{ title, "slug": slug.current },\n    "author": author->{ name, jobTitle, city, bio, "photo": photo{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n } },\n    content[]{ \n  _type != "infographic" => { ... },\n  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },\n  _type == "image" => { "alt": coalesce(alt, asset->altText) },\n  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType }\n },\n    contentAfter[]{ \n  _type != "infographic" => { ... },\n  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },\n  _type == "image" => { "alt": coalesce(alt, asset->altText) },\n  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType }\n },\n    "recommendedIds": coalesce(recommended[]._ref, []),\n    "picks": coalesce(recommended, [])[$brand in @->brands && defined(@->slug.current)]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n  }\n,\n    "copy": *[_type == "articlePage" && _id == $articlePageId][0]{\n    recommendedHeading,\n    breadcrumbHomeLabel,\n    shareLabel,\n    copyLinkLabel,\n    linkCopiedLabel,\n    readTimeSuffix,\n    imageCreditPrefix,\n    shareRailLabel,\n    embedConsentText,\n    embedConsentButton,\n    "shareLinks": coalesce(shareLinks[]{ _key, label, url, icon{ asset->{ url } } }, [])\n  },\n    "mostRead": *[_type == "mostRead" && _id == $mostReadId][0]{\n    title,\n    "ids": coalesce(posts[]._ref, []),\n    "posts": coalesce(posts, [])[$brand in @->brands && defined(@->slug.current)]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n  },\n    "mostReadLatest": \n  *[\n    _type == "post"\n    && $brand in brands\n    && defined(slug.current)\n  ] | order(publishedAt desc)[0...$limit]{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n,\n    "mostReadViewed": \n  *[\n    _type == "post"\n    && $brand in brands\n    && slug.current in $slugs\n  ]{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n,\n    "index": \n  {\n    "latest": *[\n      _type == "post"\n      && defined(slug.current)\n      && ($brand == "clearview" || $brand in brands)\n    ] | order(publishedAt desc)[0...30]{ \n  _type,\n  \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n,\n  "categoryId": category._ref,\n  "topic": primaryTopic->{ title, "slug": slug.current },\n  briefText,\n  "sponsored": defined(sponsor)\n },\n    "byCategory": *[_type == "category"]{\n      _id,\n      "posts": *[\n        _type == "post"\n        && defined(slug.current)\n        && ($brand == "clearview" || $brand in brands)\n        && category._ref == ^._id\n      ] | order(publishedAt desc)[0...10]{ \n  _type,\n  \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n,\n  "categoryId": category._ref,\n  "topic": primaryTopic->{ title, "slug": slug.current },\n  briefText,\n  "sponsored": defined(sponsor)\n }\n    }[count(posts) > 0],\n    "sponsored": *[\n      _type == "post"\n      && defined(slug.current)\n      && defined(sponsor)\n      && ($brand == "clearview" || $brand in brands)\n    ] | order(publishedAt desc)[0]{ \n  \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n,\n  "hasSponsor": defined(sponsor),\n  "sponsor": sponsor->{\n    title,\n    "slug": slug.current,\n    "logo": logo{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n }\n  },\n  "companyEngagementSlug": \n  *[_type == "page" && _id == "page-company-engagement" && brand == "clearview"][0].slug.current\n\n }\n  }\n\n  }\n': POST_PAGE_DRAFT_QUERY_RESULT;
     '\n  *[\n    _type == "post"\n    && slug.current in $slugs\n    && count(brands[@ in $brands]) > 0\n  ]{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n': MOST_READ_GROUP_VIEWED_QUERY_RESULT;
     '\n  *[\n    _type == "post"\n    && defined(slug.current)\n    && count(brands[@ in $brands]) > 0\n  ] | order(publishedAt desc)[0...$limit]{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  publishedAt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "topic": primaryTopic->{ title, "slug": slug.current }\n }\n': MOST_READ_GROUP_LATEST_QUERY_RESULT;
     '\n  {\n    "page": *[_type == "page" && _id == $id && brand == $brand][0]{\n      _id,\n      title,\n      "seo": seo{ \n  title,\n  description,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  canonical,\n  noIndex\n },\n      blocks[]{ _key, _type, \n  _type == "topStories" => { \n  linkLabel,\n  label,\n  "slides": slides[$brand == "clearview" || $brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "articles": articles[$brand == "clearview" || $brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "pickIds": [...coalesce(slides[]._ref, []), ...coalesce(articles[]._ref, [])]\n },\n  _type == "publications" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  body,\n  cards[]{\n    _key,\n    brand,\n    "brandTitle": *[_type == "brand" && key.current == ^.brand][0].title,\n    description,\n    image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n    linkLabel\n  }\n },\n  _type == "highlights" => { \n  source,\n  layout,\n  count,\n  heading,\n  deadlineLabel,\n  "items": items[]->{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n  "fill": select(\n  source == "awards" => [\n    ...*[\n      _type == "awardsProgramme"\n      && nominationsClosingDate >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(nominationsClosingDate asc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "awardsProgramme"\n      && !(defined(nominationsClosingDate) && nominationsClosingDate >= $today)\n      && startDate >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate asc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "awardsProgramme"\n      && !(defined(nominationsClosingDate) && nominationsClosingDate >= $today)\n      && startDate < $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate desc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n  ],\n  source == "events" => [\n    ...*[\n      _type == "conferenceEvent"\n      && coalesce(endDate, startDate) >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate asc)[0...4]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "conferenceEvent"\n      && coalesce(endDate, startDate) < $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate desc)[0...4]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n  ],\n  source == "research" => *[\n    _type == "resource"\n    && category == "research"\n    && !(_id in coalesce(^.items[]._ref, []))\n    && _id != coalesce(^.promo.resource._ref, "")\n  ] | order(defined(publishedAt) desc, publishedAt desc, legacyWpId desc)[0...3]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n),\n  button{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n },\n  promo{\n    resource->{\n      title,\n      "downloadThumbnail": downloadThumbnail{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n      "downloadFileUrl": downloadFile.asset->url,\n      downloadUrl\n    },\n    title,\n    description,\n    "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n    link{ \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n }\n  }\n },\n  _type == "featuredStories" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  "posts": posts[]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n }\n },\n  _type == "statsBar" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  items[]{ _key, icon, value, label }\n },\n  _type == "newsletterSignup" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  body,\n  preferencesLabel,\n  options[]{\n    _key,\n    label,\n    defaultChecked,\n    "interestKey": *[_type == "subscribeModal" && _id == "subscribe-modal-" + $brand][0].interests[attribute.name == ^.attribute.name][0]._key\n  },\n  emailPlaceholder,\n  buttonLabel,\n  invalidEmailMessage,\n  noOptionMessage,\n  image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n }\n },\n  _type == "sponsoredContent" => { \n  label,\n  profileLabel,\n  "hasPick": defined(post._ref),\n  "pick": post->{ \n  \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n,\n  "hasSponsor": defined(sponsor),\n  "sponsor": sponsor->{\n    title,\n    "slug": slug.current,\n    "logo": logo{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n }\n  },\n  "companyEngagementSlug": \n  *[_type == "page" && _id == "page-company-engagement" && brand == "clearview"][0].slug.current\n\n }\n },\n  _type == "postCards" => { \n  \n  heading[]{ _key, style, children[]{ _key, text } },\n  link{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n }\n,\n  "category": category->{ title, "slug": slug.current },\n  "categoryId": category._ref,\n  "posts": posts[$brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "pickIds": coalesce(posts[]._ref, [])\n },\n  _type == "postBriefs" => { \n  \n  heading[]{ _key, style, children[]{ _key, text } },\n  link{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n }\n,\n  count,\n  "posts": posts[$brand in @->brands]->{ \n  \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n,\n  "topic": primaryTopic->{ title },\n  briefText\n },\n  "pickIds": coalesce(posts[]._ref, [])\n },\n  _type == "weeklyRoundup" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  label,\n  title,\n  summary,\n  button{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n },\n  listLabel,\n  "posts": posts[$brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "pickIds": coalesce(posts[]._ref, [])\n },\n  _type == "topPicks" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  link{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n },\n  "posts": posts[$brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n, "sponsored": defined(sponsor) },\n  "pickIds": coalesce(posts[]._ref, [])\n },\n  _type == "exploreGrid" => { \n  cards[]{\n    _key,\n    heading[]{ _key, style, children[]{ _key, text } },\n    icon,\n    source,\n    count,\n    deadlineLabel,\n    button{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n },\n    "items": items[@->_type != "post" || $brand in @->brands]->{ \n  _type == "post" => { _type, \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  _type != "post" => { \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n },\n    // The posts source\'s fill (EXPLORE_POSTS_FILL) comes from the brand\'s post index (src/sanity/post-index.ts).\n    "categoryId": category._ref,\n    "pickIds": coalesce(items[]._ref, []),\n    "fill": select(\n  source == "awards" => [\n    ...*[\n      _type == "awardsProgramme"\n      && nominationsClosingDate >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(nominationsClosingDate asc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "awardsProgramme"\n      && !(defined(nominationsClosingDate) && nominationsClosingDate >= $today)\n      && startDate >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate asc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "awardsProgramme"\n      && !(defined(nominationsClosingDate) && nominationsClosingDate >= $today)\n      && startDate < $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate desc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n  ],\n  source == "events" => [\n    ...*[\n      _type == "conferenceEvent"\n      && coalesce(endDate, startDate) >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate asc)[0...4]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "conferenceEvent"\n      && coalesce(endDate, startDate) < $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate desc)[0...4]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n  ],\n  source == "research" => *[\n    _type == "resource"\n    && category == "research"\n    && !(_id in coalesce(^.items[]._ref, []))\n    && _id != coalesce(^.promo.resource._ref, "")\n  ] | order(defined(publishedAt) desc, publishedAt desc, legacyWpId desc)[0...3]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n)\n  }\n },\n  _type == "subscribeBanner" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  description,\n  buttonLabel,\n  cta{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n }\n },\n  _type == "imageHero" => { \n  layout,\n  breadcrumbHomeLabel,\n  breadcrumbLabel,\n  eyebrow,\n  heading[]{ _key, style, children[]{ _key, text } },\n  standfirst,\n  button{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n },\n  image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n }\n },\n  _type == "numberedList" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  items[]{ _key, title, description }\n },\n  _type == "benefitPanel" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  image{ asset, hotspot, crop },\n  items[]{ _key, title, description }\n },\n  _type == "opportunityCards" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  cards[]{ _key, icon, label, heading, copy, benefits, link{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n } }\n },\n  _type == "coverageList" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  text,\n  listHeading[]{ _key, style, children[]{ _key, text } },\n  items[]{ _key, icon, title, description[]{ \n  _type != "infographic" => { ... },\n  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },\n  _type == "image" => { "alt": coalesce(alt, asset->altText) },\n  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType }\n } }\n },\n  _type == "recordNetwork" => { \n  recordImage{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  recordHeading[]{ _key, style, children[]{ _key, text } },\n  recordText[]{ \n  _type != "infographic" => { ... },\n  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },\n  _type == "image" => { "alt": coalesce(alt, asset->altText) },\n  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType }\n },\n  statement,\n  networkHeading[]{ _key, style, children[]{ _key, text } },\n  networkText[]{ \n  _type != "infographic" => { ... },\n  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },\n  _type == "image" => { "alt": coalesce(alt, asset->altText) },\n  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType }\n },\n  quote[]{ \n  _type != "infographic" => { ... },\n  _type == "infographic" => { _key, _type, eyebrow, title, description, wide, narrow },\n  _type == "image" => { "alt": coalesce(alt, asset->altText) },\n  _type == "videoFile" => { "url": asset->url, "mimeType": asset->mimeType }\n },\n  quoteCaption,\n  \n  "publications": *[_type == "brand" && key.current != "clearview" && defined(logo.asset)]{\n    "key": key.current,\n    title,\n    "logo": logo{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n }\n  }\n\n },\n  _type == "enquiryForm" => { \n  anchorId,\n  heading[]{ _key, style, children[]{ _key, text } },\n  firstNameLabel,\n  lastNameLabel,\n  emailLabel,\n  companyLabel,\n  jobTitleLabel,\n  messageLabel,\n  consentText,\n  privacyLinkLabel,\n  privacyLink{ \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n },\n  consentError,\n  submitLabel,\n  requiredMessage,\n  invalidEmailMessage,\n  sendErrorMessage,\n  successMessage,\n  returnLabel\n },\n  _type == "contactForm" => { \n  breadcrumbHomeLabel,\n  breadcrumbLabel,\n  heading[]{ _key, style, children[]{ _key, text } },\n  standfirst,\n  image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  \n  firstNameLabel,\n  lastNameLabel,\n  jobTitleLabel,\n  companyLabel,\n  emailLabel,\n  phoneLabel,\n  messageLabel,\n  optionalMarker,\n  consentText,\n  privacyLinkLabel,\n  privacyLink{ \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n },\n  submitLabel,\n  firstNameError,\n  lastNameError,\n  jobTitleError,\n  companyError,\n  emailMissingError,\n  emailInvalidError,\n  messageError,\n  consentError,\n  sendErrorMessage,\n  successMessage,\n  returnLabel\n\n },\n  _type == "contactPanel" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  text,\n  successText,\n  \n  firstNameLabel,\n  lastNameLabel,\n  jobTitleLabel,\n  companyLabel,\n  emailLabel,\n  phoneLabel,\n  messageLabel,\n  optionalMarker,\n  consentText,\n  privacyLinkLabel,\n  privacyLink{ \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n },\n  submitLabel,\n  firstNameError,\n  lastNameError,\n  jobTitleError,\n  companyError,\n  emailMissingError,\n  emailInvalidError,\n  messageError,\n  consentError,\n  sendErrorMessage,\n  successMessage,\n  returnLabel\n\n },\n  _type == "legalText" => { \n  breadcrumbHomeLabel,\n  breadcrumbLabel,\n  title,\n  intro,\n  tocLabel,\n  body\n },\n  // The Company Engagement page: its heading and its lists.\n  _type == "pageHero" => { \n  showBreadcrumb,\n  breadcrumbHomeLabel,\n  breadcrumbLabel,\n  title,\n  intro\n },\n  _type == "companyFilters" => { \n  searchLabel,\n  searchPlaceholder,\n  clearFiltersLabel,\n  selectedLabel,\n  activityFilterLabel,\n  activityAllLabel,\n  awardsActivityLabel,\n  forumsActivityLabel,\n  researchActivityLabel,\n  contributedActivityLabel,\n  yearFilterLabel,\n  yearAllLabel\n },\n  _type == "companyDirectory" => { \n  summaryDefaultText,\n  summaryText,\n  summaryFiltersText,\n  summarySearchText,\n  ctaLabel,\n  noResultsText,\n  clearFiltersLabel,\n  previousLabel,\n  nextLabel\n },\n  _type == "companyAwards" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  intro,\n  winnerLabel,\n  awardsSponsorLabel,\n  charityPartnerLabel,\n  metaLabel,\n  ctaLabel,\n  previousLabel,\n  nextLabel\n },\n  _type == "companyEvents" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  intro,\n  sponsorLabel,\n  techDemoLabel,\n  metaLabel,\n  ctaLabel,\n  emptyBadges,\n  emptyText,\n  previousLabel,\n  nextLabel\n },\n  _type == "companySponsoredContent" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  intro,\n  sponsoredGroupLabel,\n  sponsoredMetaLabel,\n  sponsoredCtaLabel,\n  contributedGroupLabel,\n  contributedMetaLabel,\n  contributedCtaLabel,\n  previousLabel,\n  nextLabel\n },\n  // The shared listings page: its list, full width under the Two columns block.\n  _type == "recordListing" => { \n  awardsTabLabel,\n  eventsTabLabel,\n  researchTabLabel,\n  regionFilterLabel,\n  yearFilterLabel,\n  statusFilterLabel,\n  allRegionsLabel,\n  allYearsLabel,\n  allStatusesLabel,\n  upcomingEventLabel,\n  pastEventLabel,\n  locationFallbackLabel,\n  dateFallbackLabel,\n  opensLabel,\n  researchTypeLabel,\n  resultsCountText,\n  resultsRangeText,\n  emptyAwardNoun,\n  emptyEventNoun,\n  emptyResearchNoun,\n  awardPluralNoun,\n  eventPluralNoun,\n  researchPluralNoun,\n  emptyAwardsHeading,\n  emptyEventsHeading,\n  emptyResearchHeading,\n  emptyText,\n  emptyButtonLabel,\n  previousLabel,\n  nextLabel\n },\n  _type == "splitLayout" => {\n    "main": main[]{ _key, _type, \n  _type == "topStories" => { \n  linkLabel,\n  label,\n  "slides": slides[$brand == "clearview" || $brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "articles": articles[$brand == "clearview" || $brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "pickIds": [...coalesce(slides[]._ref, []), ...coalesce(articles[]._ref, [])]\n },\n  _type == "sponsoredContent" => { \n  label,\n  profileLabel,\n  "hasPick": defined(post._ref),\n  "pick": post->{ \n  \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n,\n  "hasSponsor": defined(sponsor),\n  "sponsor": sponsor->{\n    title,\n    "slug": slug.current,\n    "logo": logo{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n }\n  },\n  "companyEngagementSlug": \n  *[_type == "page" && _id == "page-company-engagement" && brand == "clearview"][0].slug.current\n\n }\n },\n  _type == "postCards" => { \n  \n  heading[]{ _key, style, children[]{ _key, text } },\n  link{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n }\n,\n  "category": category->{ title, "slug": slug.current },\n  "categoryId": category._ref,\n  "posts": posts[$brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "pickIds": coalesce(posts[]._ref, [])\n },\n  _type == "postBriefs" => { \n  \n  heading[]{ _key, style, children[]{ _key, text } },\n  link{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n }\n,\n  count,\n  "posts": posts[$brand in @->brands]->{ \n  \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n,\n  "topic": primaryTopic->{ title },\n  briefText\n },\n  "pickIds": coalesce(posts[]._ref, [])\n },\n  _type == "weeklyRoundup" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  label,\n  title,\n  summary,\n  button{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n },\n  listLabel,\n  "posts": posts[$brand in @->brands]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  brands,\n  \n  "brandTitles": *[_type == "brand" && key.current in ^.brands]{ "key": key.current, title }\n,\n  publishedAt,\n  excerpt,\n  "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n  "category": category->{ title, "slug": slug.current }\n },\n  "pickIds": coalesce(posts[]._ref, [])\n },\n  _type == "publications" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  body,\n  cards[]{\n    _key,\n    brand,\n    "brandTitle": *[_type == "brand" && key.current == ^.brand][0].title,\n    description,\n    image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n    linkLabel\n  }\n },\n  _type == "pageHero" => { \n  showBreadcrumb,\n  breadcrumbHomeLabel,\n  breadcrumbLabel,\n  title,\n  intro\n },\n  _type == "recordListing" => { \n  awardsTabLabel,\n  eventsTabLabel,\n  researchTabLabel,\n  regionFilterLabel,\n  yearFilterLabel,\n  statusFilterLabel,\n  allRegionsLabel,\n  allYearsLabel,\n  allStatusesLabel,\n  upcomingEventLabel,\n  pastEventLabel,\n  locationFallbackLabel,\n  dateFallbackLabel,\n  opensLabel,\n  researchTypeLabel,\n  resultsCountText,\n  resultsRangeText,\n  emptyAwardNoun,\n  emptyEventNoun,\n  emptyResearchNoun,\n  awardPluralNoun,\n  eventPluralNoun,\n  researchPluralNoun,\n  emptyAwardsHeading,\n  emptyEventsHeading,\n  emptyResearchHeading,\n  emptyText,\n  emptyButtonLabel,\n  previousLabel,\n  nextLabel\n },\n  _type == "articleListing" => { \n  topicsLabel,\n  allTopicsLabel,\n  regionsLabel,\n  allRegionsLabel,\n  sortLabel,\n  sortLatestLabel,\n  sortOldestLabel,\n  selectedLabel,\n  clearFiltersLabel,\n  emptyStateText,\n  readArticleLabel,\n  previousLabel,\n  nextLabel,\n  topicHintLabel,\n  archiveNoteText,\n  archiveNoteButtonLabel\n },\n  _type == "relatedTopics" => { \n  heading[]{ _key, style, children[]{ _key, text } },\n  "items": items[defined(@->slug.current)]->{ _id, _type, title, "slug": slug.current }\n }\n },\n    "aside": aside[]{ _key, _type, \n  _type == "highlights" => { \n  source,\n  layout,\n  count,\n  heading,\n  deadlineLabel,\n  "items": items[]->{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n  "fill": select(\n  source == "awards" => [\n    ...*[\n      _type == "awardsProgramme"\n      && nominationsClosingDate >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(nominationsClosingDate asc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "awardsProgramme"\n      && !(defined(nominationsClosingDate) && nominationsClosingDate >= $today)\n      && startDate >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate asc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "awardsProgramme"\n      && !(defined(nominationsClosingDate) && nominationsClosingDate >= $today)\n      && startDate < $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate desc)[0...5]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n  ],\n  source == "events" => [\n    ...*[\n      _type == "conferenceEvent"\n      && coalesce(endDate, startDate) >= $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate asc)[0...4]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n },\n    ...*[\n      _type == "conferenceEvent"\n      && coalesce(endDate, startDate) < $today\n      && !(_id in coalesce(^.items[]._ref, []))\n    ] | order(startDate desc)[0...4]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n  ],\n  source == "research" => *[\n    _type == "resource"\n    && category == "research"\n    && !(_id in coalesce(^.items[]._ref, []))\n    && _id != coalesce(^.promo.resource._ref, "")\n  ] | order(defined(publishedAt) desc, publishedAt desc, legacyWpId desc)[0...3]{ \n  _id,\n  _type,\n  "slug": slug.current,\n  title,\n  category,\n  nominationsClosingDate,\n  startDate,\n  endDate,\n  hideDateTime,\n  country,\n  publishedAt\n }\n),\n  button{ \n  label,\n  \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n\n },\n  promo{\n    resource->{\n      title,\n      "downloadThumbnail": downloadThumbnail{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n      "downloadFileUrl": downloadFile.asset->url,\n      downloadUrl\n    },\n    title,\n    description,\n    "image": image{ \n  asset,\n  hotspot,\n  crop,\n  "alt": coalesce(alt, asset->altText)\n },\n    link{ \n  kind,\n  external,\n  hub,\n  internal->{\n    _type,\n    "slug": slug.current,\n    brand,\n    brands\n  }\n }\n  }\n },\n  _type == "awardsWinners" => { heading[]{ _key, style, children[]{ _key, text } } }\n }\n  }\n }\n    },\n    "topics": *[\n      _type == "topic"\n      && defined(slug.current)\n      && count(*[\n        _type == "post"\n        && $brand in brands\n        && defined(slug.current)\n        && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)\n      ]) > 0\n    ] | order(title asc){\n      _id,\n      title,\n      "slug": slug.current,\n      description,\n      "categoryIds": array::unique(*[\n        _type == "post"\n        && $brand in brands\n        && defined(slug.current)\n        && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)\n      ].category._ref)\n    },\n    "regions": *[_type == "region" && defined(slug.current)] | order(title asc){\n      _id,\n      title,\n      "slug": slug.current,\n      "hasPosts": count(*[\n        _type == "post"\n        && $brand in brands\n        && defined(slug.current)\n        && region._ref == ^._id\n      ]) > 0,\n      "categoryIds": array::unique(*[\n        _type == "post"\n        && $brand in brands\n        && defined(slug.current)\n        && region._ref == ^._id\n      ].category._ref)\n    },\n    "categories": *[_type == "category" && defined(slug.current)] | order(title asc){\n      _id,\n      title,\n      "slug": slug.current,\n      description\n    }\n  }\n': CATEGORIES_PAGE_QUERY_RESULT;

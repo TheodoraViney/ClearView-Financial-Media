@@ -33,16 +33,21 @@ export type PostIndex = {
   sponsored: IndexSponsoredPost | null
 }
 
+/** The index from POST_INDEX_QUERY's result, also read as part of the post page's draft-mode query. */
+export function toPostIndex(data: Index): PostIndex {
+  return {
+    latest: data.latest,
+    byCategory: new Map(data.byCategory.map((group) => [stegaClean(group._id), group.posts])),
+    sponsored: data.sponsored,
+  }
+}
+
 // One fetch per render however many blocks read it: React's request cache in front of the app's cache boundary.
 const fetchIndex = cache(
   async (brand: BrandKey, perspective: DynamicFetchOptions['perspective'], variant: string | undefined, stega: boolean) => {
     const { data } = await cachedSanity({ query: POST_INDEX_QUERY, params: { brand }, perspective, variant, stega })
 
-    return {
-      latest: data.latest,
-      byCategory: new Map(data.byCategory.map((group) => [stegaClean(group._id), group.posts])),
-      sponsored: data.sponsored,
-    } satisfies PostIndex
+    return toPostIndex(data)
   },
 )
 
