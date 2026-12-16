@@ -20,7 +20,7 @@ import { AdUnitCodeInput } from '@/sanity/components/ad-unit-code-input'
 import { BrandColorsInput } from '@/sanity/components/brand-colors-input'
 import { apiVersion } from '@/sanity/env'
 
-import { brevoSenderField } from '../fields'
+import { brevoListField, brevoSenderField } from '../fields'
 import { bannerFields } from '../newsletter-banner'
 import { metaDescriptionWarnings, shareImageField } from '../objects/seo'
 
@@ -338,6 +338,10 @@ export const brand = defineType({
           title: 'Sender',
           description: 'Only active senders in Brevo → Senders appear.',
           requiredWhen: ({ document }) => isPublication(document?._id),
+        }),
+        brevoListField('testList', {
+          title: 'Test list',
+          description: 'Send test goes to everyone on this list and to you. Empty: the NEWSLETTER_TEST list.',
         }),
         defineField({
           name: 'subject',

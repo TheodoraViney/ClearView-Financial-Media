@@ -374,7 +374,7 @@ export const SendTestNewsletterAction: DocumentActionComponent = (props) => {
     label: runningAction === 'test' ? 'Sending test…' : 'Send test',
     icon: EnvelopeIcon,
     disabled: reason !== null,
-    title: reason ?? 'Send this issue to your own email address. Unpublished changes are included.',
+    title: reason ?? 'Send this issue to you and the test list in Brand settings → Newsletter. Unpublished changes are included.',
     onHandle: () => {
       void run('test', 'Test not sent')
     },
