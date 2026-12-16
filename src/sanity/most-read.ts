@@ -3,7 +3,7 @@ import { stegaClean, type StegaBranded } from 'next-sanity'
 
 import { EDITORIAL_BRAND_KEYS, type EditorialBrandKey } from '@/brands'
 import { MOST_READ_COUNT } from '@/lib/article-copy'
-import { mostViewedSlugs } from '@/lib/ga4-most-viewed'
+import { mostViewedSlugs, previewMostViewedSlugs } from '@/lib/ga4-most-viewed'
 
 import { cachedSanity, cachedSanityByTime, type DynamicFetchOptions } from './live'
 import {
@@ -15,6 +15,8 @@ import {
 
 // Enough for a full list even when every editor pick, or every most viewed post, is among the latest.
 const FILL_COUNT = MOST_READ_COUNT * 2
+// One more than needed, for the article being read.
+const LATEST_LIMIT = FILL_COUNT + 1
 
 /*
  * The auto source's queries. Published: one entry per brand, refreshed once a day, not on publishes
@@ -34,6 +36,11 @@ async function fetchFill<const Q extends string>(
   const { data } = await cachedSanity({ query, params, ...options })
 
   return data
+}
+
+/** GA's most viewed slugs: the readers' shared copy, or in draft mode the preview copy, so a preview never calls GA per render. */
+export function mostViewedFor(brands: EditorialBrandKey[], options: DynamicFetchOptions): Promise<string[]> {
+  return options.perspective === 'published' && !options.stega ? mostViewedSlugs(brands) : previewMostViewedSlugs(brands)
 }
 
 /** GA's ranking sorted for the query: the query ignores the order, so the same slugs share one cache entry. */
@@ -71,16 +78,28 @@ export async function mostReadAutoFill({
   ...options
 }: { brand: EditorialBrandKey; slug?: string } & DynamicFetchOptions) {
   const [slugs, latest] = await Promise.all([
-    mostViewedSlugs([brand]),
-    // One more than needed, for the article being read.
-    fetchFill(MOST_READ_LATEST_QUERY, { brand, limit: FILL_COUNT + 1 }, options),
+    mostViewedFor([brand], options),
+    fetchFill(MOST_READ_LATEST_QUERY, { brand, limit: LATEST_LIMIT }, options),
   ])
   const viewed =
-    slugs.length === 0
-      ? []
-      : inSlugOrder(slugs, await fetchFill(MOST_READ_VIEWED_QUERY, { brand, slugs: sortedSlugs(slugs) }, options))
+    slugs.length === 0 ? [] : await fetchFill(MOST_READ_VIEWED_QUERY, { brand, slugs: sortedSlugs(slugs) }, options)
 
-  return viewedThenLatest(viewed, latest)
+  return toAutoFill(slugs, viewed, latest, slug)
+}
+
+/** The `$limit` and `$slugs` of the auto source's queries for GA's ranking `slugs`. */
+export function autoFillParams(slugs: string[]) {
+  return { limit: LATEST_LIMIT, slugs: sortedSlugs(slugs) }
+}
+
+/** The auto source from its two queries' posts: the viewed in GA's order, then the latest, without the article `slug`. */
+export function toAutoFill<T extends { _id: string; slug: string | null }>(
+  slugs: string[],
+  viewed: T[] | null,
+  latest: T[] | null,
+  slug?: string,
+): T[] {
+  return viewedThenLatest(inSlugOrder(slugs, viewed), latest)
     .filter((post) => !slug || stegaClean(post.slug) !== slug)
     .slice(0, FILL_COUNT)
 }
@@ -95,7 +114,7 @@ export type MostReadAutoFill = Awaited<ReturnType<typeof mostReadAutoFill>>
 export async function mostReadGroupFill(options: DynamicFetchOptions) {
   const brands = [...EDITORIAL_BRAND_KEYS]
   const [slugs, latest] = await Promise.all([
-    mostViewedSlugs(brands),
+    mostViewedFor(brands, options),
     fetchFill(MOST_READ_GROUP_LATEST_QUERY, { brands, limit: FILL_COUNT }, options),
   ])
 

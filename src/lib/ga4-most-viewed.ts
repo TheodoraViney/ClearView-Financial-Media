@@ -187,3 +187,46 @@ export async function mostViewedSlugs(brands: EditorialBrandKey[]): Promise<stri
 
   return cachedMostViewedSlugs([...brands].sort())
 }
+
+const previewSlugs = new Map<string, { slugs: Promise<string[]>; expiresAt: number }>()
+
+/**
+ * mostViewedSlugs for draft mode. Draft mode runs every `'use cache'` function afresh, so each preview render would
+ * ask GA again and spend the quota readers rely on. Previews share one copy per server instance instead, kept a day
+ * like the readers' copy, or 15 minutes after a failure.
+ */
+export function previewMostViewedSlugs(brands: EditorialBrandKey[]): Promise<string[]> {
+  if (!process.env.GA4_SERVICE_ACCOUNT_KEY?.trim()) {
+    return Promise.resolve([])
+  }
+
+  const sorted = [...brands].sort()
+  const id = sorted.join(',')
+  const memo = previewSlugs.get(id)
+
+  if (memo && memo.expiresAt > Date.now()) {
+    return memo.slugs
+  }
+
+  // Stored before it settles, so renders in the meantime share the one request.
+  const entry = { slugs: Promise.resolve<string[]>([]), expiresAt: Infinity }
+
+  entry.slugs = (async () => {
+    try {
+      const key = serviceAccountKey()
+      const slugs = key ? await runMostViewedReport(key, sorted.flatMap(hostsOf)) : []
+
+      entry.expiresAt = Date.now() + 24 * 60 * 60 * 1000
+
+      return slugs
+    } catch (error) {
+      console.warn('[most-read] reading page views from GA4 failed:', error instanceof Error ? error.message : error)
+      entry.expiresAt = Date.now() + 15 * 60 * 1000
+
+      return []
+    }
+  })()
+  previewSlugs.set(id, entry)
+
+  return entry.slugs
+}

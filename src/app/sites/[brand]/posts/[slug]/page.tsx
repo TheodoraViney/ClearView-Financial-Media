@@ -25,11 +25,13 @@ import {
   getDynamicFetchOptions,
   type DynamicFetchOptions,
 } from '@/sanity/live'
-import { mostReadAutoFill } from '@/sanity/most-read'
-import { fetchPostIndex, recommendedFill } from '@/sanity/post-index'
+import { previewMostViewedSlugs } from '@/lib/ga4-most-viewed'
+import { autoFillParams, mostReadAutoFill, toAutoFill } from '@/sanity/most-read'
+import { fetchPostIndex, recommendedFill, toPostIndex } from '@/sanity/post-index'
 import {
   ARTICLE_PAGE_QUERY,
   MOST_READ_QUERY,
+  POST_PAGE_DRAFT_QUERY,
   POST_QUERY,
   POST_SLUG_ANY_CASE_QUERY,
   RECENT_POST_SLUGS_QUERY,
@@ -178,17 +180,17 @@ async function slugInOtherCase({
   return data && data !== slug ? data : null
 }
 
-async function CachedPost({
+// The reader's reads, each its own cache entry with its own tags.
+async function publishedPostData({
   brand,
   slug,
   perspective,
   variant,
   stega,
-  live = false,
-}: { brand: EditorialBrandKey; slug: string; live?: boolean } & DynamicFetchOptions) {
+}: { brand: EditorialBrandKey; slug: string } & DynamicFetchOptions) {
   // The post index is the brand's one shared entry for Recommended's fill: the post's own entry (POST_QUERY) carries
   // only the tags of its documents, so another post's publish leaves it cached.
-  const [{ data: post }, { data: mostRead }, mostReadFill, { data: copy }, ads, index] = await Promise.all([
+  const [{ data: post }, { data: mostRead }, mostReadFill, { data: copy }, index] = await Promise.all([
     cachedSanity({
       query: POST_QUERY,
       params: { brand, slug },
@@ -211,8 +213,49 @@ async function CachedPost({
       variant,
       stega,
     }),
-    fetchAdUnits(brand, 'other', { perspective, variant, stega }),
     fetchPostIndex(brand, { perspective, variant, stega }),
+  ])
+
+  return { post, mostRead, mostReadFill, copy, index }
+}
+
+// Draft mode caches nothing and re-renders on every Live event, so the same reads go in one query
+// (POST_PAGE_DRAFT_QUERY), with GA's ranking from the preview copy.
+async function draftPostData({ brand, slug, ...options }: { brand: EditorialBrandKey; slug: string } & DynamicFetchOptions) {
+  const slugs = await previewMostViewedSlugs([brand])
+  const { data } = await cachedSanity({
+    query: POST_PAGE_DRAFT_QUERY,
+    params: {
+      brand,
+      slug,
+      articlePageId: articlePageDocumentId(brand),
+      mostReadId: mostReadDocumentId(brand),
+      ...autoFillParams(slugs),
+    },
+    ...options,
+  })
+
+  return {
+    post: data.post,
+    mostRead: data.mostRead,
+    mostReadFill: toAutoFill(slugs, data.mostReadViewed, data.mostReadLatest, slug),
+    copy: data.copy,
+    index: toPostIndex(data.index),
+  }
+}
+
+async function CachedPost({
+  brand,
+  slug,
+  perspective,
+  variant,
+  stega,
+  live = false,
+}: { brand: EditorialBrandKey; slug: string; live?: boolean } & DynamicFetchOptions) {
+  const isPublished = perspective === 'published' && !stega
+  const [{ post, mostRead, mostReadFill, copy, index }, ads] = await Promise.all([
+    (isPublished ? publishedPostData : draftPostData)({ brand, slug, perspective, variant, stega }),
+    fetchAdUnits(brand, 'other', { perspective, variant, stega }),
   ])
 
   if (!post) {
