@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { type ReactNode, Suspense } from 'react'
 
 import { brandPath } from '@/brands'
 import { Container } from '@/components/ui/Container'
+import Link from '@/components/ui/Link.client'
 import { SEARCH_PATH } from '@/lib/search-page'
 
 import { CurrentLink } from './CurrentLink.client'

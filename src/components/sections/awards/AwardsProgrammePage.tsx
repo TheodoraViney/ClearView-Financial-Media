@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { stegaClean } from 'next-sanity'
 import { type ReactNode } from 'react'
 
@@ -11,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { cx } from '@/components/ui/cx'
 import { FaqAccordionItem } from '@/components/ui/FaqAccordionItem.client'
 import { Heading } from '@/components/ui/Heading'
+import Link from '@/components/ui/Link.client'
 import { LinkRow } from '@/components/ui/LinkRow'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'

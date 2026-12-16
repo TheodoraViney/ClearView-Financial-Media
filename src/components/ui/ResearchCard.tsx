@@ -1,7 +1,7 @@
 import Image from 'next/image'
-import Link from 'next/link'
 import { type ReactNode, useId } from 'react'
 
+import Link from './Link.client'
 import { isSvg, type MediaImage } from './Media'
 import { Meta } from './Meta'
 

@@ -1,5 +1,4 @@
-import Link from 'next/link'
-
+import Link from './Link.client'
 import { Meta } from './Meta'
 
 /**

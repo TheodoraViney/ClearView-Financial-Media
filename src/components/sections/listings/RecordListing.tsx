@@ -1,10 +1,10 @@
-import Form from 'next/form'
 import { stegaClean } from 'next-sanity'
 
 import { Button } from '@/components/ui/Button'
 import { cx } from '@/components/ui/cx'
 import { Dropdown } from '@/components/ui/Dropdown'
 import { EmptyState } from '@/components/ui/EmptyState'
+import Form from '@/components/ui/Form.client'
 import { ListingCard } from '@/components/ui/ListingCard'
 import { Pagination } from '@/components/ui/Pagination'
 import { ResearchCard } from '@/components/ui/ResearchCard'

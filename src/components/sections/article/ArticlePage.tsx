@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
 import { MostRead } from '@/components/sections/MostRead'
@@ -8,6 +7,7 @@ import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import { cx } from '@/components/ui/cx'
 import { FactBox } from '@/components/ui/FactBox'
 import { Figure } from '@/components/ui/Figure'
+import Link from '@/components/ui/Link.client'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
 import type { ArticleView } from '@/lib/article'

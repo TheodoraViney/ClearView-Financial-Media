@@ -15,6 +15,7 @@ import { CookieConsent } from '@/components/ui/CookieConsent'
 import { ExitPreview } from '@/components/ui/ExitPreview.client'
 import { InPageDialogs } from '@/components/ui/Dialog.client'
 import { GptLoader } from '@/components/ui/Gpt.client'
+import { PrefetchOff } from '@/components/ui/PrefetchOff.client'
 import { SkipLink, SkipTarget } from '@/components/ui/SkipLink'
 import { WebVitals } from '@/components/ui/WebVitals.client'
 import type { SubscribeModalData } from '@/components/sections/subscribe/types'
@@ -77,16 +78,19 @@ export default async function BrandLayout({
 
   // Live and Visual Editing are mounted here, for the brand pages only.
   // InPageDialogs keeps dialogs out of the top layer so Sanity's overlays can sit above them; draft mode only.
+  // PrefetchOff: each Live event refreshes the router, and every visible link would prefetch again uncached.
   if (isDraftMode) {
     return (
       <>
         {/* data-preview: what only editors see, such as the ad slots' placeholder labels. No box of its own. */}
         <div data-preview className="contents">
-          <InPageDialogs>
-            <Suspense fallback={<BrandShell brand={brand}>{children}</BrandShell>}>
-              <DynamicBrandShell brand={brand}>{children}</DynamicBrandShell>
-            </Suspense>
-          </InPageDialogs>
+          <PrefetchOff>
+            <InPageDialogs>
+              <Suspense fallback={<BrandShell brand={brand}>{children}</BrandShell>}>
+                <DynamicBrandShell brand={brand}>{children}</DynamicBrandShell>
+              </Suspense>
+            </InPageDialogs>
+          </PrefetchOff>
         </div>
         <SanityLive includeDrafts />
         <VisualEditing />

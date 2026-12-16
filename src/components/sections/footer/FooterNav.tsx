@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
 import { cx } from '@/components/ui/cx'
+import Link from '@/components/ui/Link.client'
 import { FOOTER_EASE, type ShellVariant } from '@/components/ui/motion'
 
 import { newTabProps } from '../header/new-tab'

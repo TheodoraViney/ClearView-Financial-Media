@@ -1,8 +1,7 @@
-import Form from 'next/form'
-
 import { Button } from '@/components/ui/Button'
 import { cx } from '@/components/ui/cx'
 import { Dropdown } from '@/components/ui/Dropdown'
+import Form from '@/components/ui/Form.client'
 import { StickyBar } from '@/components/ui/StickyBar.client'
 import type { CategoriesLabels } from '@/lib/categories'
 import { type ArticleListingView, CATEGORIES_PATH, categoriesHref } from '@/lib/categories'

@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import { useId, type ReactNode } from 'react'
 
 import { cx } from './cx'
+import Link from './Link.client'
 import { Media, type MediaImage } from './Media'
 
 /** The look of the status tag (listing-card v1.2), see ListingStatusVariant in src/lib/shared-listings.ts. */

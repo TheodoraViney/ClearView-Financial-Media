@@ -1,7 +1,6 @@
-import Link from 'next/link'
-
 import { cx } from './cx'
 import { Icon } from './Icon'
+import Link from './Link.client'
 
 /** One numbered page; `null` in the list is an ellipsis. */
 export type PaginationPage = { page: number; href: string; current: boolean }

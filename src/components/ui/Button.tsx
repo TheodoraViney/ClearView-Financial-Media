@@ -1,10 +1,10 @@
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 
 import type { TrackAttributes } from '@/lib/analytics'
 
 import { cx } from './cx'
 import { Icon, type IconName } from './Icon'
+import Link from './Link.client'
 import { CHEVRON, EASE, type Motion } from './motion'
 
 /** Screen-reader-only words after a link's label when it opens a new tab (WCAG 3.2.5 advisory, G201). */

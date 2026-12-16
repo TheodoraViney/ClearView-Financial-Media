@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 
 import { cx } from '@/components/ui/cx'
 import { Icon } from '@/components/ui/Icon'
+import Link from '@/components/ui/Link.client'
 
 import { newTabProps } from './new-tab'
 import type { HeaderLink } from './types'

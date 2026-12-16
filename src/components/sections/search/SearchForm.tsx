@@ -1,6 +1,5 @@
-import Form from 'next/form'
-
 import { Button } from '@/components/ui/Button'
+import Form from '@/components/ui/Form.client'
 import type { SearchType } from '@/lib/search-page'
 
 import { SearchField } from './SearchField.client'

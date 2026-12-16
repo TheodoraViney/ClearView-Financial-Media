@@ -1,9 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import type { MouseEvent } from 'react'
 
 import { buttonClasses } from '@/components/ui/Button'
+import Link from '@/components/ui/Link.client'
 
 /**
  * The empty states' "Start New Search": empties the search field and moves focus into it, as the design. A link to

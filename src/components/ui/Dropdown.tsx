@@ -1,8 +1,7 @@
-import Link from 'next/link'
-
 import { cx } from './cx'
 import { DropdownDisclosure } from './Dropdown.client'
 import { Icon } from './Icon'
+import Link from './Link.client'
 
 /** `disabled`: shown greyed and cannot be chosen; arrow keys skip a disabled radio, Tab skips a disabled checkbox. */
 export type DropdownOption = { value: string; label: string; selected: boolean; disabled?: boolean }

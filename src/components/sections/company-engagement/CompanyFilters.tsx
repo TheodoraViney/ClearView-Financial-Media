@@ -1,9 +1,8 @@
-import Form from 'next/form'
-
 import { SearchField } from '@/components/sections/search/SearchField.client'
 import { Button } from '@/components/ui/Button'
 import { ClearLink } from '@/components/ui/ClearLink'
 import { Dropdown } from '@/components/ui/Dropdown'
+import Form from '@/components/ui/Form.client'
 import type { CompanyFiltersView } from '@/lib/company-engagement'
 
 import { PAD } from './layout'

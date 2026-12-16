@@ -1,7 +1,6 @@
-import Link from 'next/link'
-
 import { cx } from './cx'
 import { Icon } from './Icon'
+import Link from './Link.client'
 import { Media, type MediaImage } from './Media'
 
 // The chevron beside the label: centred on the row (default), or on the label's first line for labels that wrap

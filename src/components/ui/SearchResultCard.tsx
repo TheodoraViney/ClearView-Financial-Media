@@ -1,8 +1,8 @@
 import Image from 'next/image'
-import Link from 'next/link'
 import { useId } from 'react'
 
 import { cx } from './cx'
+import Link from './Link.client'
 import { isSvg } from './Media'
 import { Meta } from './Meta'
 
