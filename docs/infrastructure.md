@@ -206,7 +206,7 @@ Browsers and Vercel ignore that header and keep following `Cache-Control`.
 The Cache Rule on each editorial zone, placed after the bypass rule:
 
 - Name: `Cache archive articles`.
-- Expression: `(starts_with(http.request.uri.path, "/archive/") and not starts_with(http.request.uri.path, "/archive/sitemap") and http.request.uri.query eq "" and not http.cookie contains "__prerender_bypass" and len(http.request.headers["rsc"]) eq 0)`.
+- Expression: `(starts_with(http.request.uri.path, "/archive/") and not starts_with(http.request.uri.path, "/archive/sitemap") and http.request.uri.query eq "" and not http.cookie contains "__prerender_bypass" and not any(lower(http.request.headers.names[*])[*] eq "rsc"))`.
 - Cache eligibility: Eligible for cache.
 - Edge TTL: use the cache-control header if present, bypass cache if not.
 - Browser TTL: respect origin.
@@ -215,6 +215,7 @@ The query and `rsc` conditions are not optional.
 Next fetches the same URL for its RSC payloads, with an `RSC` header and `_rsc` in the query.
 Cloudflare keys its cache on the URL and ignores `Vary`, and the proxy cannot exclude those requests itself: Next strips both from the request the proxy sees.
 Without the two conditions, an RSC payload could be cached and served as the article page, or the reverse.
+Test the header with `headers.names`, not `len(http.request.headers["rsc"]) eq 0`: on a request without the header that comparison is false, so the rule never matches. The editor still validates it.
 
 Smart Tiered Cache is on for the three editorial zones, so data centres share one upper-tier copy.
 Without it, roughly 30% of archive requests would come from the cache instead of about 70%: Google, Exa and OpenAI crawl from different data centres.
