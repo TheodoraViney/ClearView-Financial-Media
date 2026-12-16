@@ -3,6 +3,8 @@ import type { Instrumentation } from 'next'
 /** Addresses a purge was already scheduled for on this instance, so the errors of one render purge once. */
 const scheduled = new Map<string, number>()
 const DEDUPE_MS = 60_000
+/** The archive article page (src/app/sites/[brand]/archive/[id]/[[...slug]]), as Next names it in `context.routePath`. */
+const ARCHIVE_ARTICLE_ROUTE = '/sites/[brand]/archive/[id]/[[...slug]]'
 
 /**
  * The platform's per-request context, whose `waitUntil` keeps the function alive after the response: the one Next's own
@@ -16,8 +18,14 @@ type RequestContext = { get?: () => { waitUntil?: (promise: Promise<unknown>) =>
  * has ended (src/lib/archive-edge-purge.ts). Next reports here every error of the render, in the page, the layout or
  * any component below, whichever boundary caught it; a 404 or a redirect is not an error and is not reported.
  */
-export const onRequestError: Instrumentation.onRequestError = async (_error, request) => {
-  if (process.env.NEXT_RUNTIME !== 'nodejs') {
+export const onRequestError: Instrumentation.onRequestError = async (_error, request, context) => {
+  // Only a render of the archive article route, where the proxy sets the header and removes one sent by the client.
+  // Elsewhere (other rewrites, routes outside the proxy's matcher) a client could send it to purge any archive URL.
+  if (
+    process.env.NEXT_RUNTIME !== 'nodejs' ||
+    context.routeType !== 'render' ||
+    context.routePath.replace(/\/page$/, '') !== ARCHIVE_ARTICLE_ROUTE
+  ) {
     return
   }
 
@@ -26,6 +34,9 @@ export const onRequestError: Instrumentation.onRequestError = async (_error, req
   const brand = typeof url === 'string' ? archivePageBrand(url) : null
 
   if (!brand || typeof url !== 'string') {
+    // Expected for a request Cloudflare may not keep (a query, a staging host, a Worker failure the proxy saw). On a
+    // plain article URL of a live host it means the proxy's header did not reach the render, and nothing purges the page.
+    console.warn(`archive: render of ${request.path} failed without ${ARCHIVE_EDGE_CACHE_HEADER}, no purge`)
     return
   }
 

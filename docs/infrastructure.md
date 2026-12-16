@@ -231,12 +231,17 @@ Sanity Function `purge-archive-cache` (`functions/purge-archive-cache`, `sanity.
 Nothing else expires the cached pages: Cloudflare may still drop a page nobody requests for a long time, and the next view renders it again. These changes reach the archive only after a purge by hand (Caching → Configuration → Custom Purge → Prefix `www.{host}/archive/`, on each of the three editorial zones):
 
 - a production deploy that changes the header, footer, brand layout, `src/brands.ts`, global styles or the archive article template, unless a header or footer publish follows it;
-- a change to Brand settings (logo, colours, the brand switcher) or to the subscribe pop-up;
+- a change to Brand settings (logo, colours, the brand switcher, ad units under Advertising) or to the subscribe pop-up;
+- a change to the brand's Article page document (the article template's labels and copy);
+- 1 January, as the footer's `{year}` shows the year the page was cached;
 - a renamed page that a header or footer link points to;
 - a CMS redirect added for an `/archive/` address;
 - a rollback in Vercel to a deployment with another header, footer or archive template.
 
-Other deploys do not need a purge: Vercel keeps earlier deployments' `/_next/static/` files, so an older cached page still loads its own scripts and styles.
+The Most read block is not on the list: a cached page keeps the list it had when it was cached, by design.
+
+Other deploys do not need a purge. Scripts and styles are served from `/_next/static/immutable/`, one set of files shared by all deployments, and an older cached page loads its own as long as Vercel keeps the deployment that built it.
+Keep production deployments for at least a year (Vercel → Settings → Deployment Retention), or purge the archive after deployments older than that are removed.
 
 Everything else bypasses the Cloudflare cache and reaches Vercel.
 Vercel already caches app responses through its own data cache and CDN.
