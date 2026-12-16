@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
-import { notFound, permanentRedirect } from 'next/navigation'
+import { notFound, permanentRedirect, unstable_rethrow } from 'next/navigation'
 import { connection } from 'next/server'
 
 import {
@@ -119,7 +119,19 @@ function absoluteImage(record: ArchiveRecord, home: BrandKey): string | null {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { brand, record } = await loadArticle(params)
+  let article: Awaited<ReturnType<typeof loadArticle>>
+
+  try {
+    article = await loadArticle(params)
+  } catch (error) {
+    // A 404 or redirect goes on as thrown. A Worker failure is left to the page, whose error.tsx keeps the brand shell:
+    // thrown here, it would fail the whole document into Next's bare error page.
+    unstable_rethrow(error)
+
+    return { robots: { index: false } }
+  }
+
+  const { brand, record } = article
   const home = canonicalBrand(record, brand)
 
   // Every editorial domain renders the article; its first publication is canonical and names the site. Archive images
