@@ -191,11 +191,37 @@ Worker behaviour:
 
 Cloudflare Cache Rules, per zone:
 
-- Bypass cache for everything, except two path patterns.
+- Bypass cache for everything, except the patterns below.
 - Cache `/archive-media/*`. These are archive images and files, which never change once written.
 - Cache `/_next/static/*`. These are Next.js build assets, safe to cache at the edge.
+- `/archive/*` article pages on the three editorial zones, below.
 
-Archive pages (`/archive/*`) are rendered by Next with the brand's layout, so they bypass the Cloudflare cache like every other page.
+Archive article pages are rendered by Next with the brand's layout, and the article itself never changes.
+Most archive traffic is crawlers asking for the same article from different data centres, so Cloudflare keeps the page.
+The proxy (`src/proxy.ts`) sends `Cloudflare-CDN-Cache-Control: public, max-age=604800` on an article's canonical address only, and only once the Worker has returned the record.
+The page's 200 goes out before the page reads the record, so a Worker failure would otherwise be cached as an error page.
+That check costs one Worker call per cache miss and none on a hit.
+Browsers and Vercel ignore that header and keep following `Cache-Control`.
+
+The Cache Rule on each editorial zone, placed after the bypass rule:
+
+- Name: `Cache archive articles`.
+- Expression: `(starts_with(http.request.uri.path, "/archive/") and not starts_with(http.request.uri.path, "/archive/sitemap") and http.request.uri.query eq "" and not http.cookie contains "__prerender_bypass" and len(http.request.headers["rsc"]) eq 0)`.
+- Cache eligibility: Eligible for cache.
+- Edge TTL: use the cache-control header if present, bypass cache if not.
+- Browser TTL: respect origin.
+
+The query and `rsc` conditions are not optional.
+Next fetches the same URL for its RSC payloads, with an `RSC` header and `_rsc` in the query.
+Cloudflare keys its cache on the URL and ignores `Vary`, and the proxy cannot exclude those requests itself: Next strips both from the request the proxy sees.
+Without the two conditions, an RSC payload could be cached and served as the article page, or the reverse.
+
+Smart Tiered Cache is on for the three editorial zones, so data centres share one upper-tier copy.
+Without it, roughly 30% of archive requests would come from the cache instead of about 70%: Google, Exa and OpenAI crawl from different data centres.
+
+A cached article page keeps the header, footer and ad units it had when it was cached, for up to seven days.
+To show a change sooner, purge the zone's cache: Caching → Configuration → Purge Everything.
+Deploys do not need a purge: Vercel keeps earlier deployments' `/_next/static/` files, so an older cached page still loads its own scripts and styles.
 
 Everything else bypasses the Cloudflare cache and reaches Vercel.
 Vercel already caches app responses through its own data cache and CDN.

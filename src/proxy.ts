@@ -9,7 +9,7 @@ import {
   takesTrailingSlash,
   withoutTrailingSlash,
 } from '@/brands'
-import { archiveRequest } from '@/lib/archive'
+import { archiveRecordAvailable, archiveRequest } from '@/lib/archive'
 import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { isLegacyPagePath } from '@/lib/legacy-routes'
 import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
@@ -23,6 +23,27 @@ const ARCHIVE_PREFIX = '/archive/'
 
 /** A 301 may sit in browser and CDN caches for an hour; a 302 is never stored, so an editor can change it. */
 const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } as const
+
+/**
+ * How long Cloudflare keeps an archive article page. Read only by Cloudflare, and only where a Cache Rule makes
+ * `/archive/` eligible for cache; browsers and Vercel go by `Cache-Control`. The article never changes: the TTL bounds
+ * how long the cached page keeps an old header, footer and ads. Purge the zone's cache to show a change sooner.
+ */
+const ARCHIVE_EDGE_CACHE = 'public, max-age=604800'
+
+/**
+ * A plain page load that a shared cache may answer: GET or HEAD, no query, no draft mode. Next's own fetches of a page
+ * (RSC payloads and prefetches: an `RSC` header, `_rsc` in the query) cannot be told apart here, because Next strips
+ * both from the request the proxy sees. The Cloudflare Cache Rule keeps those out (docs/infrastructure.md): Cloudflare
+ * keys its cache on the URL alone and ignores `Vary`.
+ */
+function isPlainPageRequest(request: NextRequest): boolean {
+  return (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    request.nextUrl.search === '' &&
+    !request.cookies.has('__prerender_bypass')
+  )
+}
 
 /** `privateCache` for a redirect that depends on the visitor's `brand` cookie, which no cache may reuse for another. */
 function redirectResponse(location: string | URL, status: 301 | 302, privateCache = false): NextResponse {
@@ -223,6 +244,19 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
 
   const response = NextResponse.rewrite(url)
   response.headers.set('x-brand', resolved)
+
+  // An archive article on its canonical address may be kept by Cloudflare (ARCHIVE_EDGE_CACHE), on a known host only.
+  // Only once the Worker has returned the record: the page's 200 goes out before the page reads it, so a failure would
+  // otherwise be cached as an error page. That check costs a Worker call on each cache miss, none on a hit.
+  if (
+    archive?.action === 'render' &&
+    archive.indexedId !== null &&
+    brand &&
+    isPlainPageRequest(request) &&
+    (await archiveRecordAvailable(archive.indexedId))
+  ) {
+    response.headers.set('Cloudflare-CDN-Cache-Control', ARCHIVE_EDGE_CACHE)
+  }
 
   return response
 }
