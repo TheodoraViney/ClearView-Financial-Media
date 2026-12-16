@@ -78,8 +78,14 @@ function refresh(): Promise<void> {
 
 const loaded = (): Loaded | null => current
 
+/**
+ * Keeps the invocation alive until a promise settles: the proxy's `event.waitUntil`. A background refresh started
+ * without it can freeze with the instance after the response, and its timeout then fires on the next request.
+ */
+export type KeepAlive = (promise: Promise<unknown>) => void
+
 /** The redirect set: fresh, stale while a refresh runs, or null when none could be loaded. */
-async function redirectSet(): Promise<Loaded | null> {
+async function redirectSet(keepAlive: KeepAlive): Promise<Loaded | null> {
   if (!current) {
     if (Date.now() < retryAt) {
       return null
@@ -92,7 +98,7 @@ async function redirectSet(): Promise<Loaded | null> {
   }
 
   if (Date.now() - current.loadedAt > TTL_MS && Date.now() >= retryAt) {
-    void refresh()
+    keepAlive(refresh())
   }
 
   return current
@@ -108,8 +114,9 @@ export type CmsRedirect = { location: string; status: 301 | 302 }
 export async function findCmsRedirect(
   brand: BrandKey,
   url: { pathname: string; search: string; origin: string },
+  keepAlive: KeepAlive,
 ): Promise<CmsRedirect | null> {
-  const map = (await redirectSet())?.map
+  const map = (await redirectSet(keepAlive))?.map
   const entry = map?.get(redirectKey(brand, normalizeRedirectPath(url.pathname)))
 
   if (!entry) {
@@ -128,8 +135,11 @@ export async function findCmsRedirect(
  * one hop), the query kept. Null for any other path, or while the page's slugs could not be loaded. Same published,
  * hour-cached load as the CMS redirects.
  */
-export async function findFormerSlugRedirect(url: { pathname: string; search: string; origin: string }): Promise<string | null> {
-  const engagement = (await redirectSet())?.engagement
+export async function findFormerSlugRedirect(
+  url: { pathname: string; search: string; origin: string },
+  keepAlive: KeepAlive,
+): Promise<string | null> {
+  const engagement = (await redirectSet(keepAlive))?.engagement
   const path = engagement ? formerSlugPath(url.pathname, engagement) : null
 
   if (!path) {

@@ -15,8 +15,28 @@ import { archiveSlugHash } from './archive-sitemap'
  * sent with record requests when set, see the Worker's README.
  */
 
-/** How long a record request may take before it fails. */
-const ARCHIVE_TIMEOUT_MS = 5000
+/**
+ * How long one record request may take, and how many are made. A connection reset (a pooled keep-alive socket the
+ * Worker side already closed, often after the instance was suspended) or a timeout gets one fresh attempt: up to 6 s.
+ */
+const ARCHIVE_TIMEOUT_MS = 3000
+const ARCHIVE_ATTEMPTS = 2
+
+/** A failure with no answer from the Worker: undici's `fetch failed` (ECONNRESET and the like) or our timeout. */
+const isNetworkFailure = (error: unknown): boolean =>
+  error instanceof TypeError || (error instanceof Error && error.name === 'TimeoutError')
+
+async function fetchRecord(url: string, headers: HeadersInit | undefined): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, { headers, signal: AbortSignal.timeout(ARCHIVE_TIMEOUT_MS) })
+    } catch (error) {
+      if (attempt >= ARCHIVE_ATTEMPTS || !isNetworkFailure(error)) {
+        throw error
+      }
+    }
+  }
+}
 
 /** Legacy ids are positive integers; the Worker applies the same cap. */
 const ARCHIVE_ID = /^[1-9]\d{0,8}$/
@@ -108,11 +128,8 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
 
   // The Worker checks the token only once its own secret is set, so either side can be deployed first.
   const token = process.env.ARCHIVE_RECORDS_TOKEN
-  // A Worker that does not answer throws here, like any other failure, rather than holding the request open.
-  const response = await fetch(`${archiveOrigin()}/records/${id}`, {
-    headers: token ? { 'X-Archive-Token': token } : undefined,
-    signal: AbortSignal.timeout(ARCHIVE_TIMEOUT_MS),
-  })
+  // A Worker that does not answer twice throws here, like any other failure, rather than holding the request open.
+  const response = await fetchRecord(`${archiveOrigin()}/records/${id}`, token ? { 'X-Archive-Token': token } : undefined)
 
   if (response.status === 404) {
     return null

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 
 import {
   BRANDS,
@@ -59,7 +59,7 @@ function isCrossOriginServerAction(request: NextRequest): boolean {
   }
 }
 
-export default async function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest, event: NextFetchEvent) {
   let pathname = request.nextUrl.pathname
 
   // The sitemap index handler is reachable only as /sitemap.xml (rewritten below), never under its internal name.
@@ -90,7 +90,9 @@ export default async function proxy(request: NextRequest) {
   // Redirects editors manage in Sanity come first, so one can take over the address of an existing page. A trailing
   // slash is matched too, so `/old/` goes straight to the destination in one hop.
   const { search, origin } = request.nextUrl
-  const cmsRedirect = await findCmsRedirect(resolved, { pathname, search, origin })
+  // The hourly refresh of the redirect set runs after the response: waitUntil keeps the invocation alive until it ends.
+  const keepAlive = (promise: Promise<unknown>) => event.waitUntil(promise)
+  const cmsRedirect = await findCmsRedirect(resolved, { pathname, search, origin }, keepAlive)
 
   if (cmsRedirect) {
     return redirectResponse(cmsRedirect.location, cmsRedirect.status, !brand)
@@ -99,7 +101,7 @@ export default async function proxy(request: NextRequest) {
   // The Company Engagement page's former slugs on ClearView Publishing: `/{former}/…` moves to the same path under the
   // current slug in one 301, the query kept, so a slug change keeps every company profile's old address working. After
   // the CMS redirects, so an editor can still send one of these addresses elsewhere; before the trailing-slash redirect.
-  const formerSlug = resolved === 'clearview' ? await findFormerSlugRedirect({ pathname, search, origin }) : null
+  const formerSlug = resolved === 'clearview' ? await findFormerSlugRedirect({ pathname, search, origin }, keepAlive) : null
 
   if (formerSlug) {
     return redirectResponse(formerSlug, 301, !brand)
