@@ -27,6 +27,10 @@ const END = 'pb-16 md:pb-20'
 // The hero box: fixed height per breakpoint, the 728px text column once the column has room for it.
 const HERO_BOX = 'mx-auto h-55 w-full md:h-75 header:h-90 header:@article:max-w-182'
 
+// Square and upright images (mostly headshots) get a taller 4:3 box, so the whole head fits.
+const HERO_BOX_UPRIGHT = 'mx-auto aspect-4/3 w-full header:@article:max-w-182'
+const isUpright = (image: { width: number; height: number }) => image.height >= image.width * 0.9
+
 // The hero's rendered width per layout:
 // - from 1356px (84.75rem) the column has room for the 728px text column: 728px;
 // - 1200–1355: the main column (viewport − 364px rail) minus 2 × 64px padding = 100vw − 492px (30.75rem);
@@ -155,7 +159,12 @@ export function ArticlePage({ article }: { article: ArticleView }) {
                 caption={article.hero.credit ? `${copy.imageCreditPrefix} ${article.hero.credit}` : null}
                 captionClassName="mx-auto w-full header:@article:max-w-182"
               >
-                <Media image={article.hero.image} sizes={HERO_SIZES} priority className={HERO_BOX} />
+                <Media
+                  image={article.hero.image}
+                  sizes={HERO_SIZES}
+                  priority
+                  className={isUpright(article.hero.image) ? HERO_BOX_UPRIGHT : HERO_BOX}
+                />
               </Figure>
             </div>
           ) : (
