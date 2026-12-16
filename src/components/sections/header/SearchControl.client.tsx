@@ -1,9 +1,9 @@
 'use client'
 
-import Form from 'next/form'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 
 import { cx } from '@/components/ui/cx'
+import Form from '@/components/ui/Form.client'
 import { IconButton } from '@/components/ui/IconButton'
 import { SEARCH_PATH } from '@/lib/search-page'
 import { preclearSearch, searchClearanceSettled } from '@/lib/turnstile'

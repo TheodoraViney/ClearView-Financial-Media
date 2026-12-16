@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { Suspense, type ComponentType, type ReactNode } from 'react'
 
 import { Container } from '@/components/ui/Container'
 import { cx } from '@/components/ui/cx'
+import Link from '@/components/ui/Link.client'
 
 import { BrandSwitcher } from './BrandSwitcher.client'
 import { CurrentHrefScope, CurrentLink } from './CurrentLink.client'

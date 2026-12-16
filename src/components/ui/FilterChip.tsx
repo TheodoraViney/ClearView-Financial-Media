@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { type MouseEventHandler } from 'react'
 
 import { cx } from './cx'
 import { Icon } from './Icon'
+import Link from './Link.client'
 
 /**
  * shared-shell filter-chip as a link: the href applies the filter (GET, no JavaScript needed) and `scroll={false}`

@@ -1,7 +1,6 @@
-import Link from 'next/link'
-
 import { cx } from './cx'
 import { Icon } from './Icon'
+import Link from './Link.client'
 import { Media, type MediaImage } from './Media'
 import { CHEVRON, EASE, type Motion } from './motion'
 

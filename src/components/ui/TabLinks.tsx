@@ -1,6 +1,5 @@
-import Link from 'next/link'
-
 import { cx } from './cx'
+import Link from './Link.client'
 import { TAB_CURRENT, TAB_IDLE, TAB_ITEM, TAB_ROW } from './tab-classes'
 
 export type TabLinkItem = { key: string; label: string; href: string; current: boolean }

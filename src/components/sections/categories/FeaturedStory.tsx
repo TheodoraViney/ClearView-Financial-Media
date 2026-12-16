@@ -1,7 +1,6 @@
-import Link from 'next/link'
-
 import { ArrowLink } from '@/components/ui/ArrowLink'
 import { cx } from '@/components/ui/cx'
+import Link from '@/components/ui/Link.client'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
 import type { CategoriesCardView } from '@/lib/categories'

@@ -1,5 +1,4 @@
-import Link from 'next/link'
-
+import Link from '@/components/ui/Link.client'
 import { Meta } from '@/components/ui/Meta'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { type HeadingLevel } from '@/lib/headings'

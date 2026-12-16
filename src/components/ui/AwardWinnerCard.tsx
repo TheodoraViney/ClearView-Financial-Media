@@ -1,8 +1,8 @@
 import Image from 'next/image'
-import Link from 'next/link'
 
 import { cx } from './cx'
 import { Icon } from './Icon'
+import Link from './Link.client'
 import { isSvg, type MediaImage } from './Media'
 
 /**

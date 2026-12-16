@@ -1,11 +1,11 @@
-import Form from 'next/form'
-import Link from 'next/link'
 import { stegaClean } from 'next-sanity'
 
 import { Button } from '@/components/ui/Button'
 import { Dropdown } from '@/components/ui/Dropdown'
 import { FilterChip } from '@/components/ui/FilterChip'
+import Form from '@/components/ui/Form.client'
 import { Icon } from '@/components/ui/Icon'
+import Link from '@/components/ui/Link.client'
 import { SEARCH_TYPES, searchHref, type SearchState } from '@/lib/search-page'
 import type { SearchPageCopy } from '@/lib/search-page-copy'
 import type { SearchResultsView } from '@/lib/search-results'

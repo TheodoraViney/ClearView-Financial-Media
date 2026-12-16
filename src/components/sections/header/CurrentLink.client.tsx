@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { createContext, use, type ReactNode } from 'react'
 
 import { withoutTrailingSlash } from '@/brands'
+import Link from '@/components/ui/Link.client'
 
 import { type NavSection, sectionOfHref, sectionOfPath, useDeclaredNavSection } from './nav-section.client'
 import { newTabProps } from './new-tab'

@@ -1,7 +1,6 @@
-import Link from 'next/link'
-
 import { ArrowLink } from '@/components/ui/ArrowLink'
 import { cx } from '@/components/ui/cx'
+import Link from '@/components/ui/Link.client'
 import { Media, type MediaImage } from '@/components/ui/Media'
 import type { ShellVariant } from '@/components/ui/motion'
 

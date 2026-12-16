@@ -1,6 +1,5 @@
-import Link from 'next/link'
-
 import { cx } from './cx'
+import Link from './Link.client'
 
 export type BreadcrumbItem = {
   label: string
