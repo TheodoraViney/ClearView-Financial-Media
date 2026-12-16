@@ -246,12 +246,53 @@ const BRAND_NOT_FOUND_PATH = '/archive/missing'
 
 const BRAND_NOT_FOUND_TIMEOUT_MS = 3000
 
+/** How long an instance reuses a brand's Page not found before it fetches the page again. */
+const BRAND_NOT_FOUND_TTL_MS = 10 * 60 * 1000
+
+/** Per brand, the page fetched (or being fetched) and when it goes stale. A failed fetch is never kept. */
+const brandNotFoundPages = new Map<BrandKey, { html: Promise<string | null>; expires: number }>()
+
 /**
  * The brand's own Page not found, with header, footer and search, fetched from the brand's origin for this environment
- * (on a branch preview, the staging host). A route handler cannot render the not-found page itself. Should the fetch
- * fail, the plain page below.
+ * (on a branch preview, the staging host). A route handler cannot render the not-found page itself. The page is the
+ * same for every miss, so an instance keeps it for BRAND_NOT_FOUND_TTL_MS: bots walking dead legacy URLs would
+ * otherwise cost a second function call per miss. Should the fetch fail, the plain page below.
  */
 async function brandNotFound(brand: BrandKey): Promise<Response> {
+  const html = await brandNotFoundHtml(brand)
+
+  if (html === null) {
+    return notFound()
+  }
+
+  return new Response(html, {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  })
+}
+
+function brandNotFoundHtml(brand: BrandKey): Promise<string | null> {
+  const now = Date.now()
+  const kept = brandNotFoundPages.get(brand)
+
+  if (kept && kept.expires > now) {
+    return kept.html
+  }
+
+  // Concurrent misses share one fetch.
+  const html = fetchBrandNotFound(brand)
+  brandNotFoundPages.set(brand, { html, expires: now + BRAND_NOT_FOUND_TTL_MS })
+
+  void html.then((page) => {
+    if (page === null && brandNotFoundPages.get(brand)?.html === html) {
+      brandNotFoundPages.delete(brand)
+    }
+  })
+
+  return html
+}
+
+async function fetchBrandNotFound(brand: BrandKey): Promise<string | null> {
   const url = new URL(BRAND_NOT_FOUND_PATH, brandOrigin(brand))
 
   try {
@@ -262,10 +303,7 @@ async function brandNotFound(brand: BrandKey): Promise<Response> {
     })
 
     if (page.status === 404 && page.headers.get('content-type')?.startsWith('text/html')) {
-      return new Response(page.body, {
-        status: 404,
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
-      })
+      return await page.text()
     }
 
     await page.body?.cancel()
@@ -274,7 +312,7 @@ async function brandNotFound(brand: BrandKey): Promise<Response> {
     console.error(`legacy redirect: ${url} unavailable, plain 404 sent`, error)
   }
 
-  return notFound()
+  return null
 }
 
 function notFound(): Response {
