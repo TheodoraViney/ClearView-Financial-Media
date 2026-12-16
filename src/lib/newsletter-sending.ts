@@ -18,6 +18,7 @@ import {
   getContact,
   getEmailCampaign,
   isEmailCampaignEditable,
+  listContactEmails,
   sendEmailCampaignNow,
   sendEmailCampaignTest,
   unscheduleEmailCampaign,
@@ -39,9 +40,13 @@ import type { StudioUser } from './studio-auth'
 
 /**
  * Brevo list NEWSLETTER_TEST. Brevo sends a test only to a contact on some list, so a Studio user who is not a contact,
- * or is on no list, is put on this one before their first test. No real campaign targets it.
+ * or is on no list, is put on this one before their first test. It is also the test list of a brand whose Brand
+ * settings → Newsletter → Test list is empty. No real campaign targets it.
  */
 const NEWSLETTER_TEST_LIST_ID = 172
+
+/** Brevo sends at most 50 test emails a day per account, each address counting once. */
+const BREVO_TEST_EMAILS_PER_DAY = 50
 
 export const NEWSLETTER_ACTIONS = ['test', 'send', 'schedule', 'cancel', 'sync'] as const
 
@@ -334,7 +339,12 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
     recipients: { segmentIds: [segment.id] },
   }
 
-  return { fields, segment }
+  const testList = {
+    id: typeof settings?.testList?.id === 'number' ? settings.testList.id : NEWSLETTER_TEST_LIST_ID,
+    name: settings?.testList?.name ?? (typeof settings?.testList?.id === 'number' ? null : 'NEWSLETTER_TEST'),
+  }
+
+  return { fields, segment, testList }
 }
 
 /**
@@ -532,7 +542,27 @@ async function sendTest(
     throw new NewsletterActionError(400, 'Your Sanity account has no email address to send the test to.')
   }
 
-  const { fields } = await buildCampaign(issueId, version, 'test')
+  const { fields, testList } = await buildCampaign(issueId, version, 'test')
+  const listName = testList.name ? `"${testList.name}"` : `#${testList.id}`
+  const listEmails = await listContactEmails(testList.id).catch((error: unknown) => {
+    if (error instanceof BrevoError && error.status === 404) {
+      throw new NewsletterActionError(
+        400,
+        `The test list ${listName} no longer exists in Brevo. Choose another in Brand settings → Newsletter → Test list.`,
+      )
+    }
+
+    throw error
+  })
+  const recipients = [...new Set([email, ...listEmails])]
+
+  if (recipients.length > BREVO_TEST_EMAILS_PER_DAY) {
+    throw new NewsletterActionError(
+      400,
+      `The test list ${listName} has ${listEmails.length} contacts; Brevo sends at most ${BREVO_TEST_EMAILS_PER_DAY} test emails a day. Choose a smaller list in Brand settings → Newsletter → Test list.`,
+    )
+  }
+
   const campaignId = await ensureCampaign(
     'test',
     issueId,
@@ -544,7 +574,7 @@ async function sendTest(
   await ensureTestRecipient(email)
 
   try {
-    await sendEmailCampaignTest(campaignId, [email])
+    await sendEmailCampaignTest(campaignId, recipients)
   } catch (error) {
     if (error instanceof BrevoError && error.status === 400) {
       throw new NewsletterActionError(
@@ -560,7 +590,7 @@ async function sendTest(
   return {
     status: (version.status as IssueStatus | null) ?? 'draft',
     campaignId,
-    message: `Test sent to ${email}.`,
+    message: `Test sent to ${recipients.length === 1 ? email : `${recipients.length} addresses: you and the list ${listName}`}.`,
   }
 }
 

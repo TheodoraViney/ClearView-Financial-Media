@@ -378,6 +378,29 @@ export async function listContactLists(): Promise<BrevoContactList[]> {
     .sort(byName)
 }
 
+/**
+ * The email addresses on one contact list, lower-cased, leaving out blocklisted contacts (Brevo refuses a test to
+ * them). Brevo caps the page at 500. 404 when the list does not exist.
+ */
+export async function listContactEmails(listId: number): Promise<string[]> {
+  const contacts = await fetchAllPages(
+    (limit, offset) => `/contacts/lists/${encodeURIComponent(listId)}/contacts?limit=${limit}&offset=${offset}`,
+    500,
+    (page) => {
+      const { contacts = [], count } = (page ?? {}) as {
+        contacts?: Array<{ email?: string | null; emailBlacklisted?: boolean | null }>
+        count?: number
+      }
+
+      return { items: contacts, count }
+    },
+  )
+
+  return contacts
+    .filter((contact) => contact.emailBlacklisted !== true && typeof contact.email === 'string' && contact.email !== '')
+    .map((contact) => contact.email!.trim().toLowerCase())
+}
+
 export type BrevoTemplate = { id: number; name: string; subject: string }
 
 /**
