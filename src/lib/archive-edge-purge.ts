@@ -2,7 +2,7 @@ import { EDITORIAL_BRAND_KEYS, BRANDS, type EditorialBrandKey } from '@/brands'
 
 /**
  * The editorial brands' Cloudflare zone ids, for purging archive pages from the Cloudflare cache. Zone ids are not
- * secrets. Kept in step with functions/purge-archive-cache and .github/workflows/purge-archive-cache.yml.
+ * secrets. Kept in step with functions/purge-archive-cache.
  */
 export const ARCHIVE_ZONE_IDS: Record<EditorialBrandKey, string> = {
   wealthbriefing: '86a415f998ee580062774d8baa3f75e7',

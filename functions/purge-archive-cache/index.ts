@@ -17,7 +17,7 @@ import { documentEventHandler } from '@sanity/functions'
 
 /**
  * The editorial brands' Cloudflare zones and hosts. ClearView Publishing has no archive. Zone ids are not secrets. Kept in
- * step with src/lib/archive-edge-purge.ts and .github/workflows/purge-archive-cache.yml.
+ * step with src/lib/archive-edge-purge.ts.
  */
 const ARCHIVE_ZONES: Record<string, { zoneId: string; host: string }> = {
   wealthbriefing: { zoneId: '86a415f998ee580062774d8baa3f75e7', host: 'www.wealthbriefing.com' },

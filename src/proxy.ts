@@ -29,8 +29,8 @@ const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } 
 /**
  * How long Cloudflare keeps an archive article page: a year, the longest Cloudflare honours, so time alone never expires
  * it. Read only by Cloudflare, and only where a Cache Rule makes `/archive/` eligible for cache; browsers and Vercel go by
- * `Cache-Control`. The article never changes; a change to the header or footer purges the cached pages
- * (functions/purge-archive-cache, .github/workflows/purge-archive-cache.yml). Anything else needs a purge by hand
+ * `Cache-Control`. The article never changes; publishing the header or footer purges the cached pages
+ * (functions/purge-archive-cache). Anything else, a deploy that changes them included, needs a purge by hand
  * (docs/infrastructure.md §6).
  */
 const ARCHIVE_EDGE_CACHE = 'public, max-age=31536000'

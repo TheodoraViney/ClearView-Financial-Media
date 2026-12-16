@@ -224,18 +224,17 @@ Smart Tiered Cache is on for the three editorial zones, so data centres share on
 Without it, roughly 30% of archive requests would come from the cache instead of about 70%: Google, Exa and OpenAI crawl from different data centres.
 
 A cached article page keeps the header, footer and ad units it had when it was cached.
-Two automatic purges clear `/archive/` when the header or footer changes, by prefix (`www.{host}/archive/`), which the Free plan allows:
+Publishing an editorial brand's header or footer document in Sanity (`header-{key}`, `footer-{key}`) purges that brand's `/archive/` by prefix (`www.{host}/archive/`), which the Free plan allows.
+It purges twice, one and three minutes after the publish. Not at once, because the site's own cache of the shell expires only after the sync-tag function has run, and a page rendered before that would put the old header back.
+Sanity Function `purge-archive-cache` (`functions/purge-archive-cache`, `sanity.blueprint.ts`), environment variable `CLOUDFLARE_PURGE_TOKEN`: an API token with Zone → Cache Purge on the three editorial zones, the same as in Vercel.
 
-- Publishing an editorial brand's header or footer document in Sanity (`header-{key}`, `footer-{key}`) purges that brand's zone, twice: one and three minutes after the publish. Not at once, because the site's own cache of the shell expires only after the sync-tag function has run, and a page rendered before that would put the old header back. Sanity Function `purge-archive-cache` (`functions/purge-archive-cache`, `sanity.blueprint.ts`), environment variable `CLOUDFLARE_PURGE_TOKEN`.
-- A production deploy that changes the shared header, footer, brand layout, `src/brands.ts`, global styles or the archive article template purges all three zones. It compares with the previous successful production deployment, so a deploy that carries several commits, or a promoted older deployment, is covered. GitHub workflow `.github/workflows/purge-archive-cache.yml`, run on Vercel's `deployment_status`, repository secret `CLOUDFLARE_PURGE_TOKEN`. Its path list must follow those files if they move.
+Nothing else expires the cached pages: Cloudflare may still drop a page nobody requests for a long time, and the next view renders it again. These changes reach the archive only after a purge by hand (Caching → Configuration → Custom Purge → Prefix `www.{host}/archive/`, on each of the three editorial zones):
 
-All three use one API token with Zone → Cache Purge on the three editorial zones.
-Nothing else expires the cached pages: Cloudflare may still drop a page nobody requests for a long time, and the next view renders it again. These changes reach the archive only after a purge by hand (Caching → Configuration → Custom Purge → Prefix `www.{host}/archive/`):
-
+- a production deploy that changes the header, footer, brand layout, `src/brands.ts`, global styles or the archive article template, unless a header or footer publish follows it;
 - a change to Brand settings (logo, colours, the brand switcher) or to the subscribe pop-up;
 - a renamed page that a header or footer link points to;
 - a CMS redirect added for an `/archive/` address;
-- a rollback in Vercel that the workflow did not run for (check the Actions tab).
+- a rollback in Vercel to a deployment with another header, footer or archive template.
 
 Other deploys do not need a purge: Vercel keeps earlier deployments' `/_next/static/` files, so an older cached page still loads its own scripts and styles.
 
