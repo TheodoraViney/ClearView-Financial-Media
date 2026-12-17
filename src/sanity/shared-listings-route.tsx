@@ -76,11 +76,14 @@ async function resolveListingMetadata({ tab, searchParams }: Pick<SharedListings
     ? listingCanonical(SHARED_LISTINGS_TAB_PATHS[tab], state)
     : { path: SHARED_LISTINGS_TAB_PATHS[tab], indexable: false }
 
+  // The tab's own SEO; without it the tab's label is the title, never the page's shared one.
+  const seo = data.page.tabSeo ?? (data.page.seo && { ...data.page.seo, title: null, description: null })
+
   return pageMetadata({
     brand: 'clearview',
     path: canonical.path,
-    seo: data.page.seo && { ...data.page.seo, canonical: null },
-    title: data.page.title,
+    seo: seo && { ...seo, canonical: null },
+    title: data.page.tabLabel || data.page.title,
     noIndex: !canonical.indexable,
   })
 }
