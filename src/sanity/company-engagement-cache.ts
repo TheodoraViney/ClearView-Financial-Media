@@ -32,8 +32,9 @@ import { COMPANY_ENGAGEMENT_QUERY } from './queries'
  * - the index (the Year filter's options, the directory's size and each list's unfiltered page count), one entry, read
  *   on every request to validate the URL state before any list is read;
  * - one list's open page (companyEngagementListKeys: only the inputs that list depends on), one entry per list and
- *   key. Every pagination link keeps the other lists' pages, so the URL states multiply; a list's key does not, and a
- *   URL that differs only in another list's page reuses this list's entry.
+ *   key. A URL may carry a page for every list, so the URL states multiply (pagination links open one list's page at a
+ *   time, but such URLs are still answered); a list's key does not, and a URL that differs only in another list's page
+ *   reuses this list's entry.
  *
  * The records are read inside them only when an entry is missing, through cachedSanity, whose Sanity sync tags carry
  * over to the outer entry: publishing a company, an awards edition, an event, a report or a post expires the index

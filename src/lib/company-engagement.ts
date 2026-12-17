@@ -18,7 +18,8 @@ import { pageWindow } from './categories'
  * URL state: `q` (the company name search), `activity` and `year` (repeated, multi-select; unknown values dropped) act
  * on every list: the Activity filter hides the lists of other types, the search and the Year filter narrow each list to
  * its matching cards. Each paged list has its own page parameter (PAGE_PARAMS: 2 and up, no leading zeros; absent:
- * 1); a page past the end is a 404. A filter change submits the GET form, which drops every list's page.
+ * 1); a page past the end is a 404. A filter change submits the GET form, which drops every list's page; a pagination
+ * link drops the page of every list but its own (paginationOf).
  */
 
 /** The Company Engagement page document's fixed id. Its slug is the document's own: never assume it. */
@@ -272,10 +273,12 @@ export const withoutFilters = (state: CompanyEngagementState): CompanyEngagement
 
 /**
  * The canonical of a view. A page of the unfiltered lists is indexable and its own canonical, so search engines reach
- * every card through the pages; a searched or filtered view is noindex and points at the bare path.
+ * every card through the pages; a searched or filtered view is noindex and points at the bare path. So is a view with
+ * two or more lists off their first page: no link leads to it (paginationOf), and each of its lists is indexable on
+ * that list's own page URL. Counted on the parsed state, so `?page=1&awardsPage=3` is one list's page.
  */
 export function companyEngagementCanonical(state: CompanyEngagementState): { path: string; indexable: boolean } {
-  return hasFilters(state)
+  return hasFilters(state) || Object.values(state.pages).filter((page) => page > 1).length > 1
     ? { path: state.path, indexable: false }
     : { path: companyEngagementHref(state), indexable: true }
 }
@@ -344,7 +347,11 @@ export type PaginationView = {
   nextLabel: string
 }
 
-/** One list's pagination: links that change its page only, landing on the list's anchor. */
+/**
+ * One list's pagination: links that open a page of this list with every other list back on its first page, landing on
+ * the list's anchor. The search and filters stay. Keeping the other lists' pages would make every combination of pages
+ * a linked, indexable URL (their product, millions); this way links reach each list's pages only (their sum).
+ */
 export function paginationOf(
   state: CompanyEngagementState,
   list: PagedList,
@@ -353,7 +360,7 @@ export function paginationOf(
 ): PaginationView {
   const current = state.pages[list]
   const pages = pageCount(total)
-  const href = (page: number) => `${companyEngagementHref({ ...state, pages: { ...state.pages, [list]: page } })}#${LIST_ANCHORS[list]}`
+  const href = (page: number) => `${companyEngagementHref({ ...state, pages: { ...FIRST_PAGES, [list]: page } })}#${LIST_ANCHORS[list]}`
 
   return {
     pages: pageWindow(current, pages).map((page) => (page ? { page, href: href(page), current: page === current } : null)),
