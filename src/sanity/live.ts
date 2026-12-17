@@ -89,7 +89,7 @@ export const cachedSanityTypeWide: StrictDefinedFetchType = async (options) => {
  * A param rather than now() in GROQ, so it joins cachedSanity's cache key and the result changes once a day.
  * `new Date()` cannot run uncached in a prerendered page, so it sits in its own boundary. The `hours` profile
  * caps the prerendered page at an hourly revalidate (365 days otherwise), so the date rolls over within the
- * hour after UK midnight while Sanity Live keeps expiring content changes as before.
+ * hour after UK midnight while sync-tag expiry keeps handling content changes as before.
  */
 export async function cachedUkToday(): Promise<string> {
   'use cache'
