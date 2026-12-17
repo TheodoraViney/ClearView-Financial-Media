@@ -233,7 +233,6 @@ Nothing else expires the cached pages: Cloudflare may still drop a page nobody r
 - a production deploy that changes the header, footer, brand layout, `src/brands.ts`, global styles or the archive article template, unless a header or footer publish follows it;
 - a change to Brand settings (logo, colours, the brand switcher, ad units under Advertising) or to the subscribe pop-up;
 - a change to the brand's Article page document (the article template's labels and copy);
-- 1 January, as the footer's `{year}` shows the year the page was cached;
 - a renamed page that a header or footer link points to;
 - a CMS redirect added for an `/archive/` address;
 - a rollback in Vercel to a deployment with another header, footer or archive template.
