@@ -4,7 +4,6 @@ import { notFound, permanentRedirect, unstable_rethrow } from 'next/navigation'
 import { connection } from 'next/server'
 
 import {
-  articlePageDocumentId,
   brandOrigin,
   brandUrl,
   isBrandKey,
@@ -29,9 +28,8 @@ import { jsonLdGraph } from '@/lib/json-ld'
 import { fromArchiveRecord, toEmbedConsentCopy } from '@/sanity/article-view'
 import { brandTitle, fetchAdUnits, fetchShell } from '@/sanity/brand-title'
 import { breadcrumbList, newsArticle } from '@/sanity/json-ld'
-import { cachedSanity, type DynamicFetchOptions } from '@/sanity/live'
-import { loadMostRead } from '@/sanity/most-read-cache'
-import { ARTICLE_PAGE_QUERY } from '@/sanity/queries'
+import type { DynamicFetchOptions } from '@/sanity/live'
+import { loadArchiveArticleParts } from '@/sanity/most-read-cache'
 import { pageMetadata } from '@/sanity/seo'
 
 // Legacy archive articles on the article template (src/components/sections/article/ArticlePage.tsx).
@@ -77,7 +75,7 @@ async function loadArticle(params: Params): Promise<{ brand: EditorialBrandKey; 
 
 // The brand's shell, Article page copy and Most read come from published Sanity content through cached queries: the
 // archive is not CMS content, so it has no draft view. None of these queries takes the article id, so the cache holds
-// a few entries per brand, however many archive URLs are crawled. Most read is one entry, the finished list
+// a few entries per brand, however many archive URLs are crawled. Most read and the Article page copy are one entry
 // (src/sanity/most-read-cache.ts): each read of an entry is billed on every render.
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }
 
@@ -160,10 +158,9 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
     permanentRedirect(archiveArticlePath(record))
   }
 
-  const [{ data: shell }, mostRead, { data: copy }, ads, { isEnabled: isDraftMode }] = await Promise.all([
+  const [{ data: shell }, { mostRead, copy }, ads, { isEnabled: isDraftMode }] = await Promise.all([
     fetchShell(brand, PUBLISHED),
-    loadMostRead(brand, PUBLISHED),
-    cachedSanity({ query: ARTICLE_PAGE_QUERY, params: { id: articlePageDocumentId(brand) }, ...PUBLISHED }),
+    loadArchiveArticleParts(brand),
     fetchAdUnits(brand, 'other', PUBLISHED),
     draftMode(),
   ])

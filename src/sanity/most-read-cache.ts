@@ -1,13 +1,13 @@
 import { cacheLife } from 'next/cache'
 import { cache } from 'react'
 
-import { mostReadDocumentId, type EditorialBrandKey } from '@/brands'
+import { articlePageDocumentId, mostReadDocumentId, type EditorialBrandKey } from '@/brands'
 import type { ArticleView } from '@/lib/article'
 
 import { toMostRead } from './article-view'
 import { cachedSanity, type DynamicFetchOptions } from './live'
 import { loadMostReadAutoFill } from './most-read'
-import { MOST_READ_QUERY } from './queries'
+import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY } from './queries'
 
 /*
  * Most read where no post is being read (an archive article, the sidebar block), cached as the list the page shows
@@ -24,6 +24,10 @@ import { MOST_READ_QUERY } from './queries'
  *   one the entry would take the shortest life among its sources.
  * - A GA failure is an empty ranking kept for 15 minutes in its own entry; the list built from it lives as briefly, so
  *   the latest-posts fallback does not outlast the failure.
+ *
+ * The entry also holds the brand's Article page labels (ARTICLE_PAGE_QUERY). An archive article needs both on every
+ * render, so one read serves both; the sidebar block reads the same entry and leaves the labels. They are read through
+ * cachedSanity too, so publishing the Article page document expires the entry.
  *
  * Draft mode and any other perspective read the sources directly and build the same list, so editors keep live updates
  * and click-to-edit (stega) as before. A post page does not use this entry: it leaves the post being read out.
@@ -43,10 +47,13 @@ async function buildMostRead(brand: EditorialBrandKey, options: DynamicFetchOpti
   return { view: toMostRead(null, mostRead, fill, brand), rankingFailed }
 }
 
-async function cachedMostRead(brand: EditorialBrandKey): Promise<MostReadView> {
+async function cachedArticleParts(brand: EditorialBrandKey) {
   'use cache: remote'
 
-  const { view, rankingFailed } = await buildMostRead(brand, PUBLISHED)
+  const [{ view, rankingFailed }, { data: copy }] = await Promise.all([
+    buildMostRead(brand, PUBLISHED),
+    cachedSanity({ query: ARTICLE_PAGE_QUERY, params: { id: articlePageDocumentId(brand) }, ...PUBLISHED }),
+  ])
 
   if (rankingFailed) {
     cacheLife({ revalidate: 15 * 60, expire: 60 * 60 })
@@ -54,16 +61,27 @@ async function cachedMostRead(brand: EditorialBrandKey): Promise<MostReadView> {
     cacheLife('hours')
   }
 
-  // The list shows no images, so the entry holds none.
-  return view && { title: view.title, items: view.items.map((item) => ({ ...item, image: null })) }
+  return {
+    // The list shows no images, so the entry holds none.
+    mostRead: view && { title: view.title, items: view.items.map((item) => ({ ...item, image: null })) },
+    copy,
+  }
 }
 
 // Per request: a page with two Most read blocks reads the entry once.
-const publishedMostRead = cache(cachedMostRead)
+const publishedArticleParts = cache(cachedArticleParts)
 
 /** The brand's Most read list with no post left out, or null when no post fills it. */
 export async function loadMostRead(brand: EditorialBrandKey, options: DynamicFetchOptions): Promise<MostReadView> {
   const published = options.perspective === 'published' && !options.stega && options.variant === undefined
 
-  return published ? publishedMostRead(brand) : (await buildMostRead(brand, options)).view
+  return published ? (await publishedArticleParts(brand)).mostRead : (await buildMostRead(brand, options)).view
+}
+
+/**
+ * What an archive article takes from the CMS besides the shell, in one read: the published Most read list and the
+ * Article page labels. Published only: the archive has no draft view.
+ */
+export function loadArchiveArticleParts(brand: EditorialBrandKey) {
+  return publishedArticleParts(brand)
 }
