@@ -9,8 +9,8 @@ import { expireSyncTags } from '@/sanity/sync-tags'
  * changes. The body is `{ "tags": ["s1:6yosfQ", ...] }`, the event's sync tags as Sanity sends them; the request
  * carries `Authorization: Bearer {SANITY_REVALIDATE_SECRET}`.
  *
- * It expires the cache entries that carry those tags, the same as an open reader tab's Sanity Live action does, so a
- * publish reaches the site with no tab open. It reads nothing from Sanity: a forged call can at most expire entries,
+ * It expires the cache entries that carry those tags. On Production it is the only expiry path for published content:
+ * readers' browsers open no Sanity Live connection there (src/app/sites/[brand]/layout.tsx). It reads nothing from Sanity: a forged call can at most expire entries,
  * and without the secret it does nothing. One deployment serves every brand and the cache is shared, so any brand host
  * works as the target.
  */

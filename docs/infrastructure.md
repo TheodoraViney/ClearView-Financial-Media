@@ -201,7 +201,7 @@ The page's 200 goes out before the page reads the record, so a Worker failure wo
 That check costs one Worker call per cache miss and none on a hit.
 The page reads the record again, and that read, a Sanity query or any component of the page or layout can still fail after the 200 has gone out.
 Any such server error is reported to `onRequestError` (`src/instrumentation.ts`), which purges the page's own URL from Cloudflare once the response has ended (`src/lib/archive-edge-purge.ts`, Vercel environment variable `CLOUDFLARE_PURGE_TOKEN`).
-Archive pages do not mount Sanity Live: a cached page can carry the Server Action id of a long-gone build, and `functions/invalidate-tags` expires the same tags anyway.
+Archive pages do not mount Sanity Live on any deployment: a cached page can carry the Server Action id of a long-gone build. On Production no reader page mounts it; `functions/invalidate-tags` expires the tags.
 Browsers and Vercel ignore that header and keep following `Cache-Control`.
 
 The Cache Rule on each editorial zone, placed after the bypass rule:

@@ -12,8 +12,8 @@ import { expireSyncTags } from './sync-tags'
  * `router.refresh()`, so it does not re-render and re-prefetch every link on screen against entries that were
  * just marked stale. Stale entries refresh on the next visit. Draft mode keeps next-sanity's own `'refresh'`.
  *
- * The Sanity Function (functions/invalidate-tags, /api/revalidate-tags) expires the same tags without an open tab;
- * this action is the second path. Expiring a tag twice is harmless.
+ * Mounted for readers on preview deployments and local dev only. On Production the Sanity Function
+ * (functions/invalidate-tags, /api/revalidate-tags) expires the same tags and readers open no Live connection.
  */
 export async function expireSanityTags(unsafeTags: unknown): Promise<void | 'refresh'> {
   if ((await draftMode()).isEnabled) return 'refresh'

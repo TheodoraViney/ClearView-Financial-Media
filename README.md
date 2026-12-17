@@ -97,8 +97,10 @@ Next treats `_`-prefixed app folders as private and the URL-encoded workaround b
 `src/sanity/live.ts` holds the app's two `'use cache'` boundaries.
 `cachedSanity` caches content queries with `'use cache: remote'`, so all server instances share one copy and a cold instance does not re-read Sanity.
 Sanity Live tags each cached result with the documents that produced it, so publishing a WealthBriefing-only post never expires Family Wealth Report's pages.
-Cache expiry is triggered by `<SanityLive>` in a visitor's browser.
-Readers' tabs only expire the tags (`src/sanity/live-actions.ts`) and never refresh, not after a publish, a Live API restart or a goaway; the new content shows on the next page load.
+On Production, cache expiry is triggered by the Sanity Function `functions/invalidate-tags` (`sanity.blueprint.ts`): on each change to published content it posts the sync tags to `/api/revalidate-tags`, which expires the entries that carry them. The new content shows on the next page load.
+Readers' browsers on Production open no Sanity Live connection, as each one cost uncached Sanity API requests on every page view.
+Preview deployments and local dev, which the Function does not reach, mount `<SanityLive>` for readers instead; their tabs only expire the tags (`src/sanity/live-actions.ts`) and never refresh.
+Draft mode always mounts `<SanityLive includeDrafts />`.
 `cachedUkToday` caches today's UK date for one hour and is passed to queries as `$today`.
 Date-based lists, such as upcoming events and open awards, therefore roll over within an hour of UK midnight without any publish, and pages that use it revalidate hourly.
 A page regeneration on Vercel bypasses every `'use cache'` entry, `'use cache: remote'` included, so a cached read in a page or layout still runs on each regeneration.
