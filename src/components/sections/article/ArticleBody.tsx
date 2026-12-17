@@ -10,6 +10,7 @@ import { cx } from '@/components/ui/cx'
 import { adPositionLabel, type AdUnitView } from '@/lib/gam'
 import { HEADING_LEVELS, type HeadingLevel, isHeadingLevel } from '@/lib/headings'
 import { safeHref } from '@/lib/links'
+import { siteFileHref } from '@/lib/sanity-files'
 import { toImage } from '@/sanity/image'
 
 import { GeneratedInfographic } from './GeneratedInfographic'
@@ -74,7 +75,8 @@ const components: PortableTextComponents = {
   marks: {
     // The default link mark renders any stored href, javascript: included. Unsafe hrefs render as plain text.
     link: ({ value, children }) => {
-      const href = safeHref(value?.href)
+      // A pasted Sanity file address goes to the site's own /files/ path (src/lib/sanity-files.ts).
+      const href = siteFileHref(safeHref(value?.href))
 
       if (!href) {
         return <>{children}</>
@@ -103,7 +105,7 @@ const components: PortableTextComponents = {
       ) : null
     },
     videoFile: ({ value }: { value: { url?: string | null; title?: string } }) => {
-      const src = safeHref(value.url)
+      const src = siteFileHref(safeHref(value.url))
 
       return src ? (
         <video controls preload="metadata" src={src} aria-label={value.title} className="aspect-video w-full rounded-sm bg-dark" />

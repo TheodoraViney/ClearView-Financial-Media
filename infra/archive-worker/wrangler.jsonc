@@ -7,6 +7,12 @@
   "compatibility_date": "2026-10-01",
   // Reached on workers.dev until the client zones move to Cloudflare. No routes yet.
   "workers_dev": true,
+  // Sanity file assets served on the brand hosts' /files/* routes (README.md, "Sanity files"). The routes are added
+  // in the Cloudflare dashboard, per zone, so this deploy never changes which hosts the Worker answers.
+  "vars": {
+    "SANITY_PROJECT_ID": "hcxqlh4h",
+    "SANITY_DATASET": "production"
+  },
   "r2_buckets": [
     {
       "binding": "ARCHIVE",

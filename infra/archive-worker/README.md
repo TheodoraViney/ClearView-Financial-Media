@@ -10,6 +10,7 @@ Only the `records/` and `media/` key prefixes are reachable; every other key ret
 | --- | --- | --- |
 | `GET /records/{id}` | `records/{id}.json` | `application/json; charset=utf-8`. `id` must match `^[1-9]\d{0,8}$`, anything else is 404. |
 | `GET /media/{path}` | `media/{decoded path}` | Image or PDF. Supports `Range`. |
+| `GET /files/{sha1}.{ext}` | `sanity-files/{sha1}.{ext}` | A Sanity file asset. Copied from the Sanity CDN on the first request. Supports `Range` and `?dl=`. |
 | anything else | none | 404 |
 
 - Methods: `GET` and `HEAD` only. Anything else is 405 with `Allow: GET, HEAD`.
@@ -19,6 +20,16 @@ Only the `records/` and `media/` key prefixes are reachable; every other key ret
 - Misses: 404 with `Cache-Control: public, max-age=60`.
 - Media paths are percent-decoded per segment and NFC-normalised to form the key. Empty or dot segments, encoded `/` or `\`, control characters and malformed encoding return 400.
 - Media content type comes from the object's upload metadata, else from the extension (jpg, jpeg, png, gif, webp, svg, pdf). Any other type is served as `application/octet-stream` with `Content-Disposition: attachment`, so nothing renders as a page. SVG is also sent with `Content-Disposition: attachment`; `<img>` tags ignore it.
+
+## Sanity files
+
+`/files/*` is the one prefix with routes on the brand zones (docs/infrastructure.md, "Sanity files").
+`SANITY_PROJECT_ID` and `SANITY_DATASET` in `wrangler.jsonc` name the only Sanity files it serves.
+The name must be `{40 hex}.{ext}`, as in an asset URL; anything else is 404.
+On a miss in R2 the Worker streams the file from `cdn.sanity.io` into R2, then serves it like media: `Range`, `ETag`, one-year immutable cache.
+A Sanity 404 is a 404. Any other failure, or a response without `Content-Length`, is a `302` to the Sanity CDN with `no-store`.
+Video and audio types are served inline as well, so `<video>` plays them; HTML, SVG and unknown types download as `application/octet-stream`.
+`?dl=` sets `Content-Disposition: attachment`, with the file name when one is given.
 
 ## Run locally
 

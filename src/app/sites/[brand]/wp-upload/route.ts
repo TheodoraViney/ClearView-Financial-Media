@@ -3,11 +3,13 @@ import path from 'node:path'
 
 import type { NextRequest } from 'next/server'
 
+import { siteFileHref } from '@/lib/sanity-files'
 import { resolveWpUpload, WP_UPLOAD_URL_HEADER, WP_UPLOADS_MAP, wpUploadsKey } from '@/lib/wp-uploads'
 
 /**
- * Redirects an old WordPress upload URL on ClearView Publishing (`/wp-content/uploads/...`) to the same file on the
- * Sanity CDN, with one 301. The proxy rewrites those paths here, on the clearview brand only, with the original path in
+ * Redirects an old WordPress upload URL on ClearView Publishing (`/wp-content/uploads/...`) to the same file, with one
+ * 301: a file (PDF, video, document) to the site's own `/files/` path (src/lib/sanity-files.ts), an image to the Sanity
+ * CDN. The proxy rewrites those paths here, on the clearview brand only, with the original path in
  * the `x-wp-upload-url` request header.
  *
  * The target comes from `data/wp-uploads-redirects.json` (scripts/build-wp-uploads-redirects.mjs), read once per
@@ -90,7 +92,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
   return new Response(null, {
     status: 301,
     // As the proxy's other 301s: an hour in browser and CDN caches.
-    headers: { Location: target, 'Cache-Control': 'public, max-age=3600' },
+    headers: { Location: siteFileHref(target) ?? target, 'Cache-Control': 'public, max-age=3600' },
   })
 }
 

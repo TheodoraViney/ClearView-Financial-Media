@@ -4,6 +4,7 @@ import { brandPath, brandUrl, isBrandKey, isEditorialBrandKey, resolveBrandFromH
 
 import { CATEGORIES_PATH } from './categories'
 import { companyProfilePath } from './company-engagement'
+import { SANITY_FILES_PATH, siteFileHref } from './sanity-files'
 
 /** Slug that marks a brand's home page. The GROQ queries match the same literal. */
 export const HOME_PAGE_SLUG = 'home'
@@ -76,7 +77,7 @@ export function researchDownloadHref(report: {
   downloadUrl?: string | null
   downloadFileUrl?: string | null
 }): string | null {
-  return safeHref(report.downloadUrl) ?? safeHref(report.downloadFileUrl)
+  return siteFileHref(safeHref(report.downloadUrl) ?? safeHref(report.downloadFileUrl))
 }
 
 /** The shape the LINK GROQ fragment returns. */
@@ -146,9 +147,10 @@ export function resolveHref(
   const kind = stegaClean(link.kind)
 
   if (kind === 'external') {
-    const href = safeHref(link.external)
+    // A pasted Sanity file address is served from the site's own /files/ path, like an uploaded file.
+    const href = siteFileHref(safeHref(link.external))
 
-    return href && typedHref(href, currentBrand)
+    return href && (href.startsWith(`${SANITY_FILES_PATH}/`) ? href : typedHref(href, currentBrand))
   }
 
   if (kind === 'hub') {
@@ -356,5 +358,5 @@ export function awardCategoryHref(
  * `safeHref` allows it.
  */
 export function acclaimHref(link: string | null | undefined): string | null {
-  return safeHref(link)
+  return siteFileHref(safeHref(link))
 }

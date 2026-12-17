@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import { sanity } from 'next-sanity/live/cache-life'
 
 import { PRIMARY_HOST_PATTERN } from './src/brands'
+import { SANITY_FILES_PATH } from './src/lib/sanity-files'
 import { studioOrigin } from './src/sanity/studio-host'
 
 const nextConfig: NextConfig = {
@@ -83,6 +84,14 @@ const nextConfig: NextConfig = {
     return [
       { source: '/studio', destination: studioOrigin(), permanent: false },
       { source: '/studio/:path*', destination: `${studioOrigin()}/:path*`, permanent: false },
+      // Sanity files (src/lib/sanity-files.ts). On the brand hosts Cloudflare routes /files/* to the archive Worker and
+      // this never runs; anywhere else, or if the Worker fails open, the file comes from the Sanity CDN. A redirect, not
+      // a rewrite, so a 68 MB PDF never streams through Vercel.
+      {
+        source: `${SANITY_FILES_PATH}/:name`,
+        destination: `https://cdn.sanity.io/files/${process.env.NEXT_PUBLIC_SANITY_PROJECT_ID}/${process.env.NEXT_PUBLIC_SANITY_DATASET}/:name`,
+        permanent: false,
+      },
     ]
   },
   async rewrites() {
