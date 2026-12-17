@@ -179,7 +179,6 @@ for (const [index, id] of ids.entries()) {
       const article = fromArchiveRecord({
         record,
         mostRead: null,
-        mostReadFill: [],
         copy: COPY,
         ads: ADS,
         brand: isEditorialBrandKey(record.publications[0] ?? '') ? (record.publications[0] as 'wealthbriefing') : 'wealthbriefing',
