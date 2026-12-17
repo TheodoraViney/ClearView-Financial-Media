@@ -243,7 +243,6 @@ const archiveMedia = (value: string | null | undefined) => (value?.startsWith('/
 export function fromArchiveRecord({
   record,
   mostRead,
-  mostReadFill,
   copy,
   ads,
   brand,
@@ -251,8 +250,8 @@ export function fromArchiveRecord({
   body,
 }: {
   record: ArchiveRecord
-  mostRead: MostRead
-  mostReadFill: StegaBranded<MostReadAutoFill>
+  /** The brand's Most read list as built by toMostRead with no post left out (src/sanity/most-read-cache.ts). */
+  mostRead: ArticleView['mostRead']
   copy: PageCopy
   ads: AdUnits
   brand: EditorialBrandKey
@@ -281,7 +280,7 @@ export function fromArchiveRecord({
     shareUrl,
     shareLinks: toShareLinks(copy, shareUrl, record.title),
     recommended: [],
-    mostRead: toMostRead(null, mostRead, mostReadFill, brand),
+    mostRead,
     copy: toCopy(copy),
     ads: { top: ads.top, side: ads.side },
   }

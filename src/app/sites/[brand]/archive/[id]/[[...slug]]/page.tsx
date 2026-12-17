@@ -9,7 +9,6 @@ import {
   brandUrl,
   isBrandKey,
   isEditorialBrandKey,
-  mostReadDocumentId,
   type BrandKey,
   type EditorialBrandKey,
 } from '@/brands'
@@ -31,8 +30,8 @@ import { fromArchiveRecord, toEmbedConsentCopy } from '@/sanity/article-view'
 import { brandTitle, fetchAdUnits, fetchShell } from '@/sanity/brand-title'
 import { breadcrumbList, newsArticle } from '@/sanity/json-ld'
 import { cachedSanity, type DynamicFetchOptions } from '@/sanity/live'
-import { mostReadAutoFill } from '@/sanity/most-read'
-import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY } from '@/sanity/queries'
+import { loadMostRead } from '@/sanity/most-read-cache'
+import { ARTICLE_PAGE_QUERY } from '@/sanity/queries'
 import { pageMetadata } from '@/sanity/seo'
 
 // Legacy archive articles on the article template (src/components/sections/article/ArticlePage.tsx).
@@ -78,7 +77,8 @@ async function loadArticle(params: Params): Promise<{ brand: EditorialBrandKey; 
 
 // The brand's shell, Article page copy and Most read come from published Sanity content through cached queries: the
 // archive is not CMS content, so it has no draft view. None of these queries takes the article id, so the cache holds
-// a few entries per brand, however many archive URLs are crawled.
+// a few entries per brand, however many archive URLs are crawled. Most read is one entry, the finished list
+// (src/sanity/most-read-cache.ts): each read of an entry is billed on every render.
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }
 
 const DESCRIPTION_LENGTH = 160
@@ -160,11 +160,9 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
     permanentRedirect(archiveArticlePath(record))
   }
 
-  const [{ data: shell }, { data: mostRead }, mostReadFill, { data: copy }, ads, { isEnabled: isDraftMode }] = await Promise.all([
+  const [{ data: shell }, mostRead, { data: copy }, ads, { isEnabled: isDraftMode }] = await Promise.all([
     fetchShell(brand, PUBLISHED),
-    cachedSanity({ query: MOST_READ_QUERY, params: { brand, id: mostReadDocumentId(brand) }, ...PUBLISHED }),
-    // No post is being read, so no slug: none is left out.
-    mostReadAutoFill({ brand, ...PUBLISHED }),
+    loadMostRead(brand, PUBLISHED),
     cachedSanity({ query: ARTICLE_PAGE_QUERY, params: { id: articlePageDocumentId(brand) }, ...PUBLISHED }),
     fetchAdUnits(brand, 'other', PUBLISHED),
     draftMode(),
@@ -173,7 +171,6 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
   const article = fromArchiveRecord({
     record,
     mostRead,
-    mostReadFill,
     copy,
     ads,
     brand,

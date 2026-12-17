@@ -106,7 +106,9 @@ The subscribe pop-up's Country and Industry lists from Brevo are therefore not i
 The CDN keeps that answer for a day, and `cachedSubscribeOptions` in `src/lib/subscribe-options.ts` keeps one copy behind it, so Brevo is read about once a day per host.
 The brand layout also reads `cachedUkToday` (the footer year), so every page still revalidates at least hourly.
 A Brevo failure is answered as empty lists, kept for 10 minutes; the two fields are hidden until then, and a signup reads Brevo again.
-It and `cachedMostViewedSlugs` (GA4) use `'use cache: remote'`: one copy for all server instances, so cold instances under traffic do not each call a rate-limited API.
+It and `cachedMostViewedRanking` (GA4) use `'use cache: remote'`: one copy for all server instances, so cold instances under traffic do not each call a rate-limited API.
+Most read on archive articles and in the sidebar block is one `'use cache: remote'` entry per brand holding the finished list (`src/sanity/most-read-cache.ts`), because each read of an entry is billed on every render.
+It is rebuilt hourly from its sources and expires when the brand's Most read document or a post it picks is published.
 An error thrown from inside a `'use cache'` function fails the page render even when the caller catches it, so these catch inside.
 `curl` alone never expires anything.
 In dev, `'use cache'` entries persist in `.next/dev/cache` across restarts; delete that folder after seeding content by script.
