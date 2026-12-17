@@ -104,7 +104,8 @@ Date-based lists, such as upcoming events and open awards, therefore roll over w
 A page regeneration on Vercel bypasses every `'use cache'` entry, `'use cache: remote'` included, so a cached read in a page or layout still runs on each regeneration.
 The subscribe pop-up's Country and Industry lists from Brevo are therefore not in the page: the pop-up loads them from `GET /api/subscribe-options` when it first opens.
 The CDN keeps that answer for a day, and `cachedSubscribeOptions` in `src/lib/subscribe-options.ts` keeps one copy behind it, so Brevo is read about once a day per host.
-The brand layout also reads `cachedUkToday` (the footer year), so every page still revalidates at least hourly.
+The brand layout reads no date: the footer's copyright line, year included, is text from the footer document.
+So only pages that read `cachedUkToday`, `cachedNow` or another hourly cache themselves revalidate hourly; the rest are regenerated when their content's tags expire.
 A Brevo failure is answered as empty lists, kept for 10 minutes; the two fields are hidden until then, and a signup reads Brevo again.
 It and `cachedMostViewedSlugs` (GA4) use `'use cache: remote'`: one copy for all server instances, so cold instances under traffic do not each call a rate-limited API.
 An error thrown from inside a `'use cache'` function fails the page render even when the caller catches it, so these catch inside.

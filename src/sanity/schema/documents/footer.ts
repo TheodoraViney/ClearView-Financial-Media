@@ -57,9 +57,9 @@ const copyrightField = defineField({
   name: 'copyright',
   title: 'Copyright',
   type: 'string',
-  description: '{year} is replaced with the current year.',
   fieldset: 'bottomLine',
-  initialValue: '© {year} ClearView Financial Media',
+  // The year is typed here and changed by hand; the Studio only suggests the current one for a new footer.
+  initialValue: () => `© ${new Date().getFullYear()} ClearView Financial Media`,
   validation: (Rule) => Rule.required(),
 })
 
