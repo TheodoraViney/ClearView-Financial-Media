@@ -42,7 +42,8 @@ function fetchPage(slug: string, params: RawSearchParams, today: string, options
   ])
 }
 
-// The unfiltered pages are indexable and their own canonical; a searched or filtered view is noindex.
+// A page of one unfiltered list is indexable and its own canonical; a searched or filtered view, or one with two or
+// more lists off their first page, is noindex (companyEngagementCanonical).
 export async function companyEngagementMetadata(slug: string, searchParams: RawSearchParams): Promise<Metadata> {
   const [{ data: page }, result] = await fetchPage(slug, searchParams, await cachedUkToday(), PUBLISHED)
 
