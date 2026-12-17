@@ -17,7 +17,7 @@ import {
   type CategoriesState,
   type RawSearchParams,
 } from '@/lib/categories'
-import { instanceMemo } from '@/lib/instance-memo'
+import { INSTANCE_MEMO_TTL_MS, instanceMemo } from '@/lib/instance-memo'
 import { jsonLdGraph } from '@/lib/json-ld'
 
 import { fetchAdUnits } from './brand-title'
@@ -80,10 +80,10 @@ async function readPageData(brand: EditorialBrandKey, today: string, options: Dy
 
 // The list renders per request (it depends on searchParams) and is never stored, so an instance may keep its own
 // short copy of the published page document (src/lib/instance-memo.ts), the same for every filter state, and of the
-// list and total below. A publish shows up to a minute later. Key: brand and today, every parameter of the query.
+// list and total below. A publish shows up to an hour later. Key: brand and today, every parameter of the query.
 const publishedPageData = instanceMemo(
   (brand: EditorialBrandKey, today: string) => readPageData(brand, today, PUBLISHED),
-  { ttlMs: 60_000, maxEntries: 10 },
+  { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 10 },
 )
 
 type FilterParams = { brand: EditorialBrandKey; topicIds: string[]; regionIds: string[]; categoryId: string }
@@ -109,11 +109,11 @@ async function queryList(sort: CategoriesState['sort'], params: ListParams, opti
 // serialised by the caller in one fixed order. The cap holds a few hundred filter states of a few kilobytes each.
 const publishedTotal = instanceMemo(
   (params: string) => queryTotal(JSON.parse(params) as FilterParams, PUBLISHED),
-  { ttlMs: 60_000, maxEntries: 200 },
+  { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 200 },
 )
 const publishedList = instanceMemo(
   (sort: string, params: string) => queryList(sort === 'oldest' ? 'oldest' : 'latest', JSON.parse(params) as ListParams, PUBLISHED),
-  { ttlMs: 60_000, maxEntries: 200 },
+  { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 200 },
 )
 
 const totalKey = ({ brand, topicIds, regionIds, categoryId }: FilterParams) =>

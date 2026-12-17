@@ -3,7 +3,7 @@ import { cache } from 'react'
 
 import { articlePageDocumentId, mostReadDocumentId, type EditorialBrandKey } from '@/brands'
 import type { ArticleView } from '@/lib/article'
-import { instanceMemo } from '@/lib/instance-memo'
+import { INSTANCE_MEMO_TTL_MS, instanceMemo } from '@/lib/instance-memo'
 
 import { toMostRead } from './article-view'
 import { cachedSanity, type DynamicFetchOptions } from './live'
@@ -81,9 +81,9 @@ export async function loadMostRead(brand: EditorialBrandKey, options: DynamicFet
 
 // An archive article renders per request and is never stored, so an instance may keep its own short copy of the
 // entry (src/lib/instance-memo.ts): crawlers walking the archive otherwise read it on every article. A publish shows
-// up to a minute later. Not for loadMostRead: the sidebar block also renders in prerendered pages, which must read the
+// up to an hour later. Not for loadMostRead: the sidebar block also renders in prerendered pages, which must read the
 // entry itself to carry its tags and hourly life.
-const instanceArticleParts = cache(instanceMemo(cachedArticleParts, { ttlMs: 60_000, maxEntries: 10 }))
+const instanceArticleParts = cache(instanceMemo(cachedArticleParts, { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 10 }))
 
 /**
  * What an archive article takes from the CMS besides the shell, in one read: the published Most read list and the

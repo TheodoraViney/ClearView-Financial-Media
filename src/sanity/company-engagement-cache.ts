@@ -9,7 +9,7 @@ import {
   type CompanyEngagementState,
   type RawSearchParams,
 } from '@/lib/company-engagement'
-import { instanceMemo } from '@/lib/instance-memo'
+import { INSTANCE_MEMO_TTL_MS, instanceMemo } from '@/lib/instance-memo'
 
 import {
   companyEngagementIndex,
@@ -71,8 +71,8 @@ async function cachedListPage(slug: string, key: string): Promise<CompanyEngagem
 
 // The page renders per request (it depends on searchParams) and is never stored, so an instance may keep its own
 // short copy of these entries (src/lib/instance-memo.ts): the index and the lists bots do not page through are the
-// same on every request. A publish shows up to a minute later. The cap covers every list page of a few filter states.
-const INSTANCE_COPY = { ttlMs: 60_000, maxEntries: 500 }
+// same on every request. A publish shows up to an hour later. The cap covers every list page of a few filter states.
+const INSTANCE_COPY = { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 500 }
 
 // Per request: generateMetadata and the page ask for the same entries, which are read once.
 const publishedIndex = cache(instanceMemo(cachedIndex, INSTANCE_COPY))

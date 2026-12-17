@@ -16,6 +16,9 @@
  * - The clock is `performance.now()`, which Cache Components does not treat as request data.
  * - At most `maxEntries` copies: the oldest goes first.
  */
+/** How long an instance keeps its copy. A publish or unpublish reaches these routes up to this much later. */
+export const INSTANCE_MEMO_TTL_MS = 60 * 60_000
+
 export function instanceMemo<Args extends string[], Result>(
   run: (...args: Args) => Promise<Result>,
   { ttlMs, maxEntries }: { ttlMs: number; maxEntries: number },
