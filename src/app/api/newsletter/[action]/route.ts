@@ -1,3 +1,4 @@
+import { isHttpError } from '@sanity/client'
 import type { NextRequest } from 'next/server'
 
 import { BrevoError } from '@/lib/brevo'
@@ -78,6 +79,16 @@ function failed(action: string, issueId: string, error: unknown) {
   if (error instanceof BrevoError) {
     console.error(`${context}: Brevo ${error.status} ${error.code ?? ''} ${error.message}`)
     return fail(502, `Brevo refused the request: ${error.message}`)
+  }
+
+  // Every Sanity call of an action goes through the server's write client, so a 401 or 403 here is Sanity refusing
+  // the server's own token (expired or revoked), not the editor's: their login was accepted above.
+  if (isHttpError(error) && (error.statusCode === 401 || error.statusCode === 403)) {
+    console.error(`${context}: write token rejected by Sanity (${error.statusCode})`)
+    return fail(
+      502,
+      'The site could not write to the CMS: its server access was refused. Nothing is wrong with this issue. Ask the developers to fix it.',
+    )
   }
 
   console.error(`${context}:`, error instanceof Error ? error.message : error)
