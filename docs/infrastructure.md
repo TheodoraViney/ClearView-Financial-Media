@@ -154,15 +154,12 @@ Both records stay proxied, so the redirect still passes through Cloudflare.
 
 Plan tier per zone:
 
-- `wealthbriefing.com`: Pro plan. This domain carries 82% of traffic per README §1. Pro adds the OWASP managed ruleset, bot management, and rate limiting.
+- `wealthbriefing.com`: Free plan.
 - `wealthbriefingasia.com`: Free plan.
 - `familywealthreport.com`: Free plan.
-- `clearviewpublishing.com`: Free plan.
+- `clearviewpublishing.com`: Pro plan. Pro adds the OWASP managed ruleset, bot management, and rate limiting.
 
-README §4 notes the cost tradeoff.
-Uniform Pro on all four zones costs about $80/month.
-The assumed budget line was about $20/month.
-Pro on the highest-traffic domain only keeps cost close to the assumption while still covering the domain with the most exposure.
+As set in the Cloudflare dashboard on 2026-12-17.
 
 ## 5. Archive on R2
 
@@ -195,6 +192,7 @@ Cloudflare Cache Rules, per zone:
 - Cache `/archive-media/*`. These are archive images and files, which never change once written.
 - Cache `/_next/static/*`. These are Next.js build assets, safe to cache at the edge.
 - `/archive/*` article pages on the three editorial zones, below.
+- 302 answers to legacy `.php` addresses on the three editorial zones, under "Legacy redirects" below.
 
 Archive article pages are rendered by Next with the brand's layout, and the article itself never changes.
 Most archive traffic is crawlers asking for the same article from different data centres, so Cloudflare keeps the page.
@@ -237,10 +235,42 @@ Nothing else expires the cached pages: Cloudflare may still drop a page nobody r
 - a CMS redirect added for an `/archive/` address;
 - a rollback in Vercel to a deployment with another header, footer or archive template.
 
+A change to the legacy redirect map needs a purge too, of other prefixes: see "Legacy redirects" below.
+
 The Most read block is not on the list: a cached page keeps the list it had when it was cached, by design.
 
 Other deploys do not need a purge. Scripts and styles are served from `/_next/static/immutable/`, one set of files shared by all deployments, and an older cached page loads its own as long as Vercel keeps the deployment that built it.
 Keep production deployments for at least a year (Vercel → Settings → Deployment Retention), or purge the archive after deployments older than that are removed.
+
+### Legacy redirects
+
+Legacy `.php` addresses are answered by one handler (`src/app/sites/[brand]/legacy-article/route.ts`) from the map in `data/legacy-redirects/`.
+Crawlers ask for the same old addresses again and again, and the answer changes only when the map or the handler does, so Cloudflare keeps the redirect.
+
+The Cache Rule on each editorial zone, placed after the bypass rule:
+
+- Name: `Cache legacy 302`.
+- Expression: `(http.request.uri.path contains ".php")`.
+- Cache eligibility: Eligible for cache.
+- Edge TTL: use the cache-control header if present, bypass cache if not. Status code TTL: 302 → 1 day.
+- Browser TTL: respect origin.
+
+The handler sends its 302 with `Cache-Control: no-store`. The status code TTL overrides that at the edge only, and the browser still receives `no-store`, so only Cloudflare keeps the redirect.
+A 404 for an unknown address and a 503 also carry `no-store` and have no status code TTL, so they are not cached.
+The cache key includes the host and the query string: `?id=1` and `?id=2` are separate entries, and one brand's redirect is never served on another brand's domain.
+`clearviewpublishing.com` has no such rule.
+
+A cached 302 is served from the edge for up to a day after its target has changed. Purge by hand after:
+
+- a change to the legacy redirect map (`data/legacy-redirects/`) or to `data/archive-moved-to-cms.json`;
+- a change to the handler or to `src/lib/legacy-redirects.ts` or `src/lib/legacy-routes.ts` that alters a target;
+- a CMS redirect added for a legacy `.php` address, or a new slug for a post or resource that a legacy address leads to;
+- setting `LEGACY_REDIRECT_STATUS=301`: until the purge, the edge keeps answering 302.
+
+Purge after the production deployment is live, on each of the three editorial zones: Caching → Configuration → Custom Purge → Prefix, with `www.{host}/article.php` and `www.{host}/html/article.php`, plus the prefix of any other `.php` page whose target changed (`www.{host}/section.php`, `www.{host}/html/page.php` and so on).
+A prefix purge covers every query string under it.
+Do not use Purge Everything: it also drops the archive article pages, which are cached for a year.
+Without a purge the old redirects expire by themselves within a day.
 
 Everything else bypasses the Cloudflare cache and reaches Vercel.
 Vercel already caches app responses through its own data cache and CDN.
