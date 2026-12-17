@@ -8,7 +8,7 @@ This is the plan for the engineer who provisions it later.
 The platform serves four domains from one Next.js app on one Vercel project.
 Cloudflare sits in front of Vercel for all four domains.
 The article archive is stored in R2 and read through a Cloudflare Worker on `workers.dev`.
-Next.js renders the archive pages; the Worker has no route on the brand zones.
+Next.js renders the archive pages; the Worker's only routes on the brand zones are `/files/*` (section 5, "Sanity files").
 
 ## 1. Overview diagram
 
@@ -183,6 +183,34 @@ Worker behaviour:
 - `/media/{path}`: archive images and files, public, long-lived cache headers.
 - Everything else: 404.
 - The key does not depend on the Host header, so all four domains read the same archive copy from one bucket.
+
+### Sanity files
+
+Sanity bills file bandwidth, and its CDN is read on every download: a 68 MB magazine PDF opened 4,026 times is 29 GB.
+The site therefore links its PDFs, videos and downloads as `/files/{sha1}.{ext}` on the brand host, never as `https://cdn.sanity.io/files/...` (`siteFileHref` in `src/lib/sanity-files.ts`).
+Images are unaffected: they keep coming from the Sanity image pipeline.
+
+On the brand hosts a Worker route sends `/files/*` to the archive Worker, before Vercel:
+
+- the Worker serves the file from an R2 copy under `sanity-files/{sha1}.{ext}` in the archive bucket, with `Range`, `ETag` and a one-year immutable `Cache-Control`;
+- the first request for a file copies it from the Sanity CDN into R2, so Sanity is read once per file, ever. Asset names are content hashes, so a copy never goes stale;
+- `?dl=` downloads the file, `?dl={name}` under that name, as on the Sanity CDN;
+- only `{40 hex}.{ext}` names of the project and dataset in `wrangler.jsonc` are served, anything else is 404;
+- if the copy fails, the Worker answers a `302` to the Sanity CDN, so a file never goes missing.
+
+Anywhere without the route (the vercel.app staging hosts, previews, localhost) the redirect in `next.config.ts` sends `/files/{name}` to the Sanity CDN.
+It is a redirect, not a rewrite, so a file never streams through Vercel.
+
+Routes, one per zone (Workers Routes → Add route, Worker `wb-archive`, failure mode "Fail open"):
+
+- `www.wealthbriefing.com/files/*`
+- `www.wealthbriefingasia.com/files/*`
+- `www.familywealthreport.com/files/*`
+- `clearviewpublishing.com/files/*`
+
+Files are not brand content: any brand host serves any file of the dataset, as the Sanity CDN does, so the host rule in §6 is not at stake.
+A file deleted in Sanity stays in R2: to take one down, delete `sanity-files/{sha1}.{ext}` from the bucket too.
+Links to `cdn.sanity.io` already shared outside the site (social posts, ads, emails) keep reading Sanity; re-share them as `https://{host}/files/{sha1}.{ext}`.
 
 ## 6. Caching
 

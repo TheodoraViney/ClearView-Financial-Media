@@ -20,6 +20,7 @@ import {
 import { EVENT_PAGE_COPY_KEYS, type EventPageCopy, type EventPageCopyKey } from '@/lib/event-page-copy'
 import type { AdUnits } from '@/lib/gam'
 import type { PersonView } from '@/lib/person'
+import { siteFileHref } from '@/lib/sanity-files'
 import { EVENT_LISTING_PATHS, isEventType, resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
 
 import { clipDescription, plainText, sectionHeading } from './awards-programme-view'
@@ -295,7 +296,7 @@ export function toEventPageView({
   const reportTitle = filled(report?.title) ? report.title : null
   const reportContent = richText(report?.content)
   // The report's PDF opens from a download button under its content; left out without a button label.
-  const reportPdfHref = filled(copy.reportDownloadButton) ? safeHref(report?.pdfUrl) : null
+  const reportPdfHref = filled(copy.reportDownloadButton) ? siteFileHref(safeHref(report?.pdfUrl)) : null
   const venue = filled(event.venue?.title) ? event.venue.title : null
   const date = hideDateTime ? null : formatWeekdayDate(startDate, endDate)
   const startTime = hideDateTime ? null : timeRange(event.startTime, event.endTime)

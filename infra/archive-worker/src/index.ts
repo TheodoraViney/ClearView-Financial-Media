@@ -1,9 +1,11 @@
 /**
  * Read-only front for the `wb-archive` R2 bucket.
  *
- * Two prefixes are reachable: `/records/{id}` serves one archived article as
- * JSON, `/media/{path}` serves an image or PDF it references. Every other key
- * in the bucket, such as `meta/manifest.json`, is never served.
+ * Three prefixes are reachable: `/records/{id}` serves one archived article as
+ * JSON, `/media/{path}` serves an image or PDF it references, and
+ * `/files/{sha1}.{ext}` serves a Sanity file asset from an R2 copy (see
+ * `serveSanityFile`). Every other key in the bucket, such as
+ * `meta/manifest.json`, is never served.
  */
 
 // Objects never change once written. A new export writes new keys.
@@ -35,6 +37,29 @@ const INLINE_TYPES: Record<string, string> = {
 }
 
 const INLINE_TYPE_VALUES = new Set(Object.values(INLINE_TYPES))
+
+/**
+ * Sanity files add the video and audio types the site plays in `<video>`: Safari refuses to play a video sent as
+ * `application/octet-stream`. Still no HTML, SVG or other type that could run script on the brand origin.
+ */
+const FILE_INLINE_TYPE_VALUES = new Set([
+  ...INLINE_TYPE_VALUES,
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-m4v',
+  'audio/mpeg',
+  'audio/mp4',
+])
+
+/**
+ * A Sanity file asset name: the sha1 of its content and its extension. Content-addressed, so a copy never goes stale.
+ * Anything else under `/files/` is 404, so the Worker can never be used to fetch other Sanity paths.
+ */
+const SANITY_FILE = /^([0-9a-f]{40})\.([a-z0-9]{1,10})$/
+
+/** R2 key prefix of the copies. Not reachable through `/media/` or `/records/`. */
+const SANITY_FILES_PREFIX = 'sanity-files/'
 
 /** The header the site's server sends with a record request. */
 const RECORDS_TOKEN_HEADER = 'X-Archive-Token'
@@ -91,9 +116,101 @@ export default {
       return serve(request, env.ARCHIVE, `media/${path}`, mediaType, true)
     }
 
+    if (pathname.startsWith('/files/')) {
+      return serveSanityFile(request, env, pathname.slice('/files/'.length))
+    }
+
     return notFound()
   },
 } satisfies ExportedHandler<Env>
+
+/**
+ * A Sanity file asset (`cdn.sanity.io/files/{project}/{dataset}/{name}`) served from an R2 copy, on the brand hosts'
+ * `/files/*` route. The site links its PDFs, videos and downloads here instead of to the Sanity CDN, whose bandwidth
+ * is billed: Sanity is read once per file, when the first request copies it into R2, and never again.
+ *
+ * `?dl=` works as on the Sanity CDN: `?dl=` alone downloads the file, `?dl={name}` downloads it under that name.
+ * When the copy cannot be made, the request is redirected to the Sanity CDN, so a file never goes missing because of
+ * this Worker.
+ */
+async function serveSanityFile(request: Request, env: Env, name: string): Promise<Response> {
+  if (!SANITY_FILE.test(name) || !env.SANITY_PROJECT_ID || !env.SANITY_DATASET) {
+    return notFound()
+  }
+
+  const key = `${SANITY_FILES_PREFIX}${name}`
+  const origin = `https://cdn.sanity.io/files/${env.SANITY_PROJECT_ID}/${env.SANITY_DATASET}/${name}`
+
+  if ((await env.ARCHIVE.head(key)) === null) {
+    let copied: boolean
+
+    try {
+      copied = await copySanityFile(env.ARCHIVE, key, origin)
+    } catch (error) {
+      console.error(`files: copy of ${name} failed`, error)
+
+      return redirectToSanity(origin, new URL(request.url).search)
+    }
+
+    if (!copied) {
+      return notFound()
+    }
+  }
+
+  const response = await serve(request, env.ARCHIVE, key, mediaType, true, FILE_INLINE_TYPE_VALUES)
+  const download = new URL(request.url).searchParams.get('dl')
+
+  if (download !== null && response.status < 300) {
+    response.headers.set('Content-Disposition', contentDisposition(download))
+  }
+
+  return response
+}
+
+/**
+ * Streams the file from the Sanity CDN into R2. False when Sanity has no such file. Throws on any other failure. A
+ * response without `Content-Length` is refused rather than buffered: R2 needs the length of a streamed upload, and a
+ * 200 MB video does not fit in Worker memory.
+ */
+async function copySanityFile(bucket: R2Bucket, key: string, origin: string): Promise<boolean> {
+  const upstream = await fetch(origin)
+
+  if (upstream.status === 404) {
+    await upstream.body?.cancel()
+
+    return false
+  }
+
+  const length = Number(upstream.headers.get('Content-Length'))
+
+  if (!upstream.ok || !upstream.body || !Number.isSafeInteger(length) || length <= 0) {
+    await upstream.body?.cancel()
+
+    throw new Error(`Sanity CDN answered ${upstream.status}, Content-Length ${upstream.headers.get('Content-Length')}`)
+  }
+
+  const contentType = upstream.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
+  const stream = new FixedLengthStream(length)
+
+  await Promise.all([
+    upstream.body.pipeTo(stream.writable),
+    bucket.put(key, stream.readable, { httpMetadata: contentType ? { contentType } : undefined }),
+  ])
+
+  return true
+}
+
+/** The Sanity CDN address as a temporary redirect: never cached, so the next request tries the copy again. */
+function redirectToSanity(origin: string, search: string): Response {
+  return new Response(null, { status: 302, headers: { Location: `${origin}${search}`, 'Cache-Control': 'no-store' } })
+}
+
+/** `attachment`, with the requested file name when there is one, encoded for any character (RFC 6266, RFC 8187). */
+function contentDisposition(filename: string): string {
+  const clean = filename.replace(/[\u0000-\u001F\u007F"\\/]/g, '').trim()
+
+  return clean ? `attachment; filename*=UTF-8''${encodeURIComponent(clean)}` : 'attachment'
+}
 
 /** True when no token is configured, or the request carries one of the configured tokens. */
 async function recordsAllowed(request: Request, configured: string | undefined): Promise<boolean> {
@@ -180,6 +297,7 @@ async function serve(
   key: string,
   contentType: (object: R2Object) => string,
   allowRange: boolean,
+  inline: ReadonlySet<string> = INLINE_TYPE_VALUES,
 ): Promise<Response> {
   let object: R2Object | R2ObjectBody | null
 
@@ -203,7 +321,7 @@ async function serve(
     return notFound()
   }
 
-  const headers = objectHeaders(object, contentType(object), allowRange)
+  const headers = objectHeaders(object, contentType(object), allowRange, inline)
 
   if (request.method === 'HEAD') {
     if (noneMatch(request.headers.get('If-None-Match'), object.httpEtag)) {
@@ -232,7 +350,12 @@ async function serve(
   return new Response(object.body, { headers })
 }
 
-function objectHeaders(object: R2Object, contentType: string, allowRange: boolean): Headers {
+function objectHeaders(
+  object: R2Object,
+  contentType: string,
+  allowRange: boolean,
+  inline: ReadonlySet<string>,
+): Headers {
   const headers = new Headers({
     'Cache-Control': HIT_CACHE_CONTROL,
     ETag: object.httpEtag,
@@ -240,7 +363,7 @@ function objectHeaders(object: R2Object, contentType: string, allowRange: boolea
     'X-Content-Type-Options': 'nosniff',
   })
 
-  if (!INLINE_TYPE_VALUES.has(contentType) && !contentType.startsWith('application/json')) {
+  if (!inline.has(contentType) && !contentType.startsWith('application/json')) {
     headers.set('Content-Type', 'application/octet-stream')
     headers.set('Content-Disposition', 'attachment')
   } else {
