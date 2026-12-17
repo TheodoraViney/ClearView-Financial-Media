@@ -52,6 +52,7 @@ export function CategoryFilters({
       <Form
         action={CATEGORIES_PATH}
         scroll={false}
+        prefetch={false}
         className="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap md:justify-between md:gap-x-6 md:gap-y-4 noscript:items-start"
       >
         {state.category && <input type="hidden" name="category" value={state.category} />}

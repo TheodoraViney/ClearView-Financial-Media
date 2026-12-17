@@ -195,6 +195,7 @@ export function SearchControl({
     >
       <Form
         action={action}
+        prefetch={false}
         role="search"
         aria-label="Site search"
         onSubmit={onSubmit}
