@@ -417,7 +417,7 @@ export const NEWSLETTER_EMAIL_QUERY = defineQuery(`
       logo,
       "senderId": newsletter.sender.id,
       "senderEmail": newsletter.sender.email,
-      "replyTo": newsletter.replyTo,
+      "replyTo": newsletter.replyTo.email,
       "testList": newsletter.testList{ id, name },
       "subject": newsletter.subject,
       "dateFormat": newsletter.dateFormat,
