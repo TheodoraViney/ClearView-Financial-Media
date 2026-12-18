@@ -190,7 +190,8 @@ function Block({
     case 'awardsWinners':
       return <AwardsWinners block={block} brand={brand} unit={ads.awardsWinners} />
     case 'mostReadSidebar':
-      return <MostReadSidebar block={block} brand={brand} options={options} />
+      // Only the Categories route passes `articles`, and it renders per request.
+      return <MostReadSidebar block={block} brand={brand} options={options} perRequest={articles !== undefined} />
     // Landing page blocks (Sponsorship).
     case 'imageHero':
       return <ImageHero block={block} brand={brand} lead={lead} />

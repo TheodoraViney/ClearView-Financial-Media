@@ -72,18 +72,29 @@ async function cachedArticleParts(brand: EditorialBrandKey) {
 // Per request: a page with two Most read blocks reads the entry once.
 const publishedArticleParts = cache(cachedArticleParts)
 
-/** The brand's Most read list with no post left out, or null when no post fills it. */
-export async function loadMostRead(brand: EditorialBrandKey, options: DynamicFetchOptions): Promise<MostReadView> {
+// An archive article and the Categories list render per request and are never stored, so an instance may keep its
+// own short copy of the entry (src/lib/instance-memo.ts): crawlers walking the archive or the list otherwise read it
+// on every request. A publish shows up to an hour later. Never for a prerendered page: the sidebar block also renders
+// there, and such a page must read the entry itself to carry its tags and hourly life.
+const instanceArticleParts = cache(instanceMemo(cachedArticleParts, { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 10 }))
+
+/**
+ * The brand's Most read list with no post left out, or null when no post fills it. `perRequest` says the route renders
+ * per request and is never stored (the Categories list): its published read may come from the instance's copy.
+ */
+export async function loadMostRead(
+  brand: EditorialBrandKey,
+  options: DynamicFetchOptions,
+  { perRequest = false }: { perRequest?: boolean } = {},
+): Promise<MostReadView> {
   const published = options.perspective === 'published' && !options.stega && options.variant === undefined
 
-  return published ? (await publishedArticleParts(brand)).mostRead : (await buildMostRead(brand, options)).view
-}
+  if (!published) {
+    return (await buildMostRead(brand, options)).view
+  }
 
-// An archive article renders per request and is never stored, so an instance may keep its own short copy of the
-// entry (src/lib/instance-memo.ts): crawlers walking the archive otherwise read it on every article. A publish shows
-// up to an hour later. Not for loadMostRead: the sidebar block also renders in prerendered pages, which must read the
-// entry itself to carry its tags and hourly life.
-const instanceArticleParts = cache(instanceMemo(cachedArticleParts, { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 10 }))
+  return (await (perRequest ? instanceArticleParts(brand) : publishedArticleParts(brand))).mostRead
+}
 
 /**
  * What an archive article takes from the CMS besides the shell, in one read: the published Most read list and the

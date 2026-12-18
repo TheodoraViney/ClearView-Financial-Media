@@ -10,6 +10,7 @@ import {
   companyEngagementPath,
   type RawSearchParams,
 } from '@/lib/company-engagement'
+import { INSTANCE_MEMO_TTL_MS, instanceMemo } from '@/lib/instance-memo'
 import { jsonLdGraph } from '@/lib/json-ld'
 import { fetchAdUnits } from '@/sanity/brand-title'
 import { loadCompanyEngagement } from '@/sanity/company-engagement-cache'
@@ -26,18 +27,37 @@ import { pageMetadata } from '@/sanity/seo'
 // state (loadCompanyEngagement: the open page of each list) and hands it to the blocks (`companies`).
 //
 // Blocking, like the shared listings: the lists depend on searchParams, so nothing of it prerenders. The page document
-// is cached by cachedSanity; published views are cached per query (src/sanity/company-engagement-cache.ts), so a
-// request reads neither the companies nor the records that name them.
+// is cached by cachedSanity, with an instance's own copy in front of the published one; published views are cached per
+// query (src/sanity/company-engagement-cache.ts), so a request reads neither the companies nor the records that name
+// them.
 
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }
 
+const isPublished = (options: DynamicFetchOptions) =>
+  options.perspective === 'published' && !options.stega && options.variant === undefined
+
+async function readPage(today: string, options: DynamicFetchOptions) {
+  const { data } = await cachedSanity({
+    query: COMPANY_ENGAGEMENT_PAGE_QUERY,
+    params: { id: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, brand: 'clearview', today },
+    ...options,
+  })
+
+  return data
+}
+
+// The page renders per request and is never stored, so an instance may keep its own short copy of the published page
+// document (src/lib/instance-memo.ts), as it does of the lists: metadata and page otherwise each read it on every
+// request. A publish shows up to an hour later. Key: today, the query's only parameter that changes (the brand is
+// always ClearView).
+const publishedPage = instanceMemo((today: string) => readPage(today, PUBLISHED), {
+  ttlMs: INSTANCE_MEMO_TTL_MS,
+  maxEntries: 10,
+})
+
 function fetchPage(slug: string, params: RawSearchParams, today: string, options: DynamicFetchOptions) {
   return Promise.all([
-    cachedSanity({
-      query: COMPANY_ENGAGEMENT_PAGE_QUERY,
-      params: { id: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, brand: 'clearview', today },
-      ...options,
-    }),
+    isPublished(options) ? publishedPage(today) : readPage(today, options),
     loadCompanyEngagement(slug, params, options),
   ])
 }
@@ -45,7 +65,7 @@ function fetchPage(slug: string, params: RawSearchParams, today: string, options
 // A page of one unfiltered list is indexable and its own canonical; a searched or filtered view, or one with two or
 // more lists off their first page, is noindex (companyEngagementCanonical).
 export async function companyEngagementMetadata(slug: string, searchParams: RawSearchParams): Promise<Metadata> {
-  const [{ data: page }, result] = await fetchPage(slug, searchParams, await cachedUkToday(), PUBLISHED)
+  const [page, result] = await fetchPage(slug, searchParams, await cachedUkToday(), PUBLISHED)
 
   if (!page) {
     return {}
@@ -71,7 +91,7 @@ export async function CompanyEngagement({
 }: { slug: string; params: RawSearchParams } & DynamicFetchOptions) {
   const options = { perspective, variant, stega }
   const [today, now, ads] = await Promise.all([cachedUkToday(), cachedNow(), fetchAdUnits('clearview', 'other', options)])
-  const [{ data: page }, result] = await fetchPage(slug, params, today, options)
+  const [page, result] = await fetchPage(slug, params, today, options)
 
   // The page document is required: no copy defaults in code.
   if (!page) {
