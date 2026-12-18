@@ -4,15 +4,15 @@ import { usePathname } from 'next/navigation'
 import Script from 'next/script'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
-import { useConsent } from '@/lib/consent'
 import { adUnitPath, type AdUnitView } from '@/lib/gam'
 
 import { cx } from './cx'
 
 /*
  * Google Publisher Tag (GPT), the script Google Ad Manager serves ads through. GptLoader, once in the brand layout
- * outside draft mode, waits for advertising consent, configures GPT and loads it. Each AdFill registers its slot
- * only after that, so nothing reaches Google before consent, and drops it again on withdrawal or unmount.
+ * outside draft mode, configures GPT and loads it. Each AdFill registers its slot only after that, and drops it again
+ * on unmount. Ads do not wait for the visitor's cookie choice: the client decided on 2026-12-18 that banners show at
+ * once, as on the legacy sites.
  */
 
 // The part of the GPT API this file uses. No @types package: it would be a new dependency for five methods.
@@ -42,7 +42,7 @@ function gpt(command: (googletag: GoogleTag) => void) {
   queue.cmd.push(() => command(w.googletag as unknown as GoogleTag))
 }
 
-// Whether slots may register: advertising consent given and GPT configured. One flag for every AdFill on the page.
+// Whether slots may register: GPT is configured. One flag for every AdFill on the page.
 let ready = false
 let configured = false
 const listeners = new Set<() => void>()
@@ -57,15 +57,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
-/** Loads GPT for the page once advertising consent is given. Renders nothing before that. */
+/** Configures GPT and loads it for the page. */
 export function GptLoader({ publication }: { publication: string }) {
-  const granted = useConsent('advertisement')
-
   useEffect(() => {
-    if (!granted) {
-      return
-    }
-
     if (!configured) {
       configured = true
       gpt((googletag) => {
@@ -78,11 +72,10 @@ export function GptLoader({ publication }: { publication: string }) {
 
     setReady(true)
 
-    // Withdrawal: every AdFill destroys its slot. GPT itself stays loaded; a reload starts clean.
     return () => setReady(false)
-  }, [granted, publication])
+  }, [publication])
 
-  return granted ? <Script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js" strategy="afterInteractive" /> : null
+  return <Script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js" strategy="afterInteractive" />
 }
 
 /** The page type sent with every ad request, for line items that target it. */
