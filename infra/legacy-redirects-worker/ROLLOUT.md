@@ -1,5 +1,7 @@
 # Legacy redirects Worker: rollout
 
+Rolled out on 2026-12-18. The routes now live in `wrangler.jsonc` (`routes`), so a deploy sets all 60 of them; sections 2 to 7 record how the first rollout went, one route at a time in the dashboard, and are the procedure for a new zone or a cautious re-rollout (remove `routes` from `wrangler.jsonc` first).
+
 Plain steps for the first rollout, the checks, the rollback and later redeploys.
 `README.md` next to this file says what the Worker does.
 
@@ -10,7 +12,7 @@ Commands run from the repo root unless a step says otherwise.
 
 1. The branch with the Worker is merged and its commit is live on Vercel Production. The Worker and the site must come from the same commit: the site's handler stays the fallback and answers every miss.
 2. Check out that commit. `pnpm install`.
-3. `npx wrangler login`, with a user who can edit Workers on the client's Cloudflare account. `wrangler.jsonc` names the account, so a deploy cannot land anywhere else. `npx wrangler whoami` shows the login.
+3. `pnpm --filter @wb/legacy-redirects-worker exec wrangler login`, from the repo root (wrangler is installed in the Worker's package, not at the root), with a user who can edit Workers on the client's Cloudflare account. `wrangler.jsonc` names the account, so a deploy cannot land anywhere else. `pnpm --filter @wb/legacy-redirects-worker exec wrangler whoami` shows the login.
 4. The account is on the Workers Paid plan (Workers & Pages → Plans). The Worker runs, and counts as a Worker request, on every request under its routes, those the "Cache legacy 302" rule answers from cache today included. On the Free plan the daily request cap would be reached within hours.
 5. Run the parity check: `pnpm redirects:parity -- check`. It must end with `worker differences:  0`. It builds the Worker's assets on the way.
 
@@ -79,7 +81,7 @@ curl -sI 'https://familywealthreport.com/printarticle.php?id=35064'
 Three things can only be seen on the live zone. Check each now.
 
 1. **Which URL the Worker receives: with the `/_` marker or without.**
-   Run `npx wrangler tail wb-legacy-redirects --format json` in `infra/legacy-redirects-worker`, then in another terminal `curl -sI 'https://www.familywealthreport.com/printarticle.php?id=35064'` (repeat it if the tail prints nothing).
+   Run `pnpm --filter @wb/legacy-redirects-worker exec wrangler tail wb-legacy-redirects --format json`, then in another terminal `curl -sI 'https://www.familywealthreport.com/printarticle.php?id=35064'` (repeat it if the tail prints nothing).
    Read `event.request.url` in the output. Either form is fine, the Worker handles both; write down which one it is.
 2. **A passed request reaches Vercel unchanged and is still eligible for the "Cache legacy 302" rule.**
    The miss above must answer `404` with `x-matched-path: /sites/[brand]/legacy-article` and `x-brand: familywealthreport`. A `403` from Vercel means the marker was lost on the way: delete the route (section 8) and report it.
@@ -198,6 +200,7 @@ Repeat section 6 a day later for the whole Worker.
 Delete the routes: zone → **Workers Routes** → the route → **Delete** (or edit it and set Worker to **None**).
 It takes effect at once, zone by zone, and the site answers everything as before the rollout.
 The Worker itself can stay deployed: without routes it receives nothing.
+Remove the same routes from `routes` in `wrangler.jsonc` as well, or the next deploy puts them back.
 
 ## 9. Redeploy
 

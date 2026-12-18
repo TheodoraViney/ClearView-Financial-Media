@@ -83,7 +83,7 @@ On a zone route the header is ignored.
 
 ## Routes
 
-`wrangler.jsonc` lists no routes. They are added in the Cloudflare dashboard, per zone, so a deploy never changes which addresses the Worker answers.
+`wrangler.jsonc` lists the routes (`routes`), 20 per editorial zone, and a deploy sets exactly those. `pnpm routes` prints the same list from the site's own tables; the two must match.
 `pnpm --filter @wb/legacy-redirects-worker routes` prints the list from the site's own tables: 20 prefixes per editorial zone, on the `www` host only.
 A route pattern takes a trailing `*` only, so each legacy address family is one prefix.
 No route on `/archive/*`, on the apex hosts or on `clearviewpublishing.com`.

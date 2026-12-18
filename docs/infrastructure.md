@@ -315,7 +315,7 @@ It is a second caller of the handler's own decision, not a second copy of it: bo
 - It fails open: an error or a failed read of its data sends the request to Vercel. Only a Worker over its CPU or memory limit does not.
 - A passed request goes through the zone's cache, so the `Cache legacy 302` rule above still applies to it, and is all that answers once the routes are removed.
 
-Routes, per editorial zone, on the `www` host only (Workers Routes → Add route, Worker `wb-legacy-redirects`, failure mode "Fail open"). A route pattern takes a trailing `*` only, so each legacy family is a prefix:
+Routes, per editorial zone, on the `www` host only. They are listed in the Worker's `wrangler.jsonc` and set by its deploy. A route pattern takes a trailing `*` only, so each legacy family is a prefix:
 
 - `www.{host}/article.php*` and `www.{host}/html/article.php*`;
 - the same two forms for `section`, `page`, `index`, `registernow`, `register`, `subscribe`, `wealthtalk`, `printarticle` and `sharearticle`: `www.{host}/section.php*`, `www.{host}/html/section.php*` and so on.
@@ -323,7 +323,7 @@ Routes, per editorial zone, on the `www` host only (Workers Routes → Add route
 `pnpm --filter @wb/legacy-redirects-worker routes` prints all 20 per zone from `LEGACY_PAGE_SCRIPTS` in `src/lib/legacy-routes.ts`.
 No route on an apex host, on `clearviewpublishing.com` or on `/archive/*`.
 
-To turn the Worker off, delete its routes: the handler answers everything again at once, with nothing to deploy.
+To turn the Worker off, delete its routes in the dashboard (Workers Routes): the handler answers everything again at once. Remove them from `wrangler.jsonc` too, or the next deploy of the Worker restores them.
 
 After a production deploy that changes the map, the archive data (`data/archive-index.json`, `data/archive-sitemap/`, `data/archive-moved-to-cms.json`), `src/lib/legacy-redirects.ts`, `src/lib/legacy-routes.ts`, `src/lib/legacy-resolve.ts` or a brand's host: deploy the Worker from the same commit (`pnpm --filter @wb/legacy-redirects-worker deploy:production`), then purge as above. Until then the Worker answers from the previous map.
 `LEGACY_REDIRECT_STATUS` is now set in two places, the Vercel environment variable and `vars` in the Worker's `wrangler.jsonc`: change both in the same release.
