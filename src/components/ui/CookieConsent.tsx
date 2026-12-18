@@ -10,7 +10,7 @@ import { BRANDS, brandColorVars, type BrandKey } from '@/brands'
  * (`wait_for_update`); there is no <noscript> iframe, because it would bypass consent.
  *
  * Everything starts denied. CookieYes (with Google Consent Mode support on in its dashboard) sends the visitor's
- * choice as a consent update; GptLoader waits for the advertising category before loading ads.
+ * choice as a consent update. Ads are the exception: GptLoader loads them without waiting for the choice.
  */
 const consentDefaults = (brand: BrandKey) => `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:2000});
