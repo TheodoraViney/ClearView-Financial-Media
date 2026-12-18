@@ -4,7 +4,7 @@ import { brandOrigin, brandUrl, isEditorialBrandKey, type BrandKey } from '@/bra
 import type { JsonLdNode } from '@/lib/json-ld'
 
 import { toImage, toShareImage, type SanityImage } from './image'
-import { clipDescription, fetchBrandSeo, plainText } from './seo'
+import { clipDescription, fetchBrandSeo, fetchOtherBrandSeo, plainText } from './seo'
 
 /*
  * Structured data (JSON-LD) for search engines: typed builders for the schema.org nodes the pages describe, and the
@@ -59,10 +59,15 @@ function logoImage(logo: { url: string; width: number | null; height: number | n
 /**
  * The brand as an Organization: its Brand settings title, home page, PNG logo and profiles elsewhere (`sameAs`). The
  * three publications name ClearView as their parent organization. `full: false` gives the short form a page embeds as
- * publisher or organizer (id, name, url, logo); the home page carries the full node.
+ * publisher or organizer (id, name, url, logo); the home page carries the full node. `otherBrandPerRequest`: the brand
+ * is not the host's and the route renders per request, never stored, so the server instance's copy will do
+ * (fetchOtherBrandSeo).
  */
-export async function brandOrganization(brand: BrandKey, { full = false }: { full?: boolean } = {}): Promise<JsonLdNode> {
-  const seo = await fetchBrandSeo(brand)
+export async function brandOrganization(
+  brand: BrandKey,
+  { full = false, otherBrandPerRequest = false }: { full?: boolean; otherBrandPerRequest?: boolean } = {},
+): Promise<JsonLdNode> {
+  const seo = await (otherBrandPerRequest ? fetchOtherBrandSeo : fetchBrandSeo)(brand)
   const parent = full && isEditorialBrandKey(brand) ? await fetchBrandSeo('clearview') : null
 
   return compact({
@@ -253,6 +258,11 @@ export type NewsArticleInput = {
   updatedAt?: string | null
   section?: string | null
   author?: PersonInput | null
+  /**
+   * The publisher is not the host's brand and the route renders per request, never stored (an archive article on
+   * another brand's host): its name and logo may come from the server instance's copy.
+   */
+  publisherPerRequest?: boolean
 }
 
 /** A post as a NewsArticle. */
@@ -268,7 +278,7 @@ export async function newsArticle(input: NewsArticleInput): Promise<JsonLdNode> 
     datePublished: publishedAt,
     dateModified: stegaClean(input.updatedAt) || publishedAt,
     author: person(input.author),
-    publisher: await brandOrganization(input.publisher),
+    publisher: await brandOrganization(input.publisher, { otherBrandPerRequest: input.publisherPerRequest }),
     mainEntityOfPage: { '@type': 'WebPage', '@id': input.url },
     url: input.url,
     articleSection: plainText(input.section),

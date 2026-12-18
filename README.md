@@ -113,7 +113,8 @@ It and `cachedMostViewedRanking` (GA4) use `'use cache: remote'`: one copy for a
 Most read on archive articles and in the sidebar block is one `'use cache: remote'` entry per brand holding the finished list (`src/sanity/most-read-cache.ts`), because each read of an entry is billed on every render.
 The same entry holds the brand's Article page labels, so an archive article reads both at once.
 It is rebuilt hourly from its sources and expires when the brand's Most read document, a post it picks or the Article page document is published.
-Routes rendered per request and never stored (archive articles, the Company Engagement page, the Categories list with its page document, list and total) put `instanceMemo` (`src/lib/instance-memo.ts`) in front of the published entries every render reads, so a hot server instance reads each one about once an hour instead of on every crawler hit.
+Routes rendered per request and never stored (archive articles, the Company Engagement page with its page document, the Categories list with its page document, list, total and Most read) put `instanceMemo` (`src/lib/instance-memo.ts`) in front of the published entries every render reads, so a hot server instance reads each one about once an hour instead of on every crawler hit.
+An archive article on a host that is not its canonical brand's reads that brand's settings for its link preview and publisher the same way.
 The memo is keyed by every argument (brand included), is used only for published reads without stega or variant, keeps no failed read and holds a fixed number of entries.
 There a publish, an unpublish included, shows up to an hour later (`INSTANCE_MEMO_TTL_MS`); a new deployment starts with empty copies. Prerendered pages always call the cached function itself, which carries its tags and life to the page.
 An error thrown from inside a `'use cache'` function fails the page render even when the caller catches it, so these catch inside.

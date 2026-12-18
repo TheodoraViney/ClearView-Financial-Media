@@ -138,6 +138,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return pageMetadata({
     brand,
     canonicalBrand: home,
+    // Another brand's defaults are not in this route's own data: an instance keeps its copy (fetchOtherBrandSeo).
+    perRequest: true,
     path: archiveArticlePath(record),
     title: record.title,
     description: describe(record),
@@ -190,6 +192,7 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
     await newsArticle({
       url: article.shareUrl,
       publisher: home,
+      publisherPerRequest: home !== brand,
       title: record.title,
       seoDescription: describe(record),
       image: null,
