@@ -193,6 +193,8 @@ export type EmailCampaignFields = {
   name: string
   subject: string
   sender: BrevoCampaignSender
+  /** Where replies go. Omitted: the account default in Brevo → Settings → Campaigns → Default settings. */
+  replyTo?: string
   /** Over 10 characters and under 1 MB. Link the unsubscribe page with href="{{ unsubscribe }}", or Brevo appends its own footer. */
   htmlContent: string
   /**
@@ -251,13 +253,14 @@ export async function createEmailCampaign({
   name,
   subject,
   sender,
+  replyTo,
   htmlContent,
   recipients,
   scheduledAt,
 }: EmailCampaignFields): Promise<{ id: number }> {
   return brevoFetch<{ id: number }>('/emailCampaigns', {
     method: 'POST',
-    body: { name, subject, sender, htmlContent, recipients, scheduledAt },
+    body: { name, subject, sender, replyTo, htmlContent, recipients, scheduledAt },
   })
 }
 

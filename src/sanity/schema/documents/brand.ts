@@ -339,6 +339,13 @@ export const brand = defineType({
           description: 'Only active senders in Brevo → Senders appear.',
           requiredWhen: ({ document }) => isPublication(document?._id),
         }),
+        defineField({
+          name: 'replyTo',
+          title: 'Reply-To',
+          type: 'string',
+          description: "Empty: the sender's address.",
+          validation: (Rule) => Rule.email(),
+        }),
         brevoListField('testList', {
           title: 'Test list',
           description: 'Send test goes to everyone on this list and to you. Empty: the NEWSLETTER_TEST list.',
