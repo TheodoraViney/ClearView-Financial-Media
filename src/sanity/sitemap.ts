@@ -132,7 +132,9 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
     }
 
     for (const tab of ['awards', 'events', 'research'] as const) {
-      add(SHARED_LISTINGS_TAB_PATHS[tab], newest(page._updatedAt, latest[tab]), page.seo, { ownCanonical: false })
+      add(SHARED_LISTINGS_TAB_PATHS[tab], newest(page._updatedAt, latest[tab]), page[`${tab}Seo`] ?? page.seo, {
+        ownCanonical: false,
+      })
     }
   }
 

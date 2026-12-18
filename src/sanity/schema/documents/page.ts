@@ -1,4 +1,10 @@
-import { defineArrayMember, defineField, defineType, type SlugValue, type ValidationContext } from 'sanity'
+import {
+  defineArrayMember,
+  defineField,
+  defineType,
+  type SlugValue,
+  type ValidationContext,
+} from 'sanity'
 
 import { BRAND_KEYS, BRANDS, isBrandKey } from '@/brands'
 import { isCategoriesPageDocumentId } from '@/lib/categories'
@@ -9,7 +15,7 @@ import {
   isCompanyEngagementPageId,
   RESERVED_PAGE_SLUGS,
 } from '@/lib/company-engagement'
-import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
+import { SHARED_LISTINGS_PAGE_DOCUMENT_ID, SHARED_LISTINGS_TABS } from '@/lib/shared-listings'
 
 import { pageBlocksField } from '../blocks'
 import { seoField } from '../objects/seo'
@@ -27,6 +33,8 @@ const isCategoriesPage = (document: unknown) => isCategoriesPageDocumentId((docu
 // SHARED_LISTINGS_PAGE_DOCUMENT_ID and the slug "shared-listings". It is built from blocks like any page, but served only
 // at /events-category/{awards,summits,briefings,webinar} and /resource-categories/research, never at /shared-listings,
 // so its brand and slug are fixed.
+const SHARED_LISTINGS_TAB_TITLES = { awards: 'Awards', events: 'Events', research: 'Research' } as const
+
 const isSharedListingsPage = (document: unknown) =>
   String((document as { _id?: string } | undefined)?._id ?? '').replace(/^drafts\./, '') === SHARED_LISTINGS_PAGE_DOCUMENT_ID
 
@@ -176,7 +184,19 @@ export const page = defineType({
       group: 'content',
       hidden: notHome,
     }),
-    seoField(),
+    // The shared listings page serves three tabs at their own addresses, each with its own title and description.
+    { ...seoField(), hidden: ({ document }) => isSharedListingsPage(document) },
+    ...SHARED_LISTINGS_TABS.map((tab) =>
+      defineField({
+        name: `${tab}Seo`,
+        title: `SEO: ${SHARED_LISTINGS_TAB_TITLES[tab]} tab`,
+        type: 'seo',
+        group: 'seo',
+        hidden: ({ document }) => !isSharedListingsPage(document),
+        validation: (Rule) =>
+          Rule.custom((value, context) => (!value && isSharedListingsPage(context.document) ? 'Required' : true)),
+      }),
+    ),
   ],
   // The brand and the address under the title, so the four "Contact" or "Privacy policy" pages tell apart in reference
   // pickers, lists and search.

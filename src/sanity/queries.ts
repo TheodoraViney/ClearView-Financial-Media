@@ -922,6 +922,11 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       _id,
       title,
       "seo": seo{ ${SEO} },
+      // The open tab's own SEO, and its label as the title when that is empty.
+      "tabSeo": select($tab == "awards" => awardsSeo, $tab == "events" => eventsSeo, researchSeo){ ${SEO} },
+      "tabLabel": blocks[_type == "recordListing"][0]{
+        "label": select($tab == "awards" => awardsTabLabel, $tab == "events" => eventsTabLabel, researchTabLabel)
+      }.label,
       blocks[]{ _key, _type, ${BLOCKS_PROJECTION} }
     },
     "statuses": *[_id == $statusesId && _type == "awardsProgrammePage"][0]{
@@ -1265,7 +1270,13 @@ export const SITEMAP_QUERY = defineQuery(`
       "eventLabels": defined(*[$brand == "clearview" && _id == $eventPageId && _type == "eventPage"][0]._id),
       "researchLabels": defined(*[$brand == "clearview" && _id == $researchReportPageId && _type == "researchReportPage"][0]._id),
       "companyLabels": defined(*[$brand == "clearview" && _id == $partnerProfilePageId && _type == "partnerProfilePage"][0]._id),
-      "sharedListings": *[$brand == "clearview" && _type == "page" && _id == $sharedListingsId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
+      "sharedListings": *[$brand == "clearview" && _type == "page" && _id == $sharedListingsId && brand == $brand][0]{
+        _updatedAt,
+        ${SITEMAP_SEO},
+        "awardsSeo": awardsSeo{ canonical, noIndex },
+        "eventsSeo": eventsSeo{ canonical, noIndex },
+        "researchSeo": researchSeo{ canonical, noIndex }
+      },
       "companyEngagement": *[$brand == "clearview" && _type == "page" && _id == $companyEngagementId && brand == $brand][0]{ "slug": slug.current, _updatedAt, ${SITEMAP_SEO} },
       "records": *[$brand == "clearview" && _type in ["awardsProgramme", "conferenceEvent"] && defined(slug.current)]{
         _type,
