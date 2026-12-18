@@ -17,7 +17,7 @@ import {
   type CategoriesState,
   type RawSearchParams,
 } from '@/lib/categories'
-import { INSTANCE_MEMO_TTL_MS, instanceMemo } from '@/lib/instance-memo'
+import { categoriesListTag } from '@/lib/categories-edge-cache'
 import { jsonLdGraph } from '@/lib/json-ld'
 
 import { fetchAdUnits } from './brand-title'
@@ -55,78 +55,48 @@ export type ArticleListingRouteProps = {
 
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }
 
-const isPublished = (options: DynamicFetchOptions) =>
-  options.perspective === 'published' && !options.stega && options.variant === undefined
-
 /**
  * The page document and its filter options. Null when the page does not exist on the brand. `$today` is for the
  * blocks' fills (BLOCKS_PROJECTION); the list blocks themselves do not use it.
+ *
+ * No per-instance copy (src/lib/instance-memo.ts) in front of these reads: Cloudflare keeps the page and is purged
+ * when a post changes (src/proxy.ts, CATEGORIES_EDGE_CACHE; src/app/api/purge-categories), and the render that
+ * follows the purge must read the new list, not an instance's copy of the old one. For the same reason the list and
+ * total carry the brand's own tag (categoriesListTag), which that purge expires at once.
  */
 async function fetchPageData(brand: EditorialBrandKey, today: string, options: DynamicFetchOptions) {
-  const data = isPublished(options) ? await publishedPageData(brand, today) : await readPageData(brand, today, options)
-
-  return data.page ? { data, doc: data.page } : null
-}
-
-async function readPageData(brand: EditorialBrandKey, today: string, options: DynamicFetchOptions) {
   const { data } = await cachedSanity({
     query: CATEGORIES_PAGE_QUERY,
     params: { brand, id: categoriesPageDocumentId(brand), today },
     ...options,
   })
 
-  return data
+  return data.page ? { data, doc: data.page } : null
 }
-
-// The list renders per request (it depends on searchParams) and is never stored, so an instance may keep its own
-// short copy of the published page document (src/lib/instance-memo.ts), the same for every filter state, and of the
-// list and total below. A publish shows up to an hour later. Key: brand and today, every parameter of the query.
-const publishedPageData = instanceMemo(
-  (brand: EditorialBrandKey, today: string) => readPageData(brand, today, PUBLISHED),
-  { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 10 },
-)
 
 type FilterParams = { brand: EditorialBrandKey; topicIds: string[]; regionIds: string[]; categoryId: string }
 type ListParams = FilterParams & { start: number; end: number }
 
-async function queryTotal(params: FilterParams, options: DynamicFetchOptions) {
-  const { data } = await cachedSanity({ query: CATEGORIES_TOTAL_QUERY, params, ...options })
-
-  return data
-}
-
-async function queryList(sort: CategoriesState['sort'], params: ListParams, options: DynamicFetchOptions) {
+async function readTotal(params: FilterParams, options: DynamicFetchOptions) {
   const { data } = await cachedSanity({
-    query: sort === 'oldest' ? CATEGORIES_OLDEST_QUERY : CATEGORIES_LATEST_QUERY,
+    query: CATEGORIES_TOTAL_QUERY,
     params,
+    tags: [categoriesListTag(params.brand)],
     ...options,
   })
 
   return data
 }
 
-// The same per-instance copy for the published list and total. The key is every query parameter (brand included),
-// serialised by the caller in one fixed order. The cap holds a few hundred filter states of a few kilobytes each.
-const publishedTotal = instanceMemo(
-  (params: string) => queryTotal(JSON.parse(params) as FilterParams, PUBLISHED),
-  { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 200 },
-)
-const publishedList = instanceMemo(
-  (sort: string, params: string) => queryList(sort === 'oldest' ? 'oldest' : 'latest', JSON.parse(params) as ListParams, PUBLISHED),
-  { ttlMs: INSTANCE_MEMO_TTL_MS, maxEntries: 200 },
-)
+async function readList(sort: CategoriesState['sort'], params: ListParams, options: DynamicFetchOptions) {
+  const { data } = await cachedSanity({
+    query: sort === 'oldest' ? CATEGORIES_OLDEST_QUERY : CATEGORIES_LATEST_QUERY,
+    params,
+    tags: [categoriesListTag(params.brand)],
+    ...options,
+  })
 
-const totalKey = ({ brand, topicIds, regionIds, categoryId }: FilterParams) =>
-  JSON.stringify({ brand, topicIds, regionIds, categoryId })
-const listKey = ({ brand, topicIds, regionIds, categoryId, start, end }: ListParams) =>
-  JSON.stringify({ brand, topicIds, regionIds, categoryId, start, end })
-
-function readTotal(params: FilterParams, options: DynamicFetchOptions) {
-  return isPublished(options) ? publishedTotal(totalKey(params)) : queryTotal(params, options)
-}
-
-function readList(sort: CategoriesState['sort'], params: ListParams, options: DynamicFetchOptions) {
-  return isPublished(options) ? publishedList(sort, listKey(params)) : queryList(sort, params, options)
+  return data
 }
 
 /**

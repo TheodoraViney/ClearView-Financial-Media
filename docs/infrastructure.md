@@ -220,6 +220,7 @@ Cloudflare Cache Rules, per zone:
 - Cache `/archive-media/*`. These are archive images and files, which never change once written.
 - Cache `/_next/static/*`. These are Next.js build assets, safe to cache at the edge.
 - `/archive/*` article pages on the three editorial zones, below.
+- `/categories` pages on the three editorial zones, under "Categories pages" below.
 - 302 answers to legacy `.php` addresses on the three editorial zones, under "Legacy redirects" below.
 
 Archive article pages are rendered by Next with the brand's layout, and the article itself never changes.
@@ -269,6 +270,49 @@ The Most read block is not on the list: a cached page keeps the list it had when
 
 Other deploys do not need a purge. Scripts and styles are served from `/_next/static/immutable/`, one set of files shared by all deployments, and an older cached page loads its own as long as Vercel keeps the deployment that built it.
 Keep production deployments for at least a year (Vercel → Settings → Deployment Retention), or purge the archive after deployments older than that are removed.
+
+### Categories pages
+
+The Categories page of an editorial brand (the articles list, `/categories`, with its filtered views in the query) is rendered on each request, and most requests come from crawlers asking for the same hundred or so addresses.
+The proxy (`src/proxy.ts`) sends `Cloudflare-CDN-Cache-Control: public, max-age=3600` on it: GET or HEAD, a live editorial host, no draft mode, and no query parameter other than the list's own (`topic`, `region`, `category`, `sort`, `page`).
+An hour, because the page's Most read and date-based blocks are rebuilt hourly anyway.
+
+The Cache Rule on each editorial zone, placed after the bypass rule:
+
+- Name: `Cache categories`.
+- Expression: `(http.request.uri.path eq "/categories" and not http.request.uri.query contains "_rsc" and not http.cookie contains "__prerender_bypass" and not any(lower(http.request.headers.names[*])[*] eq "rsc"))`.
+- Cache eligibility: Eligible for cache.
+- Edge TTL: use the cache-control header if present, bypass cache if not.
+- Browser TTL: respect origin.
+
+The `_rsc` and `rsc` conditions are not optional, for the reason given for the archive rule above.
+The cache key is left as it is: the host is part of it, and each brand has its own zone.
+
+A post that is published, changed, unpublished or deleted shows on the list of the brands it is or was assigned to, and of no other, within about a minute.
+A post on WealthBriefing alone refreshes WealthBriefing's list; a post on all three brands refreshes three.
+A Sanity webhook calls `POST /api/purge-categories` (`src/app/api/purge-categories/route.ts`, `src/lib/categories-edge-purge.ts`), which for each of those brands:
+
+1. expires the brand's own cache tag on the list (`categories-list:{brand}`) at once. The Sanity sync tags expire as `max`, where the next render still gets the old list once, and Cloudflare would keep that render for the hour;
+2. purges `www.{host}/categories` from Cloudflare by prefix, which covers every query string.
+
+Both steps run again a minute later, because the Sanity API CDN can lag behind the publish that fired the webhook.
+The route answers before it purges: Sanity waits 30 seconds for a webhook. The wait runs on Vercel, where an idle function is billed for memory only.
+
+The webhook, created by hand in sanity.io/manage → API → Webhooks (its secret cannot sit in a committed file):
+
+- Name: `Purge categories cache`. URL: `https://www.wealthbriefing.com/api/purge-categories`. Dataset: `production`.
+- Trigger on: Create, Update, Delete. Drafts and versions: off.
+- Filter: `_type == "post"`.
+- Projection: `{_id, brands, "before": before().brands, "after": after().brands}`.
+- HTTP method: POST. Secret: the value of the Vercel environment variable `CATEGORIES_PURGE_WEBHOOK_SECRET` (Production).
+
+The purge uses `CLOUDFLARE_PURGE_TOKEN`, already set in Vercel for the archive.
+Prefix purges on the Free plan share one allowance of 5 a minute with a burst of 25, across the account and with the archive purge. A server instance therefore starts at most one pair of purges per brand per minute.
+A bulk publish of some twenty posts or more can still empty the allowance for a few minutes; a refused purge is logged (`[purge-categories]` in the Vercel logs) and the list follows within the hour, but an archive purge in those minutes is refused too and must be repeated by hand.
+Sanity retries a failed delivery twice, then drops it (sanity.io/manage → the webhook → Attempts); the list then follows within the hour.
+
+Any other change (a category, topic or region, the page document, the header or footer, Brand settings) shows within the hour, or at once after a purge by hand of the prefix `www.{host}/categories`.
+A render that fails after its 200 has gone out purges its own address, as an archive article does (`src/instrumentation.ts`).
 
 ### Legacy redirects
 

@@ -12,6 +12,7 @@ import {
 } from '@/brands'
 import { archiveRecordAvailable, archiveRequest } from '@/lib/archive'
 import { ARCHIVE_EDGE_CACHE_HEADER } from '@/lib/archive-edge-purge'
+import { CATEGORIES_PATH, isCategoriesQuery } from '@/lib/categories-edge-cache'
 import { LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { isLegacyRedirectPath } from '@/lib/legacy-routes'
 import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
@@ -34,6 +35,14 @@ const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } 
  * (docs/infrastructure.md §6).
  */
 const ARCHIVE_EDGE_CACHE = 'public, max-age=31536000'
+
+/**
+ * How long Cloudflare keeps a Categories page (the articles list and its filtered views) of an editorial brand: an
+ * hour, as its Most read and date-based blocks are rebuilt hourly anyway. Read only by Cloudflare, and only where a
+ * Cache Rule makes `/categories` eligible for cache. Publishing, changing or removing a post purges the list on the
+ * post's brands (src/app/api/purge-categories); any other change shows within the hour.
+ */
+const CATEGORIES_EDGE_CACHE = 'public, max-age=3600'
 
 /**
  * A plain page load that a shared cache may answer: GET or HEAD, no query, no draft mode. Next's own fetches of a page
@@ -258,16 +267,29 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
     isPlainPageRequest(request) &&
     (await archiveRecordAvailable(archive.indexedId))
 
+  // The Categories page of an editorial brand on a known host, with the list's own parameters only: any other
+  // parameter would give one page any number of cached addresses. Next's own fetches are kept out by the Cache Rule,
+  // as for the archive.
+  const categoriesEdgeCache =
+    pathname === CATEGORIES_PATH &&
+    brand !== null &&
+    isEditorialBrandKey(resolved) &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    !request.cookies.has('__prerender_bypass') &&
+    isCategoriesQuery(request.nextUrl.searchParams)
+
   // The header is the proxy's alone: one sent by the client is removed.
   let response: NextResponse
 
-  if (edgeCache || request.headers.has(ARCHIVE_EDGE_CACHE_HEADER)) {
+  if (edgeCache || categoriesEdgeCache || request.headers.has(ARCHIVE_EDGE_CACHE_HEADER)) {
     const headers = new Headers(request.headers)
     headers.delete(ARCHIVE_EDGE_CACHE_HEADER)
 
     // The address Cloudflare keys the page on, on a live host only: staging and preview hosts have no Cloudflare.
-    if (edgeCache && isPrimaryHost(host)) {
-      headers.set(ARCHIVE_EDGE_CACHE_HEADER, `https://${BRANDS[resolved].host}${request.nextUrl.pathname}`)
+    if ((edgeCache || categoriesEdgeCache) && isPrimaryHost(host)) {
+      const query = categoriesEdgeCache ? request.nextUrl.search : ''
+
+      headers.set(ARCHIVE_EDGE_CACHE_HEADER, `https://${BRANDS[resolved].host}${request.nextUrl.pathname}${query}`)
     }
 
     response = NextResponse.rewrite(url, { request: { headers } })
@@ -279,6 +301,8 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
 
   if (edgeCache) {
     response.headers.set('Cloudflare-CDN-Cache-Control', ARCHIVE_EDGE_CACHE)
+  } else if (categoriesEdgeCache) {
+    response.headers.set('Cloudflare-CDN-Cache-Control', CATEGORIES_EDGE_CACHE)
   }
 
   return response
