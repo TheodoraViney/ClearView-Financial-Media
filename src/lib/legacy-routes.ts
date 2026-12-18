@@ -1,8 +1,7 @@
-import { brandUrl, type BrandKey } from '@/brands'
+import { brandUrl, isEditorialBrandKey, type BrandKey } from '../brands'
 
-import { CATEGORIES_PATH } from './categories'
-import { legacyEncodedQueryId, withoutLegacyPhpSuffix } from './legacy-redirects'
-import { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from './links'
+import { isLegacyArticlePath, legacyEncodedQueryId, withoutLegacyPhpSuffix } from './legacy-redirects'
+import { AWARDS_LISTING_PATH, CATEGORIES_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from './listing-paths'
 
 /**
  * Legacy non-article URLs on the three editorial domains and where they redirect: section listings, static pages,
@@ -10,16 +9,30 @@ import { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from 
  * print and share views of an article carry its id and end at the same archive page. On ClearView Publishing, the old
  * `/wealthawards/*.php` awards pages go to their event page.
  *
- * Pure: the redirect handler and `scripts/verify-legacy-pages.ts` compute targets from the same tables.
+ * Pure: the redirect handler and `scripts/verify-legacy-pages.ts` compute targets from the same tables. Its imports
+ * are relative and load in any runtime, as the legacy redirects Worker (`infra/legacy-redirects-worker`) bundles this
+ * file too.
  * wealthbriefing.com served these under `/html/`, the other two at the root; both forms are accepted on every
  * editorial brand,
  * with or without a trailing slash, and with the Cloudflare marker (LEGACY_PHP_SUFFIX in `legacy-redirects.ts`).
  */
 
-const LEGACY_PAGE_PATH =
-  /^\/(?:html\/)?(section|page|index|registernow|register|subscribe|wealthtalk|printarticle|sharearticle)\.php\/?$/
+/** The legacy page scripts, `/{script}.php` and `/html/{script}.php`. The Worker's routes are listed from these. */
+export const LEGACY_PAGE_SCRIPTS = [
+  'section',
+  'page',
+  'index',
+  'registernow',
+  'register',
+  'subscribe',
+  'wealthtalk',
+  'printarticle',
+  'sharearticle',
+] as const
 
-type LegacyScript = 'section' | 'page' | 'index' | 'registernow' | 'register' | 'subscribe' | 'wealthtalk' | 'printarticle' | 'sharearticle'
+const LEGACY_PAGE_PATH = new RegExp(`^\\/(?:html\\/)?(${LEGACY_PAGE_SCRIPTS.join('|')})\\.php\\/?$`)
+
+type LegacyScript = (typeof LEGACY_PAGE_SCRIPTS)[number]
 
 const LEGACY_ID = /^[1-9]\d{0,8}$/
 
@@ -67,6 +80,14 @@ const WEALTH_AWARDS_EVENTS: Record<string, string> = {
  */
 export function isLegacyPagePath(pathname: string, brand: BrandKey): boolean {
   return brand === 'clearview' ? wealthAwardsFile(pathname) !== null : legacyScript(pathname) !== null
+}
+
+/**
+ * Whether a path on this brand goes to the legacy redirect handler: a legacy article path on an editorial brand, or
+ * one of the legacy pages above. The proxy's legacy branch, shared with the legacy redirects Worker.
+ */
+export function isLegacyRedirectPath(pathname: string, brand: BrandKey): boolean {
+  return (isEditorialBrandKey(brand) && isLegacyArticlePath(pathname)) || isLegacyPagePath(pathname, brand)
 }
 
 /**

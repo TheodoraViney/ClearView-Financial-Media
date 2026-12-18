@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    // The shared sources under src/lib import `node:crypto` (legacyShard), which the Worker runs with `nodejs_compat`.
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "worker-configuration.d.ts"]
+}

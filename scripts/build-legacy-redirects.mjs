@@ -229,3 +229,6 @@ for (const [shard, map] of written) {
 console.log(
   `${lines.length - 1} legacy URLs (${crossBrand} to another brand), ${entries} paths, ${folded.size} keys in lower case, ${exceptions} case groups also as spelled, ${loose.size} loose title keys, in ${written.size} shards under ${LEGACY_REDIRECTS_DIR}/`,
 )
+console.log(
+  'After this map is live on Vercel: deploy the legacy redirects Worker from the same commit and purge the legacy prefixes (docs/infrastructure.md, "Legacy redirects").',
+)

@@ -12,8 +12,8 @@ import {
 } from '@/brands'
 import { archiveRecordAvailable, archiveRequest } from '@/lib/archive'
 import { ARCHIVE_EDGE_CACHE_HEADER } from '@/lib/archive-edge-purge'
-import { isLegacyArticlePath, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
-import { isLegacyPagePath } from '@/lib/legacy-routes'
+import { LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
+import { isLegacyRedirectPath } from '@/lib/legacy-routes'
 import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
 import { isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
@@ -152,7 +152,7 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
   // redirect handler before the trailing-slash redirect below, so `/html/article.php/slug/` reaches its target in one
   // hop. The original path and query travel in a request header, set here on every such request, so a client-sent
   // value never reaches the handler.
-  if ((isEditorialBrandKey(resolved) && isLegacyArticlePath(pathname)) || isLegacyPagePath(pathname, resolved)) {
+  if (isLegacyRedirectPath(pathname, resolved)) {
     const legacy = request.nextUrl.clone()
     legacy.pathname = `/sites/${resolved}/legacy-article`
 

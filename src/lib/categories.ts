@@ -3,6 +3,7 @@ import type { HeadingValue } from '@/sanity/heading'
 import type { HeroIntro } from '@/sanity/page-hero'
 
 import type { ArticleCardView, ArticleLink } from './article'
+import { CATEGORIES_PATH } from './listing-paths'
 
 /** Whether a document id (draft or published) is one of the Categories pages, `page-categories-{brand}`. */
 export const isCategoriesPageDocumentId = (id: unknown): boolean =>
@@ -39,7 +40,8 @@ export type CategoriesLabels = Record<(typeof CATEGORIES_LABEL_KEYS)[number], st
  * first) and `page` (2 and up; absent: 1). Unknown or malformed values are dropped silently.
  */
 
-export const CATEGORIES_PATH = '/categories'
+// Defined in listing-paths.ts, which the legacy redirect tables load without the rest of this file.
+export { CATEGORIES_PATH }
 
 /** Page 1: the featured story plus 10 cards. Every later page: 10 cards. */
 export const FIRST_PAGE_SIZE = 11

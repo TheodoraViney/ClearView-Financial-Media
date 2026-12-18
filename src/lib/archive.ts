@@ -4,6 +4,7 @@ import { brandOrigin, canonicalBrand, type BrandKey } from '@/brands'
 
 import { archiveIndexEntry } from './archive-index'
 import { movedToCms } from './archive-moved'
+import { archiveArticlePath } from './archive-path'
 import { archiveSlugHash } from './archive-sitemap'
 
 /**
@@ -228,10 +229,8 @@ function safeDecode(value: string): string | null {
   }
 }
 
-/** Canonical path of an archived article. The id identifies it; the slug is cosmetic. */
-export function archiveArticlePath(record: Pick<ArchiveRecord, 'id' | 'slug'>): string {
-  return `/archive/${record.id}/${encodeURIComponent(record.slug)}`
-}
+// Defined in archive-path.ts, which the legacy redirect resolver loads without the rest of this file.
+export { archiveArticlePath }
 
 /**
  * Absolute canonical URL of an archived article. Every editorial domain renders it; the article's first publication

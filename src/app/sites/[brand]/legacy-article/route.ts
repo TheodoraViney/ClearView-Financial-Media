@@ -3,28 +3,11 @@ import path from 'node:path'
 
 import type { NextRequest } from 'next/server'
 
-import {
-  brandOrigin,
-  brandPath,
-  isBrandKey,
-  isEditorialBrandKey,
-  type BrandKey,
-} from '@/brands'
-import { archiveArticlePath } from '@/lib/archive'
+import { brandOrigin, isBrandKey, type BrandKey } from '@/brands'
 import { archiveIndexEntry } from '@/lib/archive-index'
 import { movedToCms } from '@/lib/archive-moved'
-import {
-  LEGACY_REDIRECTS_DIR,
-  LEGACY_URL_HEADER,
-  legacyArticleId,
-  legacyGarbledArticleId,
-  legacyKeyCandidates,
-  legacyLooseKeyCandidates,
-  legacyShard,
-  parseLegacyTarget,
-  withoutLegacyPhpSuffix,
-} from '@/lib/legacy-redirects'
-import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib/legacy-routes'
+import { LEGACY_REDIRECTS_DIR, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
+import { resolveLegacyRedirect, type LegacyRedirectData } from '@/lib/legacy-resolve'
 import { archiveSitemapSlug } from '@/lib/sitemap'
 
 /**
@@ -44,37 +27,18 @@ import { archiveSitemapSlug } from '@/lib/sitemap'
  * On ClearView Publishing only the old awards pages (`/wealthawards/*.php`)
  * come here, each to its event page; an unknown one is a 404.
  *
- * The target comes from the generated map in `data/legacy-redirects/`, read
- * one shard at a time from the deployment (see `outputFileTracingIncludes` in
- * next.config). The map holds the URLs of the legacy sitemaps. Search engines
- * also know other spellings of the same articles: `?id=N` alone, `?id=N&page=2`,
- * a retitled path with the same id, a title in another case. A URL the map
- * misses is tried with an unencoded `?` read back into the title, each key as
- * spelled and then in lower case (the map stores keys in lower case), then by
- * its id in the archive (as a print view), then by its loose title key (punctuation, encoding and `/html/` aside,
- * `legacyLooseKey`). What is
- * still missing is a 404, not a redirect to the home page, which search
- * engines would treat as a soft 404.
+ * Where a URL leads is decided in `src/lib/legacy-resolve.ts` (resolveLegacyRedirect), from the generated map in
+ * `data/legacy-redirects/` and the archive data. This file gives it the readers of that data as shipped with the
+ * deployment (see `outputFileTracingIncludes` in next.config) and turns its result into a response. On the editorial
+ * domains a Cloudflare Worker (`infra/legacy-redirects-worker`) answers the redirects with the same function before
+ * they reach the site; a miss, and every request when the Worker is off or fails, is answered here.
  *
  * `LEGACY_REDIRECT_STATUS` is 302 until destinations are confirmed under live
- * traffic, then 301.
+ * traffic, then 301. The Worker has a variable of the same name: change both together.
  */
 
 // Shards never change within a deployment. Kept per instance, so repeat hits skip the disk.
 const shards = new Map<string, Promise<Record<string, string>>>()
-
-/** A failed read of a map shard or of the archive: the handler answers 503, a temporary failure, not 404. */
-class UnavailableError extends Error {}
-
-/** Runs a read of a shard or of the archive; a failure is logged and becomes an UnavailableError. */
-async function read<T>(what: string, run: () => Promise<T>): Promise<T> {
-  try {
-    return await run()
-  } catch (error) {
-    console.error(`legacy redirect: ${what} unavailable`, error)
-    throw new UnavailableError(what)
-  }
-}
 
 function loadShard(name: string): Promise<Record<string, string>> {
   let shard = shards.get(name)
@@ -93,67 +57,8 @@ function loadShard(name: string): Promise<Record<string, string>> {
   return shard
 }
 
-/** The map value for the first of the keys the map holds. */
-async function lookupLegacyTarget(keys: readonly string[]): Promise<string | undefined> {
-  for (const key of keys) {
-    const shard = legacyShard(key)
-    const value = (await read(`shard ${shard}`, () => loadShard(shard)))[key]
-
-    if (value !== undefined) {
-      return value
-    }
-  }
-
-  return undefined
-}
-
-// ClearView only for a moved article's resource.
-type Target = { brand: BrandKey | null; path: string }
-
-/** Archive article `id` on its canonical brand (or the post or resource it became), or undefined when the archive has no such article. Throws when the sitemap data cannot be read. */
-async function archiveTarget(id: number): Promise<Target | undefined> {
-  // An article brought into the CMS: the post or ClearView resource it became.
-  const moved = movedToCms(id)
-
-  if (moved) {
-    return moved
-  }
-
-  // The archive index and sitemap data, not the archive Worker: they list every archived article on its canonical
-  // brand (its first publication), as canonicalBrand() names it.
-  const indexed = archiveIndexEntry(id)
-  const slug = indexed && (await read(`archive sitemap ${indexed.brand}`, () => archiveSitemapSlug(indexed.brand, id)))
-
-  return indexed && slug !== undefined ? { brand: indexed.brand, path: archiveArticlePath({ id, slug }) } : undefined
-}
-
-/** A path on the current host: one leading `/`, not `//` or `/\`, which browsers read as another host. */
-const LOCAL_PATH = /^\/(?![/\\])/
-
-/**
- * A map value as a target, if its brand is known and its path stays on a host of ours. A value without a brand stays
- * on the request's host.
- */
-function mapTarget(value: string | undefined): Target | undefined {
-  const parsed = value === undefined ? undefined : parseLegacyTarget(value)
-
-  if (!parsed || !LOCAL_PATH.test(parsed.path)) {
-    return undefined
-  }
-
-  if (parsed.brand === null) {
-    return { brand: null, path: parsed.path }
-  }
-
-  if (isEditorialBrandKey(parsed.brand)) {
-    return { brand: parsed.brand, path: parsed.path }
-  }
-
-  // ClearView Publishing carries no archive: only the resource a moved article became.
-  return parsed.brand === 'clearview' && parsed.path.startsWith('/resource/')
-    ? { brand: 'clearview', path: parsed.path }
-    : undefined
-}
+/** The map and the archive data of this deployment. */
+const DATA: LegacyRedirectData = { shard: loadShard, archiveIndexEntry, archiveSitemapSlug, movedToCms }
 
 /** Not a 404, which would tell search engines the page is gone. */
 function unavailable(): Response {
@@ -168,76 +73,23 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/sites
     return notFound()
   }
 
-  const legacy = new URL(legacyUrl, 'http://legacy.invalid')
-  // `/html/article.php/_` (the Cloudflare marker on a bare `.php` path) reads as `/html/article.php`.
-  const unmarked = withoutLegacyPhpSuffix(legacy.pathname)
+  // A failed read is answered 503 (logged by the resolver). Any other error is a bug: it surfaces as a 500.
+  const result = await resolveLegacyRedirect(brand, legacyUrl, DATA, process.env.LEGACY_REDIRECT_STATUS)
 
-  if (unmarked !== legacy.pathname) {
-    legacy.pathname = unmarked
-  }
-  // A brand: the path on that brand's origin. Null: the path (or absolute URL) on the request's own host.
-  let target: Target | undefined
-
-  try {
-    if (isLegacyPagePath(legacy.pathname, brand)) {
-      const printId = legacyPrintArticleId(legacy.pathname, legacy.searchParams)
-
-      if (printId !== null && isEditorialBrandKey(brand)) {
-        target = await archiveTarget(printId)
-      } else {
-        const page = resolveLegacyPage(legacy.pathname, legacy.searchParams, brand)
-        target = page ? { brand: null, path: page.path } : undefined
-      }
-    } else if (isEditorialBrandKey(brand)) {
-      // As spelled first: only spellings that differ just in case from another article's are stored that way.
-      const keys = legacyKeyCandidates(legacy.pathname, legacy.search)
-      target = mapTarget(await lookupLegacyTarget([...keys, ...keys.map((key) => key.toLowerCase())]))
-
-      const id = target
-        ? null
-        : (legacyArticleId(legacy.search) ?? legacyGarbledArticleId(legacy.pathname, legacy.search))
-
-      if (id !== null) {
-        target = await archiveTarget(id)
-      }
-
-      // Last, the title as the legacy site matched it: a link that spells it with other punctuation, encoding or prefix.
-      if (!target) {
-        target = mapTarget(await lookupLegacyTarget(legacyLooseKeyCandidates(legacy.pathname, legacy.search)))
-      }
-    }
-  } catch (error) {
-    // A shard or the archive could not be read (logged in `read`). Any other error is a bug: let it surface as a 500.
-    if (error instanceof UnavailableError) {
-      return unavailable()
-    }
-
-    throw error
+  if (result.kind === 'unavailable') {
+    return unavailable()
   }
 
-  if (target === undefined) {
+  if (result.kind === 'miss') {
     // Logged so misses under live traffic can be reviewed after cutover.
-    console.warn(`legacy redirect miss: ${brand} ${legacy.pathname}${legacy.search}`)
+    console.warn(`legacy redirect miss: ${brand} ${result.url}`)
 
     return brandNotFound(brand)
   }
 
-  const status = process.env.LEGACY_REDIRECT_STATUS === '301' ? 301 : 302
-  // A target with a brand goes to that brand's origin for this environment, the origin its canonical names. Otherwise
-  // a relative path, so the reader stays on the host they came in on (also on previews and local ports); an absolute
-  // target (ClearView Publishing) keeps its own origin. The path takes the target brand's form (brandPath): ClearView's
-  // ends in `/`, so the reader gets there in one hop.
-  const location = target.brand
-    ? new URL(brandPath(target.brand, target.path), brandOrigin(target.brand)).toString()
-    : target.path
-
   return new Response(null, {
-    status,
-    headers: {
-      Location: location,
-      // Browsers keep no copy of a 302, so a corrected map reaches them on the next visit.
-      'Cache-Control': status === 301 ? 'public, max-age=86400' : 'no-store',
-    },
+    status: result.status,
+    headers: { Location: result.location, 'Cache-Control': result.cacheControl },
   })
 }
 
