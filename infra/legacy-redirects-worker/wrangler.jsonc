@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "wb-legacy-redirects",
+  // The client's Cloudflare account, so a deploy cannot land in another account the user belongs to.
+  "account_id": "028546ad92264dae71d7c04c1bb6de58",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  // `node:crypto` for legacyShard (src/lib/legacy-redirects.ts): the same SHA-256 the site and the map build use.
+  "compatibility_flags": ["nodejs_compat"],
+  // No routes here. They are added in the Cloudflare dashboard, per zone (ROLLOUT.md), so a deploy never changes
+  // which addresses the Worker answers, and deleting the routes turns it off at once.
+  // workers.dev serves the diagnostic answer only (README.md, "Test on workers.dev").
+  "workers_dev": true,
+  "preview_urls": false,
+  // The map and the archive lookup, built from the repo's data/ by `pnpm build:assets`. `run_worker_first` keeps
+  // the files private: a request never gets one directly, the Worker reads them through the binding.
+  "assets": {
+    "directory": "./assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    // "301" once destinations are confirmed under live traffic. The site has a Vercel variable of the same name:
+    // change both together (README.md).
+    "LEGACY_REDIRECT_STATUS": "302"
+  },
+  // The shared sources read these from process.env (brandOrigin in src/brands.ts). The Worker only ever answers for
+  // the live domains, so they are fixed at build time.
+  "define": {
+    "process.env.NEXT_PUBLIC_SITE_ENV": "\"production\"",
+    "process.env.NEXT_PUBLIC_DEV_HTTPS": "\"false\""
+  },
+  // One request in twenty is logged, with any error the Worker wrote. Hits write no log line of their own.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.05
+  }
+}

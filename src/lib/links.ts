@@ -4,6 +4,7 @@ import { brandPath, brandUrl, isBrandKey, isEditorialBrandKey, resolveBrandFromH
 
 import { CATEGORIES_PATH } from './categories'
 import { companyProfilePath } from './company-engagement'
+import { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from './listing-paths'
 import { SANITY_FILES_PATH, siteFileHref } from './sanity-files'
 
 /** Slug that marks a brand's home page. The GROQ queries match the same literal. */
@@ -269,28 +270,8 @@ export function clearviewHref(path: string, currentBrand: BrandKey): string {
   return currentBrand === 'clearview' ? brandPath('clearview', path) : brandUrl('clearview', path)
 }
 
-/**
- * The ClearView awards listing, a legacy clearviewpublishing.com path kept as it is (`/events-category/awards`). The
- * award category page's breadcrumb links here.
- */
-export const AWARDS_LISTING_PATH = '/events-category/awards'
-
-/**
- * The ClearView conference event listings by event type, legacy clearviewpublishing.com paths kept as they are
- * (`/events-category/{summits,briefings,webinar}`). The event page's breadcrumb links to its type's listing. All
- * three open the Events tab of the shared listings page, which lists every conference event whatever its type.
- */
-export const EVENT_LISTING_PATHS = {
-  summit: '/events-category/summits',
-  briefing: '/events-category/briefings',
-  webinar: '/events-category/webinar',
-} as const
-
-/**
- * The ClearView research listing, a legacy clearviewpublishing.com path kept as it is (`/resource-categories/research`):
- * the Research tab of the shared listings page.
- */
-export const RESEARCH_LISTING_PATH = '/resource-categories/research'
+// Defined in listing-paths.ts, which the legacy redirect tables load without the rest of this file.
+export { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH }
 
 /**
  * The editorial brands' former Research page. Research reports live on ClearView only, so the proxy redirects this

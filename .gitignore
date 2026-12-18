@@ -43,7 +43,7 @@ yarn-error.log*
 # vercel
 .vercel
 
-# wrangler local state and build output (infra/archive-worker)
+# wrangler local state and build output (infra/*)
 .wrangler/
 .dev.vars*
 
@@ -72,3 +72,6 @@ schema.json
 
 # Sanity Functions: local build output of `sanity functions test` / `dev`.
 functions/*/.build/
+
+# legacy redirects Worker: assets built from data/ by `pnpm --filter @wb/legacy-redirects-worker build:assets`
+/infra/legacy-redirects-worker/assets/

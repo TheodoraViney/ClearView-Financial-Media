@@ -273,6 +273,7 @@ Keep production deployments for at least a year (Vercel → Settings → Deploym
 ### Legacy redirects
 
 Legacy `.php` addresses are answered by one handler (`src/app/sites/[brand]/legacy-article/route.ts`) from the map in `data/legacy-redirects/`.
+On the editorial zones a Worker answers the redirects first, with the handler's own decision, once its routes are in place: see "Worker in front of the handler" below.
 Crawlers ask for the same old addresses again and again, and the answer changes only when the map or the handler does, so Cloudflare keeps the redirect.
 
 The Cache Rule on each editorial zone, placed after the bypass rule:
@@ -280,7 +281,7 @@ The Cache Rule on each editorial zone, placed after the bypass rule:
 - Name: `Cache legacy 302`.
 - Expression: `(http.request.uri.path contains ".php")`.
 - Cache eligibility: Eligible for cache.
-- Edge TTL: use the cache-control header if present, bypass cache if not. Status code TTL: 302 → 1 day.
+- Edge TTL: use the cache-control header if present, bypass cache if not. Status code TTL: 302 → 31 days.
 - Browser TTL: respect origin.
 
 The handler sends its 302 with `Cache-Control: no-store`. The status code TTL overrides that at the edge only, and the browser still receives `no-store`, so only Cloudflare keeps the redirect.
@@ -288,17 +289,45 @@ A 404 for an unknown address and a 503 also carry `no-store` and have no status 
 The cache key includes the host and the query string: `?id=1` and `?id=2` are separate entries, and one brand's redirect is never served on another brand's domain.
 `clearviewpublishing.com` has no such rule.
 
-A cached 302 is served from the edge for up to a day after its target has changed. Purge by hand after:
+A cached 302 is served from the edge for up to 31 days after its target has changed. Purge by hand after:
 
 - a change to the legacy redirect map (`data/legacy-redirects/`) or to `data/archive-moved-to-cms.json`;
 - a change to the handler or to `src/lib/legacy-redirects.ts` or `src/lib/legacy-routes.ts` that alters a target;
-- a CMS redirect added for a legacy `.php` address, or a new slug for a post or resource that a legacy address leads to;
+- a new slug for a post or resource that a legacy address leads to;
 - setting `LEGACY_REDIRECT_STATUS=301`: until the purge, the edge keeps answering 302.
 
 Purge after the production deployment is live, on each of the three editorial zones: Caching → Configuration → Custom Purge → Prefix, with `www.{host}/article.php` and `www.{host}/html/article.php`, plus the prefix of any other `.php` page whose target changed (`www.{host}/section.php`, `www.{host}/html/page.php` and so on).
 A prefix purge covers every query string under it.
 Do not use Purge Everything: it also drops the archive article pages, which are cached for a year.
-Without a purge the old redirects expire by themselves within a day.
+Without a purge the old redirects stay for up to 31 days.
+A change to the map also needs the Worker deployed again, or it keeps answering from the old map with no expiry: see "Worker in front of the handler" below.
+
+A CMS redirect cannot take over a legacy `.php` address: a redirect source may not contain a dot (`src/lib/cms-redirects.ts`), so these addresses are changed in the map only.
+
+#### Worker in front of the handler
+
+On the three editorial zones a Cloudflare Worker, `wb-legacy-redirects` (`infra/legacy-redirects-worker`), answers the redirects before the cache and before Vercel, wherever it has a route.
+It is a second caller of the handler's own decision, not a second copy of it: both call `resolveLegacyRedirect` in `src/lib/legacy-resolve.ts`, and the Worker ships the same map, built into its assets from `data/` at deploy time.
+`pnpm redirects:parity -- check` proves offline that the two give the same answer for every legacy URL of the baseline and of the map.
+
+- It answers only a redirect that has a target, on a `GET` or `HEAD` to a `www` editorial host: the same status, `Location` and `Cache-Control` as the handler, plus `x-legacy-worker: hit`.
+- Everything else goes to Vercel as it came: a miss (the handler renders the brand's Page not found and logs the miss), the apex host, other methods, any path under a route that is not a legacy address.
+- It fails open: an error or a failed read of its data sends the request to Vercel. Only a Worker over its CPU or memory limit does not.
+- A passed request goes through the zone's cache, so the `Cache legacy 302` rule above still applies to it, and is all that answers once the routes are removed.
+
+Routes, per editorial zone, on the `www` host only (Workers Routes → Add route, Worker `wb-legacy-redirects`, failure mode "Fail open"). A route pattern takes a trailing `*` only, so each legacy family is a prefix:
+
+- `www.{host}/article.php*` and `www.{host}/html/article.php*`;
+- the same two forms for `section`, `page`, `index`, `registernow`, `register`, `subscribe`, `wealthtalk`, `printarticle` and `sharearticle`: `www.{host}/section.php*`, `www.{host}/html/section.php*` and so on.
+
+`pnpm --filter @wb/legacy-redirects-worker routes` prints all 20 per zone from `LEGACY_PAGE_SCRIPTS` in `src/lib/legacy-routes.ts`.
+No route on an apex host, on `clearviewpublishing.com` or on `/archive/*`.
+
+To turn the Worker off, delete its routes: the handler answers everything again at once, with nothing to deploy.
+
+After a production deploy that changes the map, the archive data (`data/archive-index.json`, `data/archive-sitemap/`, `data/archive-moved-to-cms.json`), `src/lib/legacy-redirects.ts`, `src/lib/legacy-routes.ts`, `src/lib/legacy-resolve.ts` or a brand's host: deploy the Worker from the same commit (`pnpm --filter @wb/legacy-redirects-worker deploy:production`), then purge as above. Until then the Worker answers from the previous map.
+`LEGACY_REDIRECT_STATUS` is now set in two places, the Vercel environment variable and `vars` in the Worker's `wrangler.jsonc`: change both in the same release.
+The first rollout, its checks and the rollback are in `infra/legacy-redirects-worker/ROLLOUT.md`.
 
 Everything else bypasses the Cloudflare cache and reaches Vercel.
 Vercel already caches app responses through its own data cache and CDN.
