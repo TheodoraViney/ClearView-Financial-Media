@@ -183,6 +183,9 @@ export const awardsProgramme = defineType({
       group: 'header',
       fieldset: 'location',
       options: { list: EVENT_COUNTRIES },
+      // A warning, not required: older records without one still save.
+      validation: (Rule) =>
+        Rule.custom((value) => (value ? true : 'Without a country Google cannot show this event as an event result.')).warning(),
     }),
     linkField({
       name: 'registerLink',
