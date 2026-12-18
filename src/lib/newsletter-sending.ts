@@ -287,6 +287,8 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
 
   const brandTitle = settings?.title || BRANDS[brand].title
   const senderId = settings?.senderId
+  // The publication's own address rather than Brevo's account-wide default, which the group's other campaigns keep.
+  const replyTo = settings?.replyTo?.trim() || settings?.senderEmail?.trim() || undefined
   const subjectText = settings?.subject?.trim()
 
   if (!subjectText) {
@@ -324,6 +326,7 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
     subject,
     // By id: Brevo then uses the sender's current name and verified address, never a stale copy from Sanity.
     sender: { id: senderId },
+    replyTo,
     htmlContent: renderNewsletterEmail({
       brand,
       brandTitle,
