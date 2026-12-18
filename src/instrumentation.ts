@@ -5,6 +5,8 @@ const scheduled = new Map<string, number>()
 const DEDUPE_MS = 60_000
 /** The archive article page (src/app/sites/[brand]/archive/[id]/[[...slug]]), as Next names it in `context.routePath`. */
 const ARCHIVE_ARTICLE_ROUTE = '/sites/[brand]/archive/[id]/[[...slug]]'
+/** The Categories page (src/app/sites/[brand]/categories), kept by Cloudflare for an hour. */
+const CATEGORIES_ROUTE = '/sites/[brand]/categories'
 
 /**
  * The platform's per-request context, whose `waitUntil` keeps the function alive after the response: the one Next's own
@@ -13,18 +15,21 @@ const ARCHIVE_ARTICLE_ROUTE = '/sites/[brand]/archive/[id]/[[...slug]]'
 type RequestContext = { get?: () => { waitUntil?: (promise: Promise<unknown>) => void } | undefined }
 
 /**
- * A server error in a render that Cloudflare may keep: an archive article (ARCHIVE_EDGE_CACHE_HEADER, set by the proxy).
+ * A server error in a render that Cloudflare may keep: an archive article or the Categories page
+ * (ARCHIVE_EDGE_CACHE_HEADER, set by the proxy).
  * Its 200 has already gone out with the error boundary in it, so the page purges its own address once the response
  * has ended (src/lib/archive-edge-purge.ts). Next reports here every error of the render, in the page, the layout or
  * any component below, whichever boundary caught it; a 404 or a redirect is not an error and is not reported.
  */
 export const onRequestError: Instrumentation.onRequestError = async (_error, request, context) => {
-  // Only a render of the archive article route, where the proxy sets the header and removes one sent by the client.
-  // Elsewhere (other rewrites, routes outside the proxy's matcher) a client could send it to purge any archive URL.
+  // Only a render of these two routes, where the proxy sets the header and removes one sent by the client.
+  // Elsewhere (other rewrites, routes outside the proxy's matcher) a client could send it to purge any such URL.
+  const route = context.routePath.replace(/\/page$/, '')
+
   if (
     process.env.NEXT_RUNTIME !== 'nodejs' ||
     context.routeType !== 'render' ||
-    context.routePath.replace(/\/page$/, '') !== ARCHIVE_ARTICLE_ROUTE
+    (route !== ARCHIVE_ARTICLE_ROUTE && route !== CATEGORIES_ROUTE)
   ) {
     return
   }

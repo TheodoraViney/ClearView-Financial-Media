@@ -1,4 +1,5 @@
 import { EDITORIAL_BRAND_KEYS, BRANDS, type EditorialBrandKey } from '@/brands'
+import { CATEGORIES_PATH } from '@/lib/categories-edge-cache'
 
 /**
  * The editorial brands' Cloudflare zone ids, for purging archive pages from the Cloudflare cache. Zone ids are not
@@ -11,8 +12,8 @@ export const ARCHIVE_ZONE_IDS: Record<EditorialBrandKey, string> = {
 }
 
 /**
- * Request header the proxy sets on an archive article that Cloudflare may keep (src/proxy.ts, ARCHIVE_EDGE_CACHE): the
- * page's address on its live host. A failed render then purges that address (src/instrumentation.ts). The proxy removes
+ * Request header the proxy sets on a page that Cloudflare may keep (src/proxy.ts: an archive article, ARCHIVE_EDGE_CACHE,
+ * or the Categories page, CATEGORIES_EDGE_CACHE): the page's address on its live host. A failed render then purges that address (src/instrumentation.ts). The proxy removes
  * the header from incoming requests.
  */
 export const ARCHIVE_EDGE_CACHE_HEADER = 'x-archive-edge-cache'
@@ -23,13 +24,26 @@ const REQUEST_TIMEOUT_MS = 8_000
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** The editorial brand whose live host an archive address is on, or null for any other address. */
+/**
+ * The editorial brand whose live host an address Cloudflare may keep is on: an archive article, or the Categories page
+ * with or without a query. Null for any other address.
+ */
 export function archivePageBrand(url: string): EditorialBrandKey | null {
-  return EDITORIAL_BRAND_KEYS.find((key) => url.startsWith(`https://${BRANDS[key].host}/archive/`)) ?? null
+  return (
+    EDITORIAL_BRAND_KEYS.find((key) => {
+      const origin = `https://${BRANDS[key].host}`
+
+      return (
+        url.startsWith(`${origin}/archive/`) ||
+        url === `${origin}${CATEGORIES_PATH}` ||
+        url.startsWith(`${origin}${CATEGORIES_PATH}?`)
+      )
+    }) ?? null
+  )
 }
 
 /**
- * Removes one archive page from the Cloudflare cache: a page whose render failed after the proxy let Cloudflare keep it
+ * Removes one archive or Categories page from the Cloudflare cache: a page whose render failed after the proxy let Cloudflare keep it
  * (the status was already 200). Single-URL purges have their own limit on the Free plan, 800 URLs a second, apart from
  * the 5 a minute that prefix purges share. Never throws: after three failed attempts the page stays until a purge by
  * hand, and the logs name it.
