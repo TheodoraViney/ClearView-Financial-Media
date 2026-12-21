@@ -5,7 +5,6 @@ import { ReportGate, ReportUnlockedOnly } from '@/components/report/ReportGate.c
 import { RichText } from '@/components/sections/article/ArticleBody'
 import { Button } from '@/components/ui/Button'
 import { cx } from '@/components/ui/cx'
-import { TableOfContents } from '@/components/ui/TableOfContents'
 import { trackAttributes } from '@/lib/analytics'
 import type { ResearchReportBodyView } from '@/lib/research-report'
 import { isDrawableChart, reportFigures, splitAtGate } from '@/lib/research-report-body'
@@ -27,7 +26,6 @@ export function ResearchReportBody({
   const figures = reportFigures(body)
   const anchors = Object.fromEntries(report.chapters.map((chapter) => [chapter.key, chapter.id]))
   const { open, locked } = splitAtGate(body, report.gate.enabled)
-  const contents = report.chapters.map(({ id, label }) => ({ id, label, level: 2 as const }))
   const pdf = report.pdfHref && stegaClean(report.pdfLabel).trim() ? { href: report.pdfHref, label: report.pdfLabel } : null
 
   const types = {
@@ -43,9 +41,6 @@ export function ResearchReportBody({
 
   return (
     <div className={cx('flex flex-col gap-10', className)}>
-      {report.contentsHeading && contents.length > 0 && (
-        <TableOfContents items={contents} title={stegaClean(report.contentsHeading.text)} layout="stacked" />
-      )}
       {text(open)}
       {locked.length > 0 && (
         <ReportGate slug={slug} reportTitle={title} gate={report.gate}>
