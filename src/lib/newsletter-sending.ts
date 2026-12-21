@@ -1,13 +1,14 @@
 import 'server-only'
 
-import { brandDocumentId, BRANDS, isEditorialBrandKey } from '@/brands'
+import { brandDocumentId, BRANDS, type EditorialBrandKey, isEditorialBrandKey } from '@/brands'
 import {
   NEWSLETTER_EMAIL_QUERY,
+  NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY,
   NEWSLETTER_ISSUE_EXISTING_IDS_QUERY,
   NEWSLETTER_ISSUE_LOCK_HOLDERS_QUERY,
   NEWSLETTER_ISSUE_VERSIONS_QUERY,
 } from '@/sanity/queries'
-import type { NEWSLETTER_ISSUE_VERSIONS_QUERY_RESULT } from '@/sanity/types'
+import type { NEWSLETTER_EMAIL_QUERY_RESULT, NEWSLETTER_ISSUE_VERSIONS_QUERY_RESULT } from '@/sanity/types'
 import { writeClient } from '@/sanity/write-client'
 
 import {
@@ -311,15 +312,28 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
   const subject = newsletterSubject(subjectText, date, dateFormat)
 
   const byId = new Map(posts.map((post) => [post._id, post]))
-  const ordered = postIds.flatMap((id) => byId.get(id) ?? [])
-  const missing = postIds.length - ordered.length
+  const scheduled = await scheduledPosts(
+    brand,
+    postIds.filter((id) => !byId.has(id)),
+  )
+  const refusals = postIds.flatMap((id) =>
+    byId.has(id) ? [] : scheduledPostRefusal(action, scheduled.get(id), version.scheduledAt),
+  )
+  const missing = postIds.filter((id) => !byId.has(id) && !scheduled.has(id)).length
 
   if (missing > 0) {
     throw new NewsletterActionError(
       400,
-      `${missing} of the posts ${missing === 1 ? 'is' : 'are'} no longer published on ${brandTitle}. Remove ${missing === 1 ? 'it' : 'them'} from the issue.`,
+      `${missing} of the posts ${missing === 1 ? 'is' : 'are'} not published on ${brandTitle}, nor scheduled to go live. Remove ${missing === 1 ? 'it' : 'them'} from the issue.`,
     )
   }
+
+  if (refusals.length > 0) {
+    throw new NewsletterActionError(400, refusals.join(' '))
+  }
+
+  // A scheduled post is built from its scheduled version, the content that will be live by the send time.
+  const ordered = postIds.flatMap((id) => byId.get(id) ?? scheduled.get(id)?.post ?? [])
 
   const fields: EmailCampaignFields = {
     name: `${isTestMode() ? '[TEST] ' : ''}${brandTitle} – ${subject}${campaignNameSuffix(issueId)}`,
@@ -348,6 +362,73 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
   }
 
   return { fields, segment, testList }
+}
+
+type EmailPost = NEWSLETTER_EMAIL_QUERY_RESULT['posts'][number]
+
+// typegen cannot type `releases::all()` (it reads them as never), so the shape is stated here.
+type ScheduledEmailRelease = { publishAt: string; posts: EmailPost[] }
+
+type ScheduledPost = { post: EmailPost; goesLiveAt: string }
+
+/**
+ * The scheduled versions of posts that are not published (Schedule publish), by published id, each from the release
+ * that publishes it first. A post in no scheduled release is left out.
+ */
+async function scheduledPosts(brand: EditorialBrandKey, postIds: string[]): Promise<Map<string, ScheduledPost>> {
+  const result = new Map<string, ScheduledPost>()
+
+  if (postIds.length === 0) {
+    return result
+  }
+
+  const releases = (await writeClient().fetch(
+    NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY,
+    { brand, postIds },
+    { cache: 'no-store' },
+  )) as unknown as ScheduledEmailRelease[]
+
+  for (const release of releases) {
+    for (const post of release.posts) {
+      const current = result.get(post._id)
+
+      if (!current || new Date(release.publishAt) < new Date(current.goesLiveAt)) {
+        result.set(post._id, { post, goesLiveAt: release.publishAt })
+      }
+    }
+  }
+
+  return result
+}
+
+const ukDateTime = (value: string) =>
+  `${new Date(value).toLocaleString('en-GB', { timeZone: 'Europe/London', dateStyle: 'full', timeStyle: 'short' })} (UK time)`
+
+/**
+ * Why a post that is only scheduled cannot go out with this action, or none. A test may show it (its link opens once
+ * it is live). Schedule takes it when it goes live by the issue's send time. Send now never does: it is not live yet.
+ */
+function scheduledPostRefusal(
+  action: 'test' | 'send' | 'schedule',
+  scheduled: ScheduledPost | undefined,
+  scheduledAt: string | null,
+): string[] {
+  if (!scheduled || action === 'test') {
+    return []
+  }
+
+  const title = `"${scheduled.post.title || 'Untitled'}"`
+  const when = ukDateTime(scheduled.goesLiveAt)
+
+  if (action === 'send') {
+    return [`${title} is scheduled to go live ${when}, so it cannot be sent now. Remove it or schedule the issue.`]
+  }
+
+  const sendTime = scheduledAt ? new Date(scheduledAt).getTime() : NaN
+
+  return Number.isNaN(sendTime) || new Date(scheduled.goesLiveAt).getTime() > sendTime
+    ? [`${title} goes live ${when}, after the send time. Remove it or move "Scheduled for".`]
+    : []
 }
 
 /**
