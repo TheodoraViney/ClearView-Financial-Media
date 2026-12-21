@@ -7,7 +7,7 @@ import { isLockedStatus } from './src/lib/newsletter-status'
 import { withFormerSlugs } from './src/sanity/actions/former-slugs'
 import { newsletterIssueActions } from './src/sanity/actions/newsletter'
 import { apiVersion, dataset, projectId } from './src/sanity/env'
-import { fetchArticlesPerIssue, fetchLatestPostIds, postReferences } from './src/sanity/newsletter-articles'
+import { fetchIssueArticles, postReferences } from './src/sanity/newsletter-articles'
 import { presentationTools } from './src/sanity/presentation'
 import { schemaTypes } from './src/sanity/schema'
 import { structure } from './src/sanity/structure'
@@ -73,10 +73,9 @@ const newsletterIssueByBrandTemplate: Template = {
 
     try {
       const client = context.getClient({ apiVersion })
-      const count = await fetchArticlesPerIssue(client, brand)
-      const ids = await fetchLatestPostIds(client, { brand, count })
+      const posts = await fetchIssueArticles(client, { brand })
 
-      return { brand, posts: postReferences(ids) }
+      return { brand, posts: postReferences(posts.map((post) => post._id)) }
     } catch {
       return { brand }
     }

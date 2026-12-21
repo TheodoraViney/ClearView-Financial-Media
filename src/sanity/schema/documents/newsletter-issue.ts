@@ -10,6 +10,7 @@ import {
 import { isEditorialBrandKey } from '@/brands'
 import { ISSUE_BANNER_CHOICES, NEWSLETTER_BANNERS, type NewsletterBannerSlot } from '@/lib/newsletter-banners'
 import { isLockedStatus } from '@/lib/newsletter-status'
+import { NewsletterPostsInput } from '@/sanity/components/newsletter-posts-input'
 
 import { brevoSegmentField } from '../fields'
 import { bannerFields } from '../newsletter-banner'
@@ -103,8 +104,9 @@ export const newsletterIssue = defineType({
       title: 'Posts',
       type: 'array',
       group: 'content',
-      description: `A new issue starts with the latest articles; use Refresh articles before sending if the issue was created earlier. The order here is the order in the email. ${LOCKED_NOTE}`,
+      description: `A new issue starts with the latest articles. Refresh articles takes the latest ones dated up to "Scheduled for", so set it first to include articles dated for the morning of the send. The order here is the order in the email. ${LOCKED_NOTE}`,
       readOnly: lockedByStatus,
+      components: { input: NewsletterPostsInput },
       of: [
         defineArrayMember({
           type: 'reference',

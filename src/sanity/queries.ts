@@ -453,16 +453,17 @@ export const NEWSLETTER_ARTICLES_PER_ISSUE_QUERY = defineQuery(`
   *[_type == "brand" && _id == $brandId && key.current == $brand][0].newsletter.articlesPerIssue
 `)
 
-// The latest published posts of a brand, newest first, whether or not an earlier issue carried them. Run with the
-// published perspective, so drafts are never picked. Capped at 20 (the most Brand settings allow); the caller slices
-// to its own count.
-export const NEWSLETTER_LATEST_POST_IDS_QUERY = defineQuery(`
+// The latest published posts of a brand dated up to `$until` (the issue's send time; null means now), newest first,
+// whether or not an earlier issue carried them. A post published ahead of its date (dated for the next morning) is
+// picked by an issue that goes out after that date. Run with the published perspective, so drafts are never picked.
+// Capped at 20 (the most Brand settings allow); the caller slices to its own count.
+export const NEWSLETTER_LATEST_POSTS_QUERY = defineQuery(`
   *[
     _type == "post"
     && $brand in brands
     && defined(publishedAt)
-    && dateTime(publishedAt) <= dateTime(now())
-  ] | order(publishedAt desc)[0...20]._id
+    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))
+  ] | order(publishedAt desc)[0...20]{ _id, title }
 `)
 
 // The CMS side of the Algolia index (src/lib/search-index.ts): every published post, conference event, awards edition

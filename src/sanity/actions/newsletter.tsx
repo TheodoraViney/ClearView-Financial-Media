@@ -18,7 +18,7 @@ import {
 import { BRANDS, isEditorialBrandKey } from '@/brands'
 import { isLockedStatus } from '@/lib/newsletter-status'
 import { apiVersion } from '@/sanity/env'
-import { fetchArticlesPerIssue, fetchLatestPostIds, postReferences } from '@/sanity/newsletter-articles'
+import { fetchIssueArticles, type LatestPost, postReferences, sendTimeLabel } from '@/sanity/newsletter-articles'
 import { siteApiUrl } from '@/sanity/site-api'
 
 /**
@@ -243,10 +243,22 @@ function publishedIssueBlocker(props: DocumentActionProps): string | null {
 // ---------------------------------------------------------------------------------------------------------------
 // Actions
 
+/** The titles of `posts` as a numbered list, for the confirm dialogs. */
+function PostList({ posts }: { posts: LatestPost[] }) {
+  return (
+    <ol style={{ margin: '0.75em 0 0', paddingLeft: '1.25em' }}>
+      {posts.map((post) => (
+        <li key={post._id}>{post.title || 'Untitled'}</li>
+      ))}
+    </ol>
+  )
+}
+
 /**
- * Replaces the issue's posts with the brand's latest published articles, the same pick a new issue starts with.
- * An ordinary edit: it patches the draft through the document store and the editor publishes as usual. Open to anyone
- * who can edit the issue; it never calls the newsletter API.
+ * Replaces the issue's posts with the brand's latest published articles dated up to the issue's Scheduled for (now
+ * when unset), after showing them. The same as the button under Posts. An ordinary edit: it patches the draft through
+ * the document store and the editor publishes as usual. Open to anyone who can edit the issue; it never calls the
+ * newsletter API.
  */
 export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) => {
   const { id, type } = props
@@ -254,7 +266,7 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
   const { patch } = useDocumentOperation(id, type)
   const client = useClient({ apiVersion })
   const notify = useNotice()
-  const [confirmCount, setConfirmCount] = useState<number | null>(null)
+  const [confirmPosts, setConfirmPosts] = useState<LatestPost[] | null>(null)
   const { current, locked, draft, published } = issueState(props)
   const brand = current.brand && isEditorialBrandKey(current.brand) ? current.brand : null
 
@@ -290,7 +302,7 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
     label: runningAction === 'refresh' ? 'Refreshing…' : 'Refresh articles',
     icon: SyncIcon,
     disabled: reason !== null,
-    title: reason ?? 'Replace the articles with the latest published ones.',
+    title: reason ?? 'Replace the articles with the latest ones dated up to "Scheduled for".',
     onHandle: () => {
       if (!brand) {
         return
@@ -298,55 +310,53 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
 
       void withRunning(async () => {
         try {
-          setConfirmCount(await fetchArticlesPerIssue(client, brand))
+          const posts = await fetchIssueArticles(client, { brand, until: current.scheduledAt })
+
+          if (posts.length === 0) {
+            notify({ status: 'info', title: `No published articles ${sendTimeLabel(current.scheduledAt)}.` })
+            return
+          }
+
+          setConfirmPosts(posts)
         } catch {
-          notify({ status: 'error', title: 'Articles not refreshed', description: 'Could not read Brand settings.' })
+          notify({
+            status: 'error',
+            title: 'Articles not refreshed',
+            description: 'Could not read the latest articles. Try again.',
+          })
         }
       })
     },
-    dialog:
-      confirmCount !== null
-        ? {
-            type: 'confirm',
-            message: `Replace the articles with the ${confirmCount} latest articles?`,
-            confirmButtonText: 'Refresh articles',
-            onCancel: () => setConfirmCount(null),
-            onConfirm: () => {
-              const count = confirmCount
-              setConfirmCount(null)
+    dialog: confirmPosts
+      ? {
+          type: 'confirm',
+          message: (
+            <>
+              Replace the articles with these {confirmPosts.length}, published {sendTimeLabel(current.scheduledAt)}:
+              <PostList posts={confirmPosts} />
+            </>
+          ),
+          confirmButtonText: 'Replace articles',
+          onCancel: () => setConfirmPosts(null),
+          onConfirm: () => {
+            const posts = confirmPosts
+            setConfirmPosts(null)
 
-              // The dialog stays open while the issue changes underneath (scheduled by another editor, a send
-              // started): re-check with the latest props instead of patching a locked issue or doing nothing.
-              if (!brand || reason !== null) {
-                notify({ status: 'error', title: 'Articles not refreshed', description: reason ?? undefined })
-                return
-              }
+            // The dialog stays open while the issue changes underneath (scheduled by another editor, a send
+            // started): re-check with the latest props instead of patching a locked issue or doing nothing.
+            if (reason !== null) {
+              notify({ status: 'error', title: 'Articles not refreshed', description: reason })
+              return
+            }
 
-              void withRunning(async () => {
-                try {
-                  const ids = await fetchLatestPostIds(client, { brand, count })
-
-                  if (ids.length === 0) {
-                    notify({ status: 'info', title: 'No published articles found.' })
-                    return
-                  }
-
-                  patch.execute([{ set: { posts: postReferences(ids) } }])
-                  notify({
-                    status: 'success',
-                    title: `Articles refreshed: ${ids.length} ${ids.length === 1 ? 'article' : 'articles'}.`,
-                  })
-                } catch {
-                  notify({
-                    status: 'error',
-                    title: 'Articles not refreshed',
-                    description: 'Could not read the latest articles. Try again.',
-                  })
-                }
-              })
-            },
-          }
-        : null,
+            patch.execute([{ set: { posts: postReferences(posts.map((post) => post._id)) } }])
+            notify({
+              status: 'success',
+              title: `Articles refreshed: ${posts.length} ${posts.length === 1 ? 'article' : 'articles'}.`,
+            })
+          },
+        }
+      : null,
   }
 }
 RefreshNewsletterArticlesAction.displayName = 'RefreshNewsletterArticlesAction'
@@ -417,9 +427,16 @@ export const SendNowNewsletterAction: DocumentActionComponent = (props) => {
 }
 SendNowNewsletterAction.displayName = 'SendNowNewsletterAction'
 
+/**
+ * Schedule sends the articles the issue holds now; it never changes them. Before the confirm it looks for the latest
+ * articles dated up to the send time that the issue does not carry (written after the issue was made, or dated for
+ * the morning of the send) and names them, so the editor can go back and use Refresh articles.
+ */
 export const ScheduleNewsletterAction: DocumentActionComponent = (props) => {
   const { allowed, runningAction, run } = useNewsletterAction(props.id)
-  const [confirming, setConfirming] = useState(false)
+  const client = useClient({ apiVersion })
+  const [confirming, setConfirming] = useState<{ missing: LatestPost[] } | null>(null)
+  const [checking, setChecking] = useState(false)
   const { current, published } = issueState(props)
 
   if (!allowed) {
@@ -431,22 +448,59 @@ export const ScheduleNewsletterAction: DocumentActionComponent = (props) => {
     ? BUSY_TITLE
     : (publishedIssueBlocker(props) ?? (scheduledAt ? null : 'Set "Scheduled for" and publish first.'))
 
+  const missingArticles = async (): Promise<LatestPost[]> => {
+    const brand = current.brand && isEditorialBrandKey(current.brand) ? current.brand : null
+
+    if (!brand || !scheduledAt) {
+      return []
+    }
+
+    const inIssue = new Set((published?.posts ?? []).map((post) => (post as { _ref?: string })._ref))
+    const latest = await fetchIssueArticles(client, { brand, until: scheduledAt })
+
+    return latest.filter((post) => !inIssue.has(post._id))
+  }
+
   return {
-    label: runningAction === 'schedule' ? 'Scheduling…' : 'Schedule',
+    label: runningAction === 'schedule' ? 'Scheduling…' : checking ? 'Checking articles…' : 'Schedule',
     icon: CalendarIcon,
-    disabled: reason !== null,
+    disabled: reason !== null || checking,
     title: reason ?? undefined,
-    onHandle: () => setConfirming(true),
+    onHandle: () => {
+      setChecking(true)
+
+      // A failed check only skips the warning: the editor still confirms the send.
+      void missingArticles()
+        .catch(() => [])
+        .then((missing) => setConfirming({ missing }))
+        .finally(() => setChecking(false))
+    },
     dialog:
       confirming && scheduledAt
         ? {
             type: 'confirm',
-            tone: 'primary',
-            message: `Schedule this ${brandTitle(current.brand)} issue to ${segmentTitle(published)} for ${ukDateTime(scheduledAt)} (UK time)?`,
-            confirmButtonText: 'Schedule',
-            onCancel: () => setConfirming(false),
+            tone: confirming.missing.length > 0 ? 'caution' : 'primary',
+            message: (
+              <>
+                {confirming.missing.length > 0 && (
+                  <p style={{ marginTop: 0 }}>
+                    {confirming.missing.length === 1
+                      ? 'This latest article dated before the send time is not in the issue:'
+                      : `These ${confirming.missing.length} latest articles dated before the send time are not in the issue:`}
+                    <PostList posts={confirming.missing} />
+                    To include {confirming.missing.length === 1 ? 'it' : 'them'}, go back, use Refresh articles and
+                    publish.
+                  </p>
+                )}
+                Schedule this {brandTitle(current.brand)} issue to {segmentTitle(published)} for{' '}
+                {ukDateTime(scheduledAt)} (UK time)?
+              </>
+            ),
+            confirmButtonText: confirming.missing.length > 0 ? 'Schedule anyway' : 'Schedule',
+            cancelButtonText: confirming.missing.length > 0 ? 'Go back' : undefined,
+            onCancel: () => setConfirming(null),
             onConfirm: () => {
-              setConfirming(false)
+              setConfirming(null)
               void run('schedule', 'Not scheduled')
             },
           }
