@@ -463,7 +463,7 @@ export const NEWSLETTER_LATEST_POSTS_QUERY = defineQuery(`
     && $brand in brands
     && defined(publishedAt)
     && dateTime(publishedAt) <= dateTime(coalesce($until, now()))
-  ] | order(publishedAt desc)[0...20]{ _id, title }
+  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref }
 `)
 
 // The CMS side of the Algolia index (src/lib/search-index.ts): every published post, conference event, awards edition

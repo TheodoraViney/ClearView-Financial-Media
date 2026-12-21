@@ -25,7 +25,7 @@ export async function fetchArticlesPerIssue(client: SanityClient, brand: Editori
   return typeof value === 'number' && value >= 1 ? Math.min(Math.floor(value), 20) : DEFAULT_ARTICLES_PER_ISSUE
 }
 
-export type LatestPost = { _id: string; title: string | null }
+export type LatestPost = { _id: string; title: string | null; imageRef: string | null }
 
 /**
  * The brand's `count` latest published posts dated up to `until` (the issue's Scheduled for; now when unset), newest

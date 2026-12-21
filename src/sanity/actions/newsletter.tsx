@@ -4,6 +4,7 @@ import { EnvelopeIcon } from '@sanity/icons/Envelope'
 import { PlayIcon } from '@sanity/icons/Play'
 import { RefreshIcon } from '@sanity/icons/Refresh'
 import { SyncIcon } from '@sanity/icons/Sync'
+import { Stack, Text } from '@sanity/ui'
 import { useToast } from '@sanity/ui/toast'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import {
@@ -17,6 +18,7 @@ import {
 
 import { BRANDS, isEditorialBrandKey } from '@/brands'
 import { isLockedStatus } from '@/lib/newsletter-status'
+import { NewsletterPostList } from '@/sanity/components/newsletter-posts-input'
 import { apiVersion } from '@/sanity/env'
 import { fetchIssueArticles, type LatestPost, postReferences, sendTimeLabel } from '@/sanity/newsletter-articles'
 import { siteApiUrl } from '@/sanity/site-api'
@@ -243,17 +245,6 @@ function publishedIssueBlocker(props: DocumentActionProps): string | null {
 // ---------------------------------------------------------------------------------------------------------------
 // Actions
 
-/** The titles of `posts` as a numbered list, for the confirm dialogs. */
-function PostList({ posts }: { posts: LatestPost[] }) {
-  return (
-    <ol style={{ margin: '0.75em 0 0', paddingLeft: '1.25em' }}>
-      {posts.map((post) => (
-        <li key={post._id}>{post.title || 'Untitled'}</li>
-      ))}
-    </ol>
-  )
-}
-
 /**
  * Replaces the issue's posts with the brand's latest published articles dated up to the issue's Scheduled for (now
  * when unset), after showing them. The same as the button under Posts. An ordinary edit: it patches the draft through
@@ -331,10 +322,12 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
       ? {
           type: 'confirm',
           message: (
-            <>
-              Replace the articles with these {confirmPosts.length}, published {sendTimeLabel(current.scheduledAt)}:
-              <PostList posts={confirmPosts} />
-            </>
+            <Stack gap={4}>
+              <Text size={1}>
+                Replace the articles with these {confirmPosts.length}, published {sendTimeLabel(current.scheduledAt)}:
+              </Text>
+              <NewsletterPostList posts={confirmPosts} />
+            </Stack>
           ),
           confirmButtonText: 'Replace articles',
           onCancel: () => setConfirmPosts(null),
@@ -481,20 +474,26 @@ export const ScheduleNewsletterAction: DocumentActionComponent = (props) => {
             type: 'confirm',
             tone: confirming.missing.length > 0 ? 'caution' : 'primary',
             message: (
-              <>
+              <Stack gap={4}>
                 {confirming.missing.length > 0 && (
-                  <p style={{ marginTop: 0 }}>
-                    {confirming.missing.length === 1
-                      ? 'This latest article dated before the send time is not in the issue:'
-                      : `These ${confirming.missing.length} latest articles dated before the send time are not in the issue:`}
-                    <PostList posts={confirming.missing} />
-                    To include {confirming.missing.length === 1 ? 'it' : 'them'}, go back, use Refresh articles and
-                    publish.
-                  </p>
+                  <>
+                    <Text size={1}>
+                      {confirming.missing.length === 1
+                        ? 'This latest article dated before the send time is not in the issue:'
+                        : `These ${confirming.missing.length} latest articles dated before the send time are not in the issue:`}
+                    </Text>
+                    <NewsletterPostList posts={confirming.missing} />
+                    <Text size={1}>
+                      To include {confirming.missing.length === 1 ? 'it' : 'them'}, go back, use Refresh articles and
+                      publish.
+                    </Text>
+                  </>
                 )}
-                Schedule this {brandTitle(current.brand)} issue to {segmentTitle(published)} for{' '}
-                {ukDateTime(scheduledAt)} (UK time)?
-              </>
+                <Text size={1}>
+                  Schedule this {brandTitle(current.brand)} issue to {segmentTitle(published)} for{' '}
+                  {ukDateTime(scheduledAt)} (UK time)?
+                </Text>
+              </Stack>
             ),
             confirmButtonText: confirming.missing.length > 0 ? 'Schedule anyway' : 'Schedule',
             cancelButtonText: confirming.missing.length > 0 ? 'Go back' : undefined,

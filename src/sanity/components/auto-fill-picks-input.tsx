@@ -5,7 +5,8 @@ import { type ArrayOfObjectsInputProps, insert, PatchEvent, setIfMissing, useCli
 
 import { formatDay, formatMediumDate, ukToday } from '@/lib/dates'
 import { type AutoFillItem, type AutoFillResult, autoFillSpec } from '@/sanity/auto-fill'
-import { apiVersion, dataset, projectId } from '@/sanity/env'
+import { apiVersion } from '@/sanity/env'
+import { thumbnailUrl } from '@/sanity/thumbnail'
 
 /**
  * Picks field input for every block that fills its empty places automatically (Top stories, News Analysis, News in
@@ -27,15 +28,6 @@ type Block = Record<string, unknown> & { _type?: string }
 type RefItem = Record<string, unknown> & { _ref?: string }
 
 const DEBOUNCE_MS = 400
-
-// `image-<hash>-<width>x<height>-<ext>` → a small square thumbnail from the Sanity CDN.
-const ASSET_REF = /^image-([0-9a-f]+)-(\d+x\d+)-([a-z0-9]+)$/
-
-function thumbnailUrl(ref: string | null | undefined): string | null {
-  const match = ref ? ASSET_REF.exec(ref) : null
-
-  return match ? `https://cdn.sanity.io/images/${projectId}/${dataset}/${match[1]}-${match[2]}.${match[3]}?w=66&h=66&fit=crop&auto=format` : null
-}
 
 function dateOf(item: AutoFillItem): string | null {
   if (item._type === 'post' || item._type === 'resource') {
