@@ -463,7 +463,64 @@ export const NEWSLETTER_LATEST_POSTS_QUERY = defineQuery(`
     && $brand in brands
     && defined(publishedAt)
     && dateTime(publishedAt) <= dateTime(coalesce($until, now()))
-  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref }
+  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref, publishedAt }
+`)
+
+// Posts of a brand set with Schedule publish (a scheduled release, usually a single-document one: Studio's scheduled
+// drafts) that go live by `$until` (an issue's send time; null means now, which matches nothing still scheduled). Each
+// release's go-live time with its posts, under their published ids. Run with the raw perspective: versions are
+// documents of their own and only a token can read them.
+export const NEWSLETTER_SCHEDULED_POSTS_QUERY = defineQuery(`
+  releases::all()[
+    state == "scheduled"
+    && defined(publishAt)
+    && dateTime(publishAt) <= dateTime(coalesce($until, now()))
+  ]{
+    publishAt,
+    "posts": *[_type == "post" && sanity::partOfRelease(^.name) && $brand in brands]{
+      "_id": string::split(_id, ".")[2],
+      title,
+      "imageRef": image.asset._ref
+    }
+  }[count(posts) > 0]
+`)
+
+// Where an issue's posts stand: which of `$ids` are published on the brand, and when the others are scheduled to go
+// live. Raw perspective, as above; `_id in $ids` then matches published documents only.
+export const NEWSLETTER_POSTS_STATE_QUERY = defineQuery(`
+  {
+    "published": *[_type == "post" && _id in $ids && $brand in brands]._id,
+    "scheduled": releases::all()[state == "scheduled" && defined(publishAt)]{
+      publishAt,
+      "posts": *[
+        _type == "post"
+        && sanity::partOfRelease(^.name)
+        && $brand in brands
+        && string::split(_id, ".")[2] in $ids
+      ]{ "_id": string::split(_id, ".")[2], title }
+    }[count(posts) > 0]
+  }
+`)
+
+// The scheduled versions of an issue's posts that are not published yet, read when the email is built: the same
+// fields as NEWSLETTER_EMAIL_QUERY's posts, under their published ids, with the release's go-live time.
+export const NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY = defineQuery(`
+  releases::all()[state == "scheduled" && defined(publishAt)]{
+    publishAt,
+    "posts": *[
+      _type == "post"
+      && sanity::partOfRelease(^.name)
+      && $brand in brands
+      && string::split(_id, ".")[2] in $postIds
+    ]{
+      "_id": string::split(_id, ".")[2],
+      title,
+      excerpt,
+      "slug": slug.current,
+      publishedAt,
+      image
+    }
+  }[count(posts) > 0]
 `)
 
 // The CMS side of the Algolia index (src/lib/search-index.ts): every published post, conference event, awards edition

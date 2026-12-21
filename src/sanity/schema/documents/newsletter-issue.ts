@@ -33,6 +33,8 @@ const LOCKED_NOTE = 'Locked once the issue is scheduled or sent; use Cancel to c
 // The picker searches through a perspective, where every `_id` is already the published id,
 // so a `drafts.**` id filter would match nothing. The `published` perspective hides
 // never-published posts and reads `brands` from the live version of a post with a pending draft.
+// Posts set with Schedule publish cannot be offered here (a filter can only narrow the Studio's perspective stack,
+// which holds no other release); NewsletterPostsInput lists them under the field instead.
 const postsOfIssueBrand: ReferenceFilterResolver = ({ document }) => ({
   filter: '$brand in brands',
   params: { brand: (document as { brand?: string }).brand ?? '' },
@@ -104,13 +106,16 @@ export const newsletterIssue = defineType({
       title: 'Posts',
       type: 'array',
       group: 'content',
-      description: `A new issue starts with the latest articles. Refresh articles takes the latest ones dated up to "Scheduled for", so set it first to include articles dated for the morning of the send. The order here is the order in the email. ${LOCKED_NOTE}`,
+      description: `A new issue starts with the latest articles. Refresh articles takes the latest ones live by "Scheduled for", including articles set with Schedule publish, so set it first. The order here is the order in the email. ${LOCKED_NOTE}`,
       readOnly: lockedByStatus,
       components: { input: NewsletterPostsInput },
       of: [
         defineArrayMember({
           type: 'reference',
           to: [{ type: 'post' }],
+          // Weak, so an issue can hold a post set with Schedule publish before it goes live; Studio's reference
+          // validation rejects a strong one. The server checks every post is live, or goes live in time, before sending.
+          weak: true,
           options: { filter: postsOfIssueBrand, disableNew: true },
         }),
       ],

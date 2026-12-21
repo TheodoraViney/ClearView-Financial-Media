@@ -75,7 +75,7 @@ const newsletterIssueByBrandTemplate: Template = {
       const client = context.getClient({ apiVersion })
       const posts = await fetchIssueArticles(client, { brand })
 
-      return { brand, posts: postReferences(posts.map((post) => post._id)) }
+      return { brand, posts: postReferences(posts) }
     } catch {
       return { brand }
     }

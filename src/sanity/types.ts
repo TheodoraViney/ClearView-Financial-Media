@@ -34361,12 +34361,31 @@ export type NEWSLETTER_ARTICLES_PER_ISSUE_QUERY_RESULT = number | null;
 
 // Source: src/sanity/queries.ts
 // Variable: NEWSLETTER_LATEST_POSTS_QUERY
-// Query: *[    _type == "post"    && $brand in brands    && defined(publishedAt)    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref }
+// Query: *[    _type == "post"    && $brand in brands    && defined(publishedAt)    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref, publishedAt }
 export type NEWSLETTER_LATEST_POSTS_QUERY_RESULT = Array<{
   _id: string;
   title: string | null;
   imageRef: string | null;
+  publishedAt: string | null;
 }>;
+
+// Source: src/sanity/queries.ts
+// Variable: NEWSLETTER_SCHEDULED_POSTS_QUERY
+// Query: releases::all()[    state == "scheduled"    && defined(publishAt)    && dateTime(publishAt) <= dateTime(coalesce($until, now()))  ]{    publishAt,    "posts": *[_type == "post" && sanity::partOfRelease(^.name) && $brand in brands]{      "_id": string::split(_id, ".")[2],      title,      "imageRef": image.asset._ref    }  }[count(posts) > 0]
+export type NEWSLETTER_SCHEDULED_POSTS_QUERY_RESULT = Array<never>;
+
+// Source: src/sanity/queries.ts
+// Variable: NEWSLETTER_POSTS_STATE_QUERY
+// Query: {    "published": *[_type == "post" && _id in $ids && $brand in brands]._id,    "scheduled": releases::all()[state == "scheduled" && defined(publishAt)]{      publishAt,      "posts": *[        _type == "post"        && sanity::partOfRelease(^.name)        && $brand in brands        && string::split(_id, ".")[2] in $ids      ]{ "_id": string::split(_id, ".")[2], title }    }[count(posts) > 0]  }
+export type NEWSLETTER_POSTS_STATE_QUERY_RESULT = {
+  published: Array<string>;
+  scheduled: Array<never>;
+};
+
+// Source: src/sanity/queries.ts
+// Variable: NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY
+// Query: releases::all()[state == "scheduled" && defined(publishAt)]{    publishAt,    "posts": *[      _type == "post"      && sanity::partOfRelease(^.name)      && $brand in brands      && string::split(_id, ".")[2] in $postIds    ]{      "_id": string::split(_id, ".")[2],      title,      excerpt,      "slug": slug.current,      publishedAt,      image    }  }[count(posts) > 0]
+export type NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY_RESULT = Array<never>;
 
 // Source: src/sanity/queries.ts
 // Variable: SEARCH_RECORDS_QUERY
@@ -51558,7 +51577,10 @@ declare global {
     '\n  *[_type == "newsletterIssue" && _id in [$id, $draftId] && sendingStartedAt == $lock]{ _id, _rev }\n': NEWSLETTER_ISSUE_LOCK_HOLDERS_QUERY_RESULT;
     '\n  *[_type == "newsletterIssue" && _id in [$id, $draftId]]._id\n': NEWSLETTER_ISSUE_EXISTING_IDS_QUERY_RESULT;
     '\n  *[_type == "brand" && _id == $brandId && key.current == $brand][0].newsletter.articlesPerIssue\n': NEWSLETTER_ARTICLES_PER_ISSUE_QUERY_RESULT;
-    '\n  *[\n    _type == "post"\n    && $brand in brands\n    && defined(publishedAt)\n    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))\n  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref }\n': NEWSLETTER_LATEST_POSTS_QUERY_RESULT;
+    '\n  *[\n    _type == "post"\n    && $brand in brands\n    && defined(publishedAt)\n    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))\n  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref, publishedAt }\n': NEWSLETTER_LATEST_POSTS_QUERY_RESULT;
+    '\n  releases::all()[\n    state == "scheduled"\n    && defined(publishAt)\n    && dateTime(publishAt) <= dateTime(coalesce($until, now()))\n  ]{\n    publishAt,\n    "posts": *[_type == "post" && sanity::partOfRelease(^.name) && $brand in brands]{\n      "_id": string::split(_id, ".")[2],\n      title,\n      "imageRef": image.asset._ref\n    }\n  }[count(posts) > 0]\n': NEWSLETTER_SCHEDULED_POSTS_QUERY_RESULT;
+    '\n  {\n    "published": *[_type == "post" && _id in $ids && $brand in brands]._id,\n    "scheduled": releases::all()[state == "scheduled" && defined(publishAt)]{\n      publishAt,\n      "posts": *[\n        _type == "post"\n        && sanity::partOfRelease(^.name)\n        && $brand in brands\n        && string::split(_id, ".")[2] in $ids\n      ]{ "_id": string::split(_id, ".")[2], title }\n    }[count(posts) > 0]\n  }\n': NEWSLETTER_POSTS_STATE_QUERY_RESULT;
+    '\n  releases::all()[state == "scheduled" && defined(publishAt)]{\n    publishAt,\n    "posts": *[\n      _type == "post"\n      && sanity::partOfRelease(^.name)\n      && $brand in brands\n      && string::split(_id, ".")[2] in $postIds\n    ]{\n      "_id": string::split(_id, ".")[2],\n      title,\n      excerpt,\n      "slug": slug.current,\n      publishedAt,\n      image\n    }\n  }[count(posts) > 0]\n': NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY_RESULT;
     '\n  *[_type in ["post", "conferenceEvent", "awardsProgramme", "resource"] && defined(slug.current)]{\n    \n  _id,\n  _type,\n  _createdAt,\n  title,\n  "slug": slug.current,\n  brands,\n  "excerpt": select(_type == "post" => excerpt, standfirst),\n  "author": author->name,\n  "category": category->title,\n  "bodyText": select(\n    _type == "post" => pt::text(content),\n    _type in ["resource", "conferenceEvent", "awardsProgramme"] => pt::text(body)\n  ),\n  publishedAt,\n  startDate,\n  endDate,\n  hideDateTime,\n  "region": region->title,\n  country,\n  eventType,\n  "image": select(\n    _type == "post" => image{ asset, crop, "alt": coalesce(alt, asset->altText) },\n    _type == "resource" => downloadThumbnail{ asset, crop, "alt": coalesce(alt, asset->altText) }\n  ),\n  "logo": logo{ asset, crop, "alt": coalesce(alt, asset->altText) }\n\n  }\n': SEARCH_RECORDS_QUERY_RESULT;
     '\n  *[_id in $ids && _type in ["post", "conferenceEvent", "awardsProgramme", "resource"] && defined(slug.current)]{\n    \n  _id,\n  _type,\n  _createdAt,\n  title,\n  "slug": slug.current,\n  brands,\n  "excerpt": select(_type == "post" => excerpt, standfirst),\n  "author": author->name,\n  "category": category->title,\n  "bodyText": select(\n    _type == "post" => pt::text(content),\n    _type in ["resource", "conferenceEvent", "awardsProgramme"] => pt::text(body)\n  ),\n  publishedAt,\n  startDate,\n  endDate,\n  hideDateTime,\n  "region": region->title,\n  country,\n  eventType,\n  "image": select(\n    _type == "post" => image{ asset, crop, "alt": coalesce(alt, asset->altText) },\n    _type == "resource" => downloadThumbnail{ asset, crop, "alt": coalesce(alt, asset->altText) }\n  ),\n  "logo": logo{ asset, crop, "alt": coalesce(alt, asset->altText) }\n\n  }\n': SEARCH_RECORDS_BY_ID_QUERY_RESULT;
     '\n  {\n    "modal": *[_id == $subscribeModalId && _type == "subscribeModal"][0]{\n      interests[]{ _key, "attribute": attribute.name, locked }\n    },\n    "settings": *[_id == $subscribeSettingsId && _type == "subscribeFormSettings"][0]{\n      "listId": list.id,\n      "templateId": confirmationTemplate.id\n    }\n  }\n': SUBSCRIBE_CONFIG_QUERY_RESULT;

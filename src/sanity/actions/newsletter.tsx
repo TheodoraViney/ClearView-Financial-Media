@@ -293,7 +293,7 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
     label: runningAction === 'refresh' ? 'Refreshing…' : 'Refresh articles',
     icon: SyncIcon,
     disabled: reason !== null,
-    title: reason ?? 'Replace the articles with the latest ones dated up to "Scheduled for".',
+    title: reason ?? 'Replace the articles with the latest ones live by "Scheduled for".',
     onHandle: () => {
       if (!brand) {
         return
@@ -304,7 +304,7 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
           const posts = await fetchIssueArticles(client, { brand, until: current.scheduledAt })
 
           if (posts.length === 0) {
-            notify({ status: 'info', title: `No published articles ${sendTimeLabel(current.scheduledAt)}.` })
+            notify({ status: 'info', title: `No articles ${sendTimeLabel(current.scheduledAt)}.` })
             return
           }
 
@@ -324,7 +324,7 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
           message: (
             <Stack gap={4}>
               <Text size={1}>
-                Replace the articles with these {confirmPosts.length}, published {sendTimeLabel(current.scheduledAt)}:
+                Replace the articles with these {confirmPosts.length}, {sendTimeLabel(current.scheduledAt)}:
               </Text>
               <NewsletterPostList posts={confirmPosts} />
             </Stack>
@@ -342,7 +342,7 @@ export const RefreshNewsletterArticlesAction: DocumentActionComponent = (props) 
               return
             }
 
-            patch.execute([{ set: { posts: postReferences(posts.map((post) => post._id)) } }])
+            patch.execute([{ set: { posts: postReferences(posts) } }])
             notify({
               status: 'success',
               title: `Articles refreshed: ${posts.length} ${posts.length === 1 ? 'article' : 'articles'}.`,
@@ -479,8 +479,8 @@ export const ScheduleNewsletterAction: DocumentActionComponent = (props) => {
                   <>
                     <Text size={1}>
                       {confirming.missing.length === 1
-                        ? 'This latest article dated before the send time is not in the issue:'
-                        : `These ${confirming.missing.length} latest articles dated before the send time are not in the issue:`}
+                        ? 'This latest article, live by the send time, is not in the issue:'
+                        : `These ${confirming.missing.length} latest articles, live by the send time, are not in the issue:`}
                     </Text>
                     <NewsletterPostList posts={confirming.missing} />
                     <Text size={1}>
