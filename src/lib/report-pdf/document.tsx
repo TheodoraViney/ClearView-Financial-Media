@@ -95,7 +95,6 @@ const styles = StyleSheet.create({
     right: PAGE.marginX,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     fontSize: 7.5,
     color: COLORS.grey,
   },
