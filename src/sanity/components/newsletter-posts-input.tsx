@@ -1,17 +1,53 @@
 import { SyncIcon } from '@sanity/icons/Sync'
-import { Box, Button, Dialog, Flex, Stack, Text } from '@sanity/ui'
+import { Box, Button, Card, Dialog, Flex, Stack, Text } from '@sanity/ui'
 import { useId, useState } from 'react'
 import { type ArrayOfObjectsInputProps, PatchEvent, set, useClient, useFormValue } from 'sanity'
 
 import { isEditorialBrandKey } from '@/brands'
 import { apiVersion } from '@/sanity/env'
 import { fetchIssueArticles, type LatestPost, postReferences, sendTimeLabel } from '@/sanity/newsletter-articles'
+import { thumbnailUrl } from '@/sanity/thumbnail'
 
 /**
  * Posts of a newsletter issue: the default list, then Refresh articles, the same as the document action. It shows the
  * articles it would put in and replaces the list only when the editor confirms, so what goes out is what they saw.
  * Hidden while the issue is scheduled or sent (the field is read-only then).
  */
+
+const THUMBNAIL_PX = 33
+
+/** The articles of a confirm dialog, in email order: thumbnail and title. Shared with the document actions. */
+export function NewsletterPostList({ posts }: { posts: LatestPost[] }) {
+  return (
+    <Stack as="ol" gap={2} style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+      {posts.map((post, index) => {
+        const thumbnail = thumbnailUrl(post.imageRef)
+
+        return (
+          <Flex as="li" key={post._id} align="center" gap={3}>
+            <Text muted size={1} style={{ minWidth: '1.25em', textAlign: 'right' }}>
+              {index + 1}.
+            </Text>
+            <Card
+              radius={2}
+              tone="transparent"
+              style={{ flex: 'none', width: THUMBNAIL_PX, height: THUMBNAIL_PX, overflow: 'hidden' }}
+            >
+              {thumbnail && (
+                // Studio only, a CDN thumbnail already sized by the URL: next/image does not apply.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={thumbnail} alt="" width={THUMBNAIL_PX} height={THUMBNAIL_PX} style={{ display: 'block' }} />
+              )}
+            </Card>
+            <Box flex={1}>
+              <Text size={1}>{post.title || 'Untitled'}</Text>
+            </Box>
+          </Flex>
+        )
+      })}
+    </Stack>
+  )
+}
 
 type State =
   | { status: 'idle' }
@@ -90,13 +126,7 @@ export function NewsletterPostsInput(props: ArrayOfObjectsInputProps) {
           <Box padding={4}>
             <Stack gap={4}>
               <Text size={1}>Replace the articles with these {state.posts.length}, published {until}:</Text>
-              <Stack as="ol" gap={3} style={{ margin: 0, paddingLeft: '1.25em' }}>
-                {state.posts.map((post) => (
-                  <Text as="li" key={post._id} size={1}>
-                    {post.title || 'Untitled'}
-                  </Text>
-                ))}
-              </Stack>
+              <NewsletterPostList posts={state.posts} />
             </Stack>
           </Box>
         </Dialog>

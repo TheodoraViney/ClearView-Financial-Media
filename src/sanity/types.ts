@@ -34361,10 +34361,11 @@ export type NEWSLETTER_ARTICLES_PER_ISSUE_QUERY_RESULT = number | null;
 
 // Source: src/sanity/queries.ts
 // Variable: NEWSLETTER_LATEST_POSTS_QUERY
-// Query: *[    _type == "post"    && $brand in brands    && defined(publishedAt)    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))  ] | order(publishedAt desc)[0...20]{ _id, title }
+// Query: *[    _type == "post"    && $brand in brands    && defined(publishedAt)    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref }
 export type NEWSLETTER_LATEST_POSTS_QUERY_RESULT = Array<{
   _id: string;
   title: string | null;
+  imageRef: string | null;
 }>;
 
 // Source: src/sanity/queries.ts
@@ -51557,7 +51558,7 @@ declare global {
     '\n  *[_type == "newsletterIssue" && _id in [$id, $draftId] && sendingStartedAt == $lock]{ _id, _rev }\n': NEWSLETTER_ISSUE_LOCK_HOLDERS_QUERY_RESULT;
     '\n  *[_type == "newsletterIssue" && _id in [$id, $draftId]]._id\n': NEWSLETTER_ISSUE_EXISTING_IDS_QUERY_RESULT;
     '\n  *[_type == "brand" && _id == $brandId && key.current == $brand][0].newsletter.articlesPerIssue\n': NEWSLETTER_ARTICLES_PER_ISSUE_QUERY_RESULT;
-    '\n  *[\n    _type == "post"\n    && $brand in brands\n    && defined(publishedAt)\n    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))\n  ] | order(publishedAt desc)[0...20]{ _id, title }\n': NEWSLETTER_LATEST_POSTS_QUERY_RESULT;
+    '\n  *[\n    _type == "post"\n    && $brand in brands\n    && defined(publishedAt)\n    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))\n  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref }\n': NEWSLETTER_LATEST_POSTS_QUERY_RESULT;
     '\n  *[_type in ["post", "conferenceEvent", "awardsProgramme", "resource"] && defined(slug.current)]{\n    \n  _id,\n  _type,\n  _createdAt,\n  title,\n  "slug": slug.current,\n  brands,\n  "excerpt": select(_type == "post" => excerpt, standfirst),\n  "author": author->name,\n  "category": category->title,\n  "bodyText": select(\n    _type == "post" => pt::text(content),\n    _type in ["resource", "conferenceEvent", "awardsProgramme"] => pt::text(body)\n  ),\n  publishedAt,\n  startDate,\n  endDate,\n  hideDateTime,\n  "region": region->title,\n  country,\n  eventType,\n  "image": select(\n    _type == "post" => image{ asset, crop, "alt": coalesce(alt, asset->altText) },\n    _type == "resource" => downloadThumbnail{ asset, crop, "alt": coalesce(alt, asset->altText) }\n  ),\n  "logo": logo{ asset, crop, "alt": coalesce(alt, asset->altText) }\n\n  }\n': SEARCH_RECORDS_QUERY_RESULT;
     '\n  *[_id in $ids && _type in ["post", "conferenceEvent", "awardsProgramme", "resource"] && defined(slug.current)]{\n    \n  _id,\n  _type,\n  _createdAt,\n  title,\n  "slug": slug.current,\n  brands,\n  "excerpt": select(_type == "post" => excerpt, standfirst),\n  "author": author->name,\n  "category": category->title,\n  "bodyText": select(\n    _type == "post" => pt::text(content),\n    _type in ["resource", "conferenceEvent", "awardsProgramme"] => pt::text(body)\n  ),\n  publishedAt,\n  startDate,\n  endDate,\n  hideDateTime,\n  "region": region->title,\n  country,\n  eventType,\n  "image": select(\n    _type == "post" => image{ asset, crop, "alt": coalesce(alt, asset->altText) },\n    _type == "resource" => downloadThumbnail{ asset, crop, "alt": coalesce(alt, asset->altText) }\n  ),\n  "logo": logo{ asset, crop, "alt": coalesce(alt, asset->altText) }\n\n  }\n': SEARCH_RECORDS_BY_ID_QUERY_RESULT;
     '\n  {\n    "modal": *[_id == $subscribeModalId && _type == "subscribeModal"][0]{\n      interests[]{ _key, "attribute": attribute.name, locked }\n    },\n    "settings": *[_id == $subscribeSettingsId && _type == "subscribeFormSettings"][0]{\n      "listId": list.id,\n      "templateId": confirmationTemplate.id\n    }\n  }\n': SUBSCRIBE_CONFIG_QUERY_RESULT;
