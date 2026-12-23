@@ -8,6 +8,7 @@ import { awardCategoryPage } from './documents/award-category-page'
 import { awardsProgramme } from './documents/awards-programme'
 import { awardsProgrammePage } from './documents/awards-programme-page'
 import { awardsProgrammeGroup } from './documents/awards-programme-group'
+import { editorialBoard } from './documents/editorial-board'
 import { eventRegion } from './documents/event-region'
 import { brand } from './documents/brand'
 import { briefSettings } from './documents/brief-settings'
@@ -58,6 +59,7 @@ export const documentTypes = [
   subscribeModal,
   subscribeFormSettings,
   notFoundPage,
+  editorialBoard,
   redirect,
   signupNotificationSettings,
   newsletterIssue,

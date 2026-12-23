@@ -2,7 +2,7 @@ import { stegaClean } from 'next-sanity'
 import { type ReactNode } from 'react'
 
 import { RichText } from '@/components/sections/article/ArticleBody'
-import { PersonCard } from '@/components/sections/people/PersonCard'
+import { PersonGroupList } from '@/components/sections/people/PersonGroupList'
 import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { ArrowLink } from '@/components/ui/ArrowLink'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
@@ -21,7 +21,6 @@ import type {
   AwardsProgrammeView,
   FinalistsGroupView,
   HeadingView,
-  JudgesPanelView,
   SponsorTierView,
   WinnersGroupView,
 } from '@/lib/awards-programme'
@@ -533,35 +532,10 @@ function Judges({ judges }: { judges: JudgesData }) {
               {judges.intro && <RichText value={judges.intro} under={judges.heading?.as ?? 'h1'} className={COPY} />}
             </div>
           )}
-          <div className="flex flex-col gap-12">
-            {judges.panels.map((panel) => (
-              <JudgesPanel key={panel.key} panel={panel} />
-            ))}
-          </div>
+          <PersonGroupList groups={judges.panels} idPrefix="judges-panel" headingAs="h3" />
         </>
       )}
     </Section>
-  )
-}
-
-function JudgesPanel({ panel }: { panel: JudgesPanelView }) {
-  const headingId = `judges-panel-${panel.key}`
-
-  return (
-    <div role="group" aria-labelledby={panel.name ? headingId : undefined} className="flex min-w-0 flex-col gap-6">
-      {panel.name && (
-        <h3 id={headingId} className="text-title-sub font-medium">
-          {panel.name}
-        </h3>
-      )}
-      <ul className={cx(CARDS, 'items-start gap-x-8 gap-y-10')}>
-        {panel.people.map((person) => (
-          <li key={person.key} className="flex min-w-0 flex-col">
-            <PersonCard person={person} nameAs={panel.name ? 'h4' : 'h3'} />
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 

@@ -16,6 +16,7 @@ import { CompanySponsoredContent } from './CompanySponsoredContent'
 import { ContactForm } from './ContactForm'
 import { ContactPanel } from './ContactPanel'
 import { CoverageList } from './CoverageList'
+import { EditorialBoard } from './EditorialBoard'
 import { EnquiryForm } from './EnquiryForm'
 import { ExploreGrid } from './ExploreGrid'
 import { FeaturedStories } from './FeaturedStories'
@@ -227,6 +228,9 @@ function Block({
     // Legal pages (privacy, terms, cookies).
     case 'legalText':
       return <LegalText block={block} brand={brand} />
+    // The Editorial Board page.
+    case 'editorialBoardBlock':
+      return <EditorialBoard block={block} brand={brand} />
     default:
       return unknownBlock(block)
   }

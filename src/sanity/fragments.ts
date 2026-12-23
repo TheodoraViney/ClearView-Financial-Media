@@ -20,12 +20,13 @@ export const SEO = /* groq */ `
 
 /**
  * A page's own text and image for its metadata when its SEO fields are empty: the standfirst and image of an opening
- * Hero with image, else the intro of a top-level Page heading.
+ * Hero with image, else the intro of a top-level Page heading or Editorial Board block.
  */
 export const PAGE_SEO_FALLBACK = /* groq */ `
   "heroText": coalesce(
     blocks[_type == "imageHero"][0].standfirst,
-    pt::text(blocks[_type == "pageHero"][0].intro)
+    pt::text(blocks[_type == "pageHero"][0].intro),
+    pt::text(blocks[_type == "editorialBoardBlock"][0].intro)
   ),
   "heroImage": blocks[_type == "imageHero"][0].image{ ${IMAGE} }
 `
@@ -700,6 +701,20 @@ const LEGAL_TEXT = /* groq */ `
   body
 `
 
+// The Editorial Board page: its header copy, and the board's regions and people from the one Editorial Board document
+// (EDITORIAL_BOARD_ID in src/brands.ts), shared by every brand, in their stored order.
+const EDITORIAL_BOARD_BLOCK = /* groq */ `
+  breadcrumbHomeLabel,
+  breadcrumbLabel,
+  title,
+  intro,
+  "regions": *[_type == "editorialBoard" && _id == "editorial-board"][0].regions[]{
+    _key,
+    name,
+    "people": people[]->{ ${PERSON} }
+  }
+`
+
 const ENQUIRY_FORM = /* groq */ `
   anchorId,
   heading[]{ _key, style, children[]{ _key, text } },
@@ -837,6 +852,7 @@ export const BLOCKS_PROJECTION = /* groq */ `
   _type == "contactForm" => { ${CONTACT_FORM} },
   _type == "contactPanel" => { ${CONTACT_PANEL} },
   _type == "legalText" => { ${LEGAL_TEXT} },
+  _type == "editorialBoardBlock" => { ${EDITORIAL_BOARD_BLOCK} },
   // The Company Engagement page: its heading and its lists.
   _type == "pageHero" => { ${PAGE_HERO} },
   _type == "companyFilters" => { ${COMPANY_FILTERS} },
