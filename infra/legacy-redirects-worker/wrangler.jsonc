@@ -90,7 +90,7 @@
   "vars": {
     // "301" once destinations are confirmed under live traffic. The site has a Vercel variable of the same name:
     // change both together (README.md).
-    "LEGACY_REDIRECT_STATUS": "302"
+    "LEGACY_REDIRECT_STATUS": "301"
   },
   // The shared sources read these from process.env (brandOrigin in src/brands.ts). The Worker only ever answers for
   // the live domains, so they are fixed at build time.
