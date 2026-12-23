@@ -4,8 +4,9 @@ import {
   parseReportAccess,
   reportAccessContact,
   reportGateRefusal,
-  reportSource,
+  REPORT_SOURCE,
   reportUnlockKey,
+  withReport,
   type ReportAccess,
 } from './report-access'
 
@@ -93,7 +94,8 @@ describe('reportAccessContact', () => {
         FIRSTNAME: 'Jane',
         LASTNAME: 'Doe',
         COMPANY_NAME: 'Acme',
-        SOURCE: ['Research report: Family Office Fintech 2026'],
+        SOURCE: ['Research Report'],
+        RESEARCH_REPORTS: 'Family Office Fintech 2026',
       },
       listIds: [42],
     })
@@ -107,16 +109,47 @@ describe('reportAccessContact', () => {
       modifiedAt: null,
     }
 
-    expect(reportAccessContact(ACCESS, report, existing).attributes).toEqual({ LASTNAME: 'Doe', COMPANY_NAME: 'Acme' })
+    expect(reportAccessContact(ACCESS, report, existing).attributes).toEqual({
+      LASTNAME: 'Doe',
+      COMPANY_NAME: 'Acme',
+      RESEARCH_REPORTS: 'Family Office Fintech 2026',
+    })
   })
 
-  test('no SOURCE without a title', () => {
-    expect(reportAccessContact(ACCESS, { title: ' ', listId: 42 }, null).attributes).not.toHaveProperty('SOURCE')
+  test('the report list grows with every report, newest first', () => {
+    const existing = {
+      attributes: { RESEARCH_REPORTS: 'Tech Trends 2024; Family Office Fintech 2026' },
+      listIds: [42],
+      emailBlacklisted: false,
+      modifiedAt: null,
+    }
+
+    expect(reportAccessContact(ACCESS, report, existing).attributes.RESEARCH_REPORTS).toBe(
+      'Family Office Fintech 2026; Tech Trends 2024',
+    )
+  })
+
+  test('without a title SOURCE is still the report option, and no report is listed', () => {
+    const { attributes } = reportAccessContact(ACCESS, { title: ' ', listId: 42 }, null)
+
+    expect(attributes.SOURCE).toEqual(['Research Report'])
+    expect(attributes).not.toHaveProperty('RESEARCH_REPORTS')
   })
 })
 
-test('reportSource and reportUnlockKey', () => {
-  expect(reportSource('A'.repeat(300))).toBe(`Research report: ${'A'.repeat(200)}`)
+test('withReport keeps titles apart and drops the oldest past the limit', () => {
+  expect(withReport(undefined, 'A; B')).toBe('A, B')
+  expect(withReport('B; A', 'A')).toBe('A; B')
+
+  const full = withReport(Array.from({ length: 20 }, (_, i) => `${i}`.padEnd(90, 'x')).join('; '), 'New')
+
+  expect(full.length).toBeLessThanOrEqual(1000)
+  expect(full.startsWith('New; 0')).toBe(true)
+  expect(full.includes('19'.padEnd(90, 'x'))).toBe(false)
+})
+
+test('REPORT_SOURCE and reportUnlockKey', () => {
+  expect(REPORT_SOURCE).toBe('Research Report')
   expect(reportUnlockKey('my-report')).toBe('report-unlocked:my-report')
 })
 
@@ -147,7 +180,12 @@ const json = (status: number, body: unknown) => Response.json(body, { status })
 async function brevoDeps(gate: GateRecord = OPEN_GATE): Promise<Deps> {
   const brevo = await import('./brevo')
 
-  return { loadGate: async () => gate, getContact: brevo.getContact, upsertContact: brevo.upsertContact }
+  return {
+    loadGate: async () => gate,
+    getContact: brevo.getContact,
+    upsertContact: brevo.upsertContact,
+    trackEvent: brevo.trackEvent,
+  }
 }
 
 beforeEach(() => {
@@ -185,15 +223,50 @@ describe('grantReportAccess', () => {
             FIRSTNAME: 'Jane',
             LASTNAME: 'Doe',
             COMPANY_NAME: 'Acme',
-            SOURCE: ['Research report: Family Office Fintech 2026'],
+            SOURCE: ['Research Report'],
+            RESEARCH_REPORTS: 'Family Office Fintech 2026',
           },
           listIds: [42],
           updateEnabled: true,
         },
         apiKey: 'test-key',
       },
+      {
+        url: 'https://api.brevo.com/v3/events',
+        method: 'POST',
+        body: {
+          event_name: 'research_report_unlocked',
+          identifiers: { email_id: 'jane@example.com' },
+          event_properties: { report_title: 'Family Office Fintech 2026', report_slug: 'family-office-fintech-2026' },
+        },
+        apiKey: 'test-key',
+      },
     ])
     expect(calls.some((call) => call.url.includes('doubleOptin'))).toBe(false)
+  })
+
+  test('every unlock of an existing reader is an event, whatever SOURCE holds', async () => {
+    stubFetch((call) =>
+      call.method === 'GET'
+        ? json(200, { attributes: { SOURCE: ['Newsletter Signup'] }, listIds: [42] })
+        : new Response(null, { status: 204 }),
+    )
+
+    expect((await grantReportAccess(ACCESS, await brevoDeps())).status).toBe(200)
+    expect(calls[2].url).toBe('https://api.brevo.com/v3/events')
+    expect(calls[2].body).toMatchObject({ event_properties: { report_slug: 'family-office-fintech-2026' } })
+  })
+
+  test('a failed event still unlocks the report', async () => {
+    stubFetch((call) =>
+      call.url.endsWith('/events')
+        ? json(500, { code: 'internal', message: 'down' })
+        : call.method === 'GET'
+          ? json(404, {})
+          : new Response(null, { status: 201 }),
+    )
+
+    expect(await grantReportAccess(ACCESS, await brevoDeps())).toEqual({ status: 200, body: { status: 'success' } })
   })
 
   test('an existing reader joins the list without losing their values', async () => {
@@ -206,7 +279,7 @@ describe('grantReportAccess', () => {
     expect((await grantReportAccess(ACCESS, await brevoDeps())).status).toBe(200)
     expect(calls[1].body).toEqual({
       email: 'jane@example.com',
-      attributes: { COMPANY_NAME: 'Acme' },
+      attributes: { COMPANY_NAME: 'Acme', RESEARCH_REPORTS: 'Family Office Fintech 2026' },
       listIds: [42],
       updateEnabled: true,
     })
@@ -223,10 +296,11 @@ describe('grantReportAccess', () => {
     expect(calls).toEqual([])
   })
 
-  test('a Brevo failure fails the unlock', async () => {
+  test('a Brevo failure fails the unlock and sends no event', async () => {
     stubFetch((call) => (call.method === 'GET' ? json(404, {}) : json(500, { code: 'internal', message: 'down' })))
 
     expect((await grantReportAccess(ACCESS, await brevoDeps())).body).toEqual({ status: 'error', reason: 'failed' })
+    expect(calls.some((call) => call.url.endsWith('/events'))).toBe(false)
   })
 
   test('an address Brevo refuses is an email error', async () => {
@@ -277,7 +351,7 @@ describe('handleReportAccess', () => {
 
     expect(await answer(response)).toEqual({ status: 200, body: { status: 'success' } })
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(calls).toHaveLength(2)
+    expect(calls).toHaveLength(3)
   })
 
   test('another publication has no reports', async () => {
