@@ -43,6 +43,7 @@ export const EVENTS = {
   contact_enquiry: { params: [], keyEvent: true },
   award_entry_click: { params: ['link_url', 'programme'], keyEvent: true },
   report_download: { params: ['link_url', 'report'], keyEvent: true },
+  report_unlock: { params: ['report'], keyEvent: true },
   article_view: { params: ['content_source', 'article_id'], keyEvent: false },
   // metric_value and metric_delta are numbers in the dataLayer. A tag field that is only `{{DLV - x}}` keeps the
   // variable's type, so GA4 receives a number and the custom metric can sum and average it.
@@ -60,7 +61,7 @@ export const CUSTOM_DIMENSIONS = [
   { parameterName: 'publication', displayName: 'Publication', description: 'Brand that sent the event' },
   { parameterName: 'signup_location', displayName: 'Signup location', description: 'Opener of the subscribe pop-up' },
   { parameterName: 'programme', displayName: 'Awards programme', description: 'Programme of an award entry click' },
-  { parameterName: 'report', displayName: 'Report', description: 'Research report downloaded' },
+  { parameterName: 'report', displayName: 'Report', description: 'Research report downloaded or unlocked' },
   { parameterName: 'content_source', displayName: 'Content source', description: 'cms or archive article' },
   { parameterName: 'metric_name', displayName: 'Web vital', description: 'LCP, INP, CLS, FCP or TTFB' },
   { parameterName: 'metric_rating', displayName: 'Web vital rating', description: 'good, needs-improvement or poor' },

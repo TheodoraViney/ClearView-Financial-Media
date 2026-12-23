@@ -23,7 +23,6 @@ import { page } from './documents/page'
 import { person } from './documents/person'
 import { post } from './documents/post'
 import { redirect } from './documents/redirect'
-import { researchGenerationSettings } from './documents/research-generation-settings'
 import { partnerProfilePage } from './documents/partner-profile-page'
 import { researchReportPage } from './documents/research-report-page'
 import { resource } from './documents/resource'
@@ -56,7 +55,6 @@ export const documentTypes = [
   partnerProfilePage,
   infographicSettings,
   briefSettings,
-  researchGenerationSettings,
   subscribeModal,
   subscribeFormSettings,
   notFoundPage,

@@ -55,8 +55,7 @@ export const AWARDS_PROGRAMME_PAGE_ID = 'awards-programme-page'
 export const EVENT_PAGE_ID = 'event-page'
 
 /**
- * Id of the one "Resource page texts" document: the labels of the research report page and its Executive Summary
- * page. ClearView only.
+ * Id of the one "Resource page texts" document: the labels of the research report page. ClearView only.
  */
 export const RESEARCH_REPORT_PAGE_ID = 'research-report-page'
 

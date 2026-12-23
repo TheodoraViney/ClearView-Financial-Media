@@ -13,8 +13,7 @@ const COLUMNS: Record<number, string> = {
 }
 
 /**
- * Research report key-findings-group of key-finding-card (also the Executive Summary's Key takeaways): a bordered
- * grid of cells, each the figure (40/48 500 accent), its text (16/22.4 grey), a rule 64px lower and the note (13/18.2
+ * key-findings-group of key-finding-card (a partner profile's metrics): a bordered grid of cells, each the figure (40/48 500 accent), its text (16/22.4 grey), a rule 64px lower and the note (13/18.2
  * grey). The text is a heading one level below the section heading (`headingAs`, at most h6), so the outline follows the
  * level the editor chose; under a section without a heading it is a paragraph, so no level is skipped. The rules between cells are the 1px gap over the `border` ground. Each cell is a row subgrid, so figures,
  * texts, rules and notes line up across a row without the design's JS height sync; the text keeps the design's three

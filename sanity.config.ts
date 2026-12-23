@@ -101,7 +101,6 @@ const SINGLETON_TYPES = new Set([
   'partnerProfilePage',
   'infographicSettings',
   'briefSettings',
-  'researchGenerationSettings',
   'subscribeModal',
   'subscribeFormSettings',
   'signupNotificationSettings',

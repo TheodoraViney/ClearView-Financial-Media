@@ -9,7 +9,7 @@ import {
 } from '@/components/sections/Highlights'
 import { countryName } from '@/lib/countries'
 import { formatDateRange, formatDay, formatLongDate, formatMediumDate } from '@/lib/dates'
-import { researchDownloadHref, resolveHref, sharedRecordHref } from '@/lib/links'
+import { researchPdfHref, resolveHref, sharedRecordHref } from '@/lib/links'
 import { picksThenFill } from '@/lib/picks'
 import { toImage } from '@/sanity/image'
 
@@ -147,8 +147,8 @@ function toPromo(promo: Block['promo'], source: Source, brand: BrandKey): Highli
 
   const image = toImage(promo.image) ?? toImage(resource?.downloadThumbnail)
   const href = resolveHref(promo.link, brand)
-  // As the report page's download button: the download URL or form first, the uploaded PDF only without one.
-  const downloadHref = resource ? researchDownloadHref(resource) : null
+  // The report's generated PDF, as under the report on its page; none for a gated report, which the reader unlocks there.
+  const downloadHref = resource && resource.gateEnabled !== true ? researchPdfHref(stegaClean(resource.slug)) : null
 
   return {
     title,

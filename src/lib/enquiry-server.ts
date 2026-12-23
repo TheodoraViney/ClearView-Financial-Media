@@ -7,6 +7,7 @@ import { BRANDS, type BrandKey } from '@/brands'
 import { BrevoError, sendTransactionalEmail } from './brevo'
 import {
   FORM_FIELD_SETS,
+  readFormField,
   type EnquiryResponse,
   type FormFieldName,
   type FormFieldSetName,
@@ -180,28 +181,6 @@ type Enquiry = {
   values: Record<string, string>
 }
 
-// Control characters never belong in a form value; a message keeps its line breaks and tabs.
-const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/g
-const CONTROL_CHARACTERS_MULTILINE = /[\u0000-\u0008\u000B-\u001F\u007F]/g
-
-/** A field value: trimmed, without control characters; '' when absent; null when not a string or over its limit. */
-function readField(value: unknown, field: FormFieldSpec): string | null {
-  if (value === undefined || value === null) {
-    return ''
-  }
-
-  if (typeof value !== 'string') {
-    return null
-  }
-
-  const text =
-    field.type === 'textarea'
-      ? value.replace(/\r\n?/g, '\n').replace(CONTROL_CHARACTERS_MULTILINE, '').trim()
-      : value.replace(CONTROL_CHARACTERS, '').trim()
-
-  return text.length > field.maxLength ? null : text
-}
-
 /**
  * The body as a checked enquiry, or null when anything is wrong: an unknown form, a field of the wrong shape or too
  * long, a required field empty, an email that is not an address, or the consent box not ticked. The browser checks
@@ -221,7 +200,7 @@ function parseEnquiry(body: Record<string, unknown>): Enquiry | null {
   const values: Record<string, string> = {}
 
   for (const field of FORM_FIELD_SETS[form] as readonly FormFieldSpec[]) {
-    const value = readField(body[field.name], field)
+    const value = readFormField(body[field.name], field)
 
     if (value === null || (field.required && !value) || (field.type === 'email' && value && !isEmailAddress(value))) {
       return null

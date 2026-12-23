@@ -1,40 +1,28 @@
 import { DocumentPdfIcon } from '@sanity/icons/DocumentPdf'
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
-import {
-  KEY_FINDINGS_MAX,
-  RELATED_RESEARCH_COUNT,
-  RESEARCH_CHART_GAUGES_MAX,
-  RESEARCH_CHARTS_MAX,
-  RESEARCH_SUMMARY_DEFAULT_SLUG,
-  RESEARCH_SUMMARY_MAX_CHARS,
-  RESEARCH_SUMMARY_SLUG,
-  hasExecutiveSummary,
-  publishedId,
-} from '@/lib/research-report'
+import { BRANDS, EDITORIAL_BRAND_KEYS } from '@/brands'
+import { RELATED_RESEARCH_COUNT, publishedId } from '@/lib/research-report'
 import { AutoFillPicksInput } from '@/sanity/components/auto-fill-picks-input'
 import { PeopleSortInput } from '@/sanity/components/people-sort-input'
-import { ResearchGenerateInput } from '@/sanity/components/research-generate-input'
 
-import { altField, keyFindingMember, legacyWpIdField, urlSlugValidation } from '../fields'
-import { blocksTextLength, paragraphsBlock } from '../objects/rich-text'
+import { altField, legacyWpIdField, urlSlugValidation } from '../fields'
 import { seoField } from '../objects/seo'
 
 /**
- * A downloadable research report or post-forum report. 12 records.
+ * A research report or post-forum report, with its page at /resource/{slug} on ClearView Publishing.
  *
  * URLs are preserved: /resource/{slug}/ stays as it is, and
  * /resource-categories/research/ is a live listing with its own title and
  * canonical, so `category` has to survive the migration.
  *
- * Each report has a page at /resource/{slug} on ClearView Publishing, and an
- * Executive Summary page at /resource/{slug}/{summarySlug, default
- * executive-summary} from its "Executive summary page" fields (`summaryLead`,
- * `summaryIntro`, `summarySections`), shown while one of them has content. Each
- * page has its SEO metadata (`seo`, `summarySeo`). The "Page content" fields
- * are optional: the page hides a section, and its tab, while the section is
- * empty. The pages' labels live on the "Resource page texts" document
- * (RESEARCH_REPORT_PAGE_ID).
+ * The report is written in `body` (Report tab): its Heading 2s are the chapters of the page's section navigation, and
+ * the site generates the PDF from it (/resource/{slug}/pdf). Under the report the page shows the contributors
+ * (`authors`), the research partner and related research. The page's labels live on the "Resource page texts"
+ * document (RESEARCH_REPORT_PAGE_ID).
+ *
+ * `downloadFile` keeps the designed PDF a migrated report came with, attached to the record only: the site neither
+ * shows nor links it.
  *
  * Three source fields are empty on all 12 records and are not carried over:
  * `make_author_company`, `cyph_author_company` and `resource_running_time`.
@@ -45,52 +33,19 @@ import { seoField } from '../objects/seo'
  * field cannot hold a PDF, so the two are split here and the migration routes each
  * attachment by its MIME type.
  *
- * `download_url` held a download form or an Issuu link in WordPress. Every
- * resource now has its PDF in `downloadFile`; `downloadUrl` stays as a field.
- * The download button uses it first and falls back to `downloadFile` only when
- * it is empty.
+ * `legacyWpId` stays defined, hidden: the WordPress refresh tooling matches documents by it.
  */
-/** A section of the Executive Summary page: a heading beside its text. */
-const executiveSummarySectionMember = defineArrayMember({
-  type: 'object',
-  name: 'executiveSummarySection',
-  title: 'Section',
-  fields: [
-    defineField({
-      name: 'heading',
-      title: 'Heading',
-      type: 'string',
-      validation: (Rule) => Rule.required(),
-    }),
-    defineField({
-      name: 'body',
-      title: 'Text',
-      type: 'array',
-      of: [paragraphsBlock],
-      validation: (Rule) => Rule.required(),
-    }),
-  ],
-  preview: {
-    select: { title: 'heading' },
-  },
-})
-
 export const resource = defineType({
   name: 'resource',
   title: 'Resource',
   type: 'document',
   icon: DocumentPdfIcon,
-  // The "Generate from report text" panel at the top of Page content (it writes several fields at once).
-  components: { input: ResearchGenerateInput },
   groups: [
     { name: 'details', title: 'Header', default: true },
-    { name: 'download', title: 'Download' },
-    { name: 'page', title: 'Page content' },
-    { name: 'summary', title: 'Executive summary page' },
+    { name: 'report', title: 'Report' },
     { name: 'seo', title: 'SEO' },
-    { name: 'summarySeo', title: 'Summary SEO' },
   ],
-  fieldsets: [{ name: 'summaryPage', title: 'Executive summary page' }],
+  fieldsets: [{ name: 'dateline', title: 'Date and edition', options: { columns: 2 } }],
   fields: [
     defineField({
       name: 'title',
@@ -110,11 +65,19 @@ export const resource = defineType({
     }),
     defineField({
       name: 'publishedAt',
-      title: 'Published at',
+      title: 'Publication date',
       type: 'datetime',
       group: 'details',
+      fieldset: 'dateline',
       initialValue: () => new Date().toISOString(),
       validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'edition',
+      title: 'Edition',
+      type: 'string',
+      group: 'details',
+      fieldset: 'dateline',
     }),
     defineField({
       name: 'category',
@@ -131,10 +94,15 @@ export const resource = defineType({
       hidden: true,
     }),
     defineField({
-      name: 'edition',
-      title: 'Edition',
+      name: 'publication',
+      title: 'Publication shown on the PDF',
       type: 'string',
       group: 'details',
+      options: {
+        list: EDITORIAL_BRAND_KEYS.map((key) => ({ title: BRANDS[key].title, value: key })),
+        layout: 'radio',
+        direction: 'horizontal',
+      },
     }),
     defineField({
       name: 'standfirst',
@@ -145,211 +113,50 @@ export const resource = defineType({
     }),
     defineField({
       name: 'downloadThumbnail',
-      title: 'Download thumbnail',
+      title: 'Cover',
       type: 'image',
-      group: 'download',
-      description: 'The report cover on the page and in research lists.',
+      group: 'details',
       options: { hotspot: true },
       fields: [altField],
+      validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'downloadFile',
-      title: 'Download file',
+      title: 'PDF file',
       type: 'file',
-      group: 'download',
-      description: 'Used only when Download URL or form is empty.',
+      group: 'details',
+      description: 'Attached to the record only, not shown on the site.',
     }),
-    defineField({
-      name: 'downloadUrl',
-      title: 'Download URL or form',
-      type: 'url',
-      group: 'download',
-      validation: (Rule) => Rule.uri({ scheme: ['http', 'https'] }),
-    }),
-    // The AI source: first in Page content, so the Generate panel (research-generate-input.tsx) sits right under it
-    // and above every field it fills.
     defineField({
       name: 'body',
-      title: 'Report text',
-      type: 'richText',
-      group: 'page',
-      description: 'Not shown on the page: feeds site search and the Generate from report text button.',
+      title: 'Report',
+      type: 'reportBody',
+      group: 'report',
+      description: 'Each Heading 2 starts a chapter.',
+      validation: (Rule) => Rule.required(),
     }),
     defineField({
-      name: 'summary',
-      title: 'Short summary (report page)',
-      type: 'array',
-      group: 'page',
-      of: [paragraphsBlock],
-      validation: (Rule) =>
-        Rule.custom((blocks) =>
-          blocksTextLength(blocks) > RESEARCH_SUMMARY_MAX_CHARS
-            ? `Keep it to one short paragraph (about ${RESEARCH_SUMMARY_MAX_CHARS} characters).`
-            : true,
-        ).warning(),
-    }),
-    defineField({
-      name: 'keyFindings',
-      title: 'Key findings',
-      type: 'array',
-      group: 'page',
-      description: 'Also shown as Key takeaways on the Executive Summary page.',
-      of: [keyFindingMember({ withNote: true })],
-      validation: (Rule) => Rule.max(KEY_FINDINGS_MAX),
-    }),
-    defineField({
-      name: 'methodologyIntro',
-      title: 'Methodology introduction',
-      type: 'array',
-      group: 'page',
-      of: [paragraphsBlock],
+      name: 'gateEnabled',
+      title: 'Require the gate form',
+      type: 'boolean',
+      group: 'report',
+      initialValue: false,
+      description: 'Without a Gate block the whole report is locked.',
     }),
     defineField({
       name: 'authors',
       title: 'Participants and authors',
       type: 'array',
-      group: 'page',
+      group: 'report',
       of: [defineArrayMember({ type: 'reference', to: [{ type: 'person' }] })],
       validation: (Rule) => Rule.unique(),
       components: { input: PeopleSortInput },
     }),
     defineField({
-      name: 'methodology',
-      title: 'Methodology details',
-      type: 'array',
-      group: 'page',
-      of: [
-        defineArrayMember({
-          type: 'object',
-          name: 'methodologyRow',
-          title: 'Row',
-          fieldsets: [{ name: 'row', title: 'Row', options: { columns: 2 } }],
-          fields: [
-            defineField({
-              name: 'label',
-              title: 'Label',
-              type: 'string',
-              fieldset: 'row',
-              validation: (Rule) => Rule.required(),
-            }),
-            defineField({
-              name: 'value',
-              title: 'Value',
-              type: 'string',
-              fieldset: 'row',
-              validation: (Rule) => Rule.required(),
-            }),
-          ],
-          preview: {
-            select: { title: 'label', subtitle: 'value' },
-          },
-        }),
-      ],
-    }),
-    defineField({
-      name: 'charts',
-      title: 'Charts',
-      type: 'array',
-      group: 'page',
-      of: [
-        defineArrayMember({
-          type: 'object',
-          name: 'researchChart',
-          title: 'Chart',
-          fields: [
-            defineField({
-              name: 'title',
-              title: 'Title',
-              type: 'string',
-              validation: (Rule) => Rule.required(),
-            }),
-            defineField({
-              name: 'note',
-              title: 'Note',
-              type: 'text',
-              rows: 2,
-            }),
-            defineField({
-              name: 'gauges',
-              title: 'Gauges',
-              type: 'array',
-              of: [
-                defineArrayMember({
-                  type: 'object',
-                  name: 'researchGauge',
-                  title: 'Gauge',
-                  fieldsets: [
-                    { name: 'figure', title: 'Figure', options: { columns: 2 } },
-                    { name: 'arc', title: 'Arc', options: { columns: 2 } },
-                  ],
-                  fields: [
-                    defineField({
-                      name: 'label',
-                      title: 'Label',
-                      type: 'string',
-                      fieldset: 'figure',
-                      validation: (Rule) => Rule.required(),
-                    }),
-                    defineField({
-                      name: 'value',
-                      title: 'Figure',
-                      type: 'string',
-                      fieldset: 'figure',
-                      validation: (Rule) => Rule.required(),
-                    }),
-                    defineField({
-                      name: 'percent',
-                      title: 'Arc fill (%)',
-                      type: 'number',
-                      fieldset: 'arc',
-                      description: 'For a score, its share of the scale: 5.3 out of 7 is 75.7.',
-                      validation: (Rule) => Rule.required().min(0).max(100),
-                    }),
-                    defineField({
-                      name: 'current',
-                      title: 'Highlight',
-                      type: 'boolean',
-                      fieldset: 'arc',
-                      initialValue: false,
-                    }),
-                  ],
-                  preview: {
-                    select: { title: 'value', subtitle: 'label', percent: 'percent' },
-                    prepare: ({ title, subtitle, percent }) => ({
-                      title: title || 'No figure',
-                      subtitle: [subtitle, typeof percent === 'number' ? `${percent}% of the arc` : null]
-                        .filter(Boolean)
-                        .join(' · '),
-                    }),
-                  },
-                }),
-              ],
-              validation: (Rule) => Rule.required().min(1).max(RESEARCH_CHART_GAUGES_MAX),
-            }),
-          ],
-          preview: {
-            select: { title: 'title', first: 'gauges.0.value', second: 'gauges.1.value' },
-            prepare: ({ title, first, second }) => ({
-              title: title || 'Untitled chart',
-              subtitle: [first, second].filter(Boolean).join(' · '),
-            }),
-          },
-        }),
-      ],
-      validation: (Rule) => Rule.max(RESEARCH_CHARTS_MAX),
-    }),
-    defineField({
-      name: 'insights',
-      title: 'Selected insights',
-      type: 'array',
-      group: 'page',
-      of: [defineArrayMember({ type: 'string', validation: (Rule) => Rule.required() })],
-    }),
-    defineField({
       name: 'researchPartner',
       title: 'Research partner',
       type: 'object',
-      group: 'page',
+      group: 'report',
       options: { collapsible: false },
       fields: [
         defineField({
@@ -374,19 +181,10 @@ export const resource = defineType({
       ],
     }),
     defineField({
-      name: 'partnerCategories',
-      title: 'Partners (from WordPress)',
-      type: 'array',
-      group: 'page',
-      // Legacy WordPress field, not in the new design: hidden in the Studio, data kept. Remove before launch if unused.
-      hidden: true,
-      of: [defineArrayMember({ type: 'companyGroup' })],
-    }),
-    defineField({
       name: 'relatedResearch',
       title: 'Related research',
       type: 'array',
-      group: 'page',
+      group: 'report',
       description: 'Empty places fill automatically with the latest reports.',
       components: { input: AutoFillPicksInput },
       of: [
@@ -412,68 +210,8 @@ export const resource = defineType({
             return id && (items ?? []).some((item) => item._ref === id) ? 'A report cannot be related to itself' : true
           }),
     }),
-    defineField({
-      name: 'summarySlug',
-      title: 'Slug',
-      type: 'slug',
-      group: 'summary',
-      fieldset: 'summaryPage',
-      description: 'Changing it breaks a live URL.',
-      initialValue: { current: RESEARCH_SUMMARY_DEFAULT_SLUG },
-      // The URL sits under the report's own slug, so every report may use the same summary slug.
-      options: { isUnique: () => true },
-      validation: (Rule) =>
-        Rule.custom((value) => {
-          const slug = value?.current ?? ''
-
-          // A URL segment as typed: no ".", "..", "%" or uppercase, which would not round-trip or would resolve away.
-          return slug && !RESEARCH_SUMMARY_SLUG.test(slug)
-            ? 'Use lowercase letters, numbers and hyphens only, not starting or ending with a hyphen'
-            : true
-        }),
-    }),
-    defineField({
-      name: 'summaryLead',
-      title: 'Lead paragraph',
-      type: 'array',
-      group: 'summary',
-      fieldset: 'summaryPage',
-      description: 'The page exists only while this tab has a lead, introduction or section.',
-      of: [paragraphsBlock],
-    }),
-    defineField({
-      name: 'summaryIntro',
-      title: 'Introduction',
-      type: 'array',
-      group: 'summary',
-      fieldset: 'summaryPage',
-      of: [paragraphsBlock],
-    }),
-    defineField({
-      name: 'summarySections',
-      title: 'Sections',
-      type: 'array',
-      group: 'summary',
-      fieldset: 'summaryPage',
-      of: [executiveSummarySectionMember],
-    }),
-    seoField({ title: 'Report page SEO' }),
-    defineField({
-      name: 'summarySeo',
-      title: 'Executive Summary page SEO',
-      type: 'seo',
-      group: 'summarySeo',
-      validation: (Rule) =>
-        Rule.custom((value, context) => {
-          const report = context.document as
-            | { summaryLead?: unknown[]; summaryIntro?: unknown[]; summarySections?: { heading?: string; body?: unknown[] }[] }
-            | undefined
-          const summary = { lead: report?.summaryLead, intro: report?.summaryIntro, sections: report?.summarySections }
-
-          return value || !hasExecutiveSummary(summary) ? true : 'Required while the Executive Summary page has content'
-        }),
-    }),
-    legacyWpIdField,
+    seoField(),
+    { ...legacyWpIdField, hidden: true },
     defineField({
       name: 'legacyArticleId',
       title: 'Legacy article ID',

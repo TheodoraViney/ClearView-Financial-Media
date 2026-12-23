@@ -134,11 +134,8 @@ export const imageField = (
     validation: options.required ? (Rule) => Rule.required() : undefined,
   })
 
-/**
- * One cell of a key-findings-group: a large figure and what it measures, read by `ui/KeyFindings`. The research report's
- * Key findings add an optional note under the text (`withNote`); a company's At a glance figures have none.
- */
-export const keyFindingMember = (options: { withNote?: boolean } = {}) =>
+/** One cell of a key-findings-group: a large figure and what it measures, read by `ui/KeyFindings`. */
+export const keyFindingMember = () =>
   defineArrayMember({
     type: 'object',
     name: 'keyFinding',
@@ -157,15 +154,6 @@ export const keyFindingMember = (options: { withNote?: boolean } = {}) =>
         type: 'string',
         validation: (Rule) => Rule.required(),
       }),
-      ...(options.withNote
-        ? [
-            defineField({
-              name: 'note',
-              title: 'Note',
-              type: 'string',
-            }),
-          ]
-        : []),
     ],
     preview: {
       select: { title: 'value', subtitle: 'text' },
