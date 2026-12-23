@@ -7,7 +7,7 @@ import { client } from '@/sanity/client'
 import { REPORT_ACCESS_QUERY } from '@/sanity/queries'
 import type { REPORT_ACCESS_QUERY_RESULT } from '@/sanity/types'
 
-import { BrevoError, getContact, isInvalidEmailError, upsertContact, type BrevoContact } from './brevo'
+import { BrevoError, getContact, isInvalidEmailError, trackEvent, upsertContact, type BrevoContact } from './brevo'
 import { isFilled, isSameOrigin, readJsonBody, resolveRequestBrand } from './form-request'
 import { HONEYPOT_FIELD } from './honeypot'
 import {
@@ -15,6 +15,7 @@ import {
   parseReportAccess,
   reportAccessContact,
   reportGateRefusal,
+  reportUnlockEvent,
   type ReportAccess,
   type ReportAccessField,
   type ReportAccessResponse,
@@ -30,6 +31,7 @@ export type ReportAccessDeps = {
   loadGate: (slug: string) => Promise<ReportGateRecord>
   getContact: (email: string) => Promise<BrevoContact | null>
   upsertContact: typeof upsertContact
+  trackEvent: typeof trackEvent
 }
 
 async function loadGate(slug: string) {
@@ -42,7 +44,7 @@ async function loadGate(slug: string) {
     )
 }
 
-const DEFAULT_DEPS: ReportAccessDeps = { loadGate, getContact, upsertContact }
+const DEFAULT_DEPS: ReportAccessDeps = { loadGate, getContact, upsertContact, trackEvent }
 
 export type ReportAccessAnswer = { status: number; body: ReportAccessResponse }
 
@@ -143,8 +145,6 @@ export async function grantReportAccess(access: ReportAccess, deps: ReportAccess
     await deps.upsertContact(
       reportAccessContact(access, { title: gate.report.title ?? '', listId: gate.listId }, contact),
     )
-
-    return success
   } catch (error) {
     if (isInvalidEmailError(error)) {
       return invalidEmail
@@ -153,4 +153,13 @@ export async function grantReportAccess(access: ReportAccess, deps: ReportAccess
     log(REPORT_BRAND, `${access.slug} Brevo failed`, error)
     return failure(502)
   }
+
+  // SOURCE keeps a contact's first source only: each unlock is also an event. The reader is in whatever it answers.
+  try {
+    await deps.trackEvent(reportUnlockEvent(access, gate.report.title ?? ''))
+  } catch (error) {
+    log(REPORT_BRAND, `${access.slug} Brevo event failed`, error)
+  }
+
+  return success
 }

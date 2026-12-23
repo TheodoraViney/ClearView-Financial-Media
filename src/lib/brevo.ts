@@ -153,6 +153,25 @@ export async function upsertContact({
 }
 
 /**
+ * Records one custom event on the contact (Brevo Events API), shown in its activity and usable in segments and
+ * automations. Property values are strings. 204.
+ */
+export async function trackEvent({
+  email,
+  name,
+  properties,
+}: {
+  email: string
+  name: string
+  properties: Record<string, string>
+}): Promise<void> {
+  await brevoFetch('/events', {
+    method: 'POST',
+    body: { event_name: name, identifiers: { email_id: email }, event_properties: properties },
+  })
+}
+
+/**
  * Sends one transactional email, outside any campaign or template: for the team's own notifications, never readers.
  * The sender is one of the account's senders by id. Every address in `to` sees the others. `replyTo` (optional) is
  * where a reply goes, e.g. the visitor who sent an enquiry. 201 with the message id.
