@@ -566,9 +566,9 @@ const HIGHLIGHTS = /* groq */ `
   promo{
     resource->{
       title,
+      "slug": slug.current,
       "downloadThumbnail": downloadThumbnail{ ${IMAGE} },
-      "downloadFileUrl": downloadFile.asset->url,
-      downloadUrl
+      gateEnabled
     },
     title,
     description,

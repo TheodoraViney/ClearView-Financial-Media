@@ -12,7 +12,6 @@ import {
 import { BRAND_KEYS, BRANDS, brandOrigin, brandPath } from '@/brands'
 import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, companyProfilePath } from '@/lib/company-engagement'
 import { HOME_PAGE_SLUG } from '@/lib/links'
-import { RESEARCH_SUMMARY_DEFAULT_SLUG, researchReportFormat } from '@/lib/research-report'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
 
 // An awards edition or a conference event: both are served at /events/{slug} on ClearView.
@@ -22,26 +21,12 @@ const eventLocations = defineLocations({
     doc?.slug ? { locations: [{ title: doc.title ?? 'Untitled', href: brandPath('clearview', `/events/${doc.slug}`) }] } : null,
 })
 
-// A research report: its page and, for a PDF landing page, its Executive Summary page (/resource/{slug}/{summarySlug})
-// on ClearView. The summary page exists only while it has content, but the location is always listed, so the editor
-// can open it once it is filled.
+// A research report: its page at /resource/{slug} on ClearView.
 const resourceLocations = defineLocations({
-  select: { title: 'title', slug: 'slug.current', summarySlug: 'summarySlug.current', format: 'format' },
+  select: { title: 'title', slug: 'slug.current' },
   resolve: (doc) =>
     doc?.slug
-      ? {
-          locations: [
-            { title: doc.title ?? 'Untitled', href: brandPath('clearview', `/resource/${doc.slug}`) },
-            ...(researchReportFormat(doc.format) === 'web'
-              ? []
-              : [
-                  {
-                    title: 'Executive Summary',
-                    href: brandPath('clearview', `/resource/${doc.slug}/${encodeURIComponent(doc.summarySlug || RESEARCH_SUMMARY_DEFAULT_SLUG)}`),
-                  },
-                ]),
-          ],
-        }
+      ? { locations: [{ title: doc.title ?? 'Untitled', href: brandPath('clearview', `/resource/${doc.slug}`) }] }
       : null,
 })
 
@@ -154,15 +139,10 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) => {
                 route: '/events/:slug',
                 filter: '_type in ["awardsProgramme", "conferenceEvent"] && slug.current == $slug',
               },
-              // A research report, and its Executive Summary page at the report's summary slug: both are the report's
-              // own fields.
+              // A research report: the report's own fields.
               {
                 route: '/resource/:slug',
                 filter: '_type == "resource" && slug.current == $slug',
-              },
-              {
-                route: '/resource/:slug/:summary',
-                filter: `_type == "resource" && slug.current == $slug && $summary == coalesce(summarySlug.current, "${RESEARCH_SUMMARY_DEFAULT_SLUG}")`,
               },
               // The listing rows are the records' own; the blocks (hero, listing labels, sidebar) are the shared listings
               // page document's.

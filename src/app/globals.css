@@ -484,11 +484,6 @@ main [data-section-anchor] {
   grid-template-columns: 1.5rem minmax(0, 1fr);
 }
 
-/* Research report selected insight: the number at its own width, then the text (selected-insights) */
-@utility grid-cols-insight {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
 /* Search result row on mobile: text column + 112px thumbnail */
 @utility grid-cols-result {
   grid-template-columns: minmax(0, 1fr) 7rem;
@@ -816,7 +811,7 @@ body {
   margin-block-start: 0;
 }
 
-/* RichText spacing="tight": 16px between every member, headings included (research Executive Summary sections) */
+/* RichText spacing="tight": 16px between every member, headings included */
 .article-flow.article-flow-tight > * + * {
   margin-block-start: 1rem;
 }

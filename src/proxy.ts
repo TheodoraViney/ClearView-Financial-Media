@@ -19,13 +19,18 @@ import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
 import { isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
 import { findCmsRedirect, findFormerSlugRedirect } from '@/sanity/redirect-route'
-import { isMissingExecutiveSummary } from '@/sanity/summary-route'
 
 const HOME_SLUG_PATH = '/home'
 const ARCHIVE_PREFIX = '/archive/'
 
 /** A 301 may sit in browser and CDN caches for an hour; a 302 is never stored, so an editor can change it. */
-const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store' } as const
+const REDIRECT_CACHE_CONTROL = { 301: 'public, max-age=3600', 302: 'no-store', 308: 'public, max-age=3600' } as const
+
+/**
+ * A former Executive Summary page, `/resource/{report}/{summary}` with any second segment but `pdf` (the generated
+ * PDF), with or without a trailing slash: the report's own path is group 1.
+ */
+const FORMER_SUMMARY_PATH = /^(\/resource\/[^/]+)\/(?!pdf\/?$)[^/]+\/?$/
 
 /**
  * How long Cloudflare keeps an archive article page: a year, the longest Cloudflare honours, so time alone never expires
@@ -59,7 +64,7 @@ function isPlainPageRequest(request: NextRequest): boolean {
 }
 
 /** `privateCache` for a redirect that depends on the visitor's `brand` cookie, which no cache may reuse for another. */
-function redirectResponse(location: string | URL, status: 301 | 302, privateCache = false): NextResponse {
+function redirectResponse(location: string | URL, status: 301 | 302 | 308, privateCache = false): NextResponse {
   const response = NextResponse.redirect(location, status)
   response.headers.set('Cache-Control', privateCache ? 'private, no-store' : REDIRECT_CACHE_CONTROL[status])
 
@@ -191,6 +196,18 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
     return response
   }
 
+  // The research reports' former Executive Summary pages are gone: one permanent redirect to the report itself, in
+  // ClearView's form, the query kept. A report that does not exist answers 404 there. Before the trailing-slash
+  // redirect, so `/resource/{slug}/executive-summary/` takes one hop.
+  const formerSummary = resolved === 'clearview' ? FORMER_SUMMARY_PATH.exec(pathname) : null
+
+  if (formerSummary) {
+    const report = formerSummary[1]
+    const path = takesTrailingSlash(report) ? `${report}/` : report
+
+    return redirectResponse(new URL(`${path}${search}`, origin), 308, !brand)
+  }
+
   const bare = withoutTrailingSlash(pathname)
 
   // Archive articles: an unknown article or a non-canonical address gets its status here, before the layout streams.
@@ -240,20 +257,9 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
 
   pathname = bare
 
-  // An Executive Summary that does not exist, checked before rendering like an archive article above. In draft mode the
-  // page decides, so an editor can preview an unpublished report's summary.
-  const missingSummary =
-    pathname.startsWith('/resource/') &&
-    !request.cookies.has('__prerender_bypass') &&
-    (await isMissingExecutiveSummary(pathname, resolved === 'clearview'))
-
   const url = request.nextUrl.clone()
   url.pathname =
-    missingSummary
-      ? `/sites/${resolved}/archive/missing`
-      : pathname === '/sitemap.xml'
-        ? `/sites/${resolved}/sitemap-index`
-        : `/sites/${resolved}${pathname === '/' ? '' : pathname}`
+    pathname === '/sitemap.xml' ? `/sites/${resolved}/sitemap-index` : `/sites/${resolved}${pathname === '/' ? '' : pathname}`
 
   // An archive article on its canonical address may be kept by Cloudflare (ARCHIVE_EDGE_CACHE), on a known host only.
   // Only once the Worker has returned the record: the page's 200 goes out before the page reads it, so a failure would

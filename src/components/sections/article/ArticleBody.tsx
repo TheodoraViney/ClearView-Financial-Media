@@ -298,15 +298,6 @@ const smallRichTextComponents: PortableTextComponents = {
   },
 }
 
-// `lg`: paragraphs 20/28 (research Executive Summary lead); the rest as the article body.
-const largeRichTextComponents: PortableTextComponents = {
-  ...richTextComponents,
-  block: {
-    ...blocks,
-    normal: ({ children }) => <p className="text-title-lg leading-7 text-pretty">{children}</p>,
-  },
-}
-
 // `loose`: paragraphs 16/24 (shared-shell speaker-card biography dialog); the rest as the article body.
 const looseRichTextComponents: PortableTextComponents = {
   ...richTextComponents,
@@ -330,7 +321,6 @@ const SIZE_COMPONENTS = {
   base: richTextComponents,
   inherit: inheritRichTextComponents,
   sm: smallRichTextComponents,
-  lg: largeRichTextComponents,
   loose: looseRichTextComponents,
 }
 
@@ -536,7 +526,7 @@ export function RichText({
 }: {
   value: PortableTextProps['value']
   size?: keyof typeof SIZE_COMPONENTS
-  /** Opt-in `tight`: 16px between every member (research Executive Summary, split-editorial-section). */
+  /** Opt-in `tight`: 16px between every member. */
   spacing?: 'default' | 'tight'
   /** Opt-in `legal`: the legal page body (`legalComponents`, `.legal-flow`); `size` and `spacing` do not apply. */
   variant?: 'default' | 'legal'

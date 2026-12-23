@@ -45,7 +45,6 @@ import {
 } from '@/brands'
 import { BRIEF_SETTINGS_ID } from '@/lib/brief-prompt'
 import { INFOGRAPHIC_SETTINGS_ID } from '@/lib/infographic-prompt'
-import { RESEARCH_GENERATION_SETTINGS_ID } from '@/lib/research-generation-prompt'
 
 export const structure: StructureResolver = (S) =>
   S.list()
@@ -165,12 +164,6 @@ export const structure: StructureResolver = (S) =>
                 .title('Brief instructions')
                 .icon(SparklesIcon)
                 .child(S.document().schemaType('briefSettings').documentId(BRIEF_SETTINGS_ID)),
-              S.listItem()
-                .title('Research generation instructions')
-                .icon(SparklesIcon)
-                .child(
-                  S.document().schemaType('researchGenerationSettings').documentId(RESEARCH_GENERATION_SETTINGS_ID),
-                ),
             ]),
         ),
       // What every subscribe form shares: the Brevo list and the confirmation email; and who hears about new signups.

@@ -1,9 +1,8 @@
-import type { PortableTextProps, StegaBranded } from 'next-sanity'
+import type { StegaBranded } from 'next-sanity'
 
 import type { EditorialBrandKey } from '@/brands'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import type { MediaImage } from '@/components/ui/Media'
-import type { ResearchChart } from '@/components/ui/ResearchChartCard'
 import type { ChartTable, ChartTypeName } from '@/lib/charts/types'
 import type { RESEARCH_REPORT_QUERY_RESULT } from '@/sanity/types'
 
@@ -14,27 +13,12 @@ import type { PersonView } from './person'
 import type { ReportChapter } from './research-report-body'
 
 /*
- * The research report page (/resource/{slug}) and its Executive Summary page (/resource/{slug}/{summary slug}) on
- * ClearView Publishing. Pure: type imports only, so the Studio panel and the site share it.
+ * The research report page (/resource/{slug}) on ClearView Publishing. Pure: type imports only, so the Studio panel
+ * and the site share it.
  */
-
-export type ResearchReportFormat = 'web' | 'pdf'
-
-// Migrated reports have no format and are PDF landing pages.
-export const researchReportFormat = (value: unknown): ResearchReportFormat => (value === 'web' ? 'web' : 'pdf')
 
 /** Reports in the "Related research" list: the editor's picks, then the automatic fill. */
 export const RELATED_RESEARCH_COUNT = 3
-
-/** Key findings cells on the report page (and Key takeaways on the Executive Summary page). */
-export const KEY_FINDINGS_MAX = 4
-
-/** The short executive summary on the report page: one paragraph, a soft limit on its plain text. */
-export const RESEARCH_SUMMARY_MAX_CHARS = 700
-
-/** Chart cards in the Charts and selected insights section, and gauges on one card (2 → split card, 1 → stacked). */
-export const RESEARCH_CHARTS_MAX = 4
-export const RESEARCH_CHART_GAUGES_MAX = 2
 
 /** The report fields the related research selection reads (RELATED_RESEARCH in fragments.ts). */
 export type RelatedResearchFields = { _id: string; title: string | null }
@@ -79,65 +63,14 @@ export function relatedResearchItems<R extends RelatedResearchFields>(
   return items
 }
 
-type RichTextValue = PortableTextProps['value']
-
-/** The report page's in-page sections, by their anchor ids (the design's), in page order. */
-export const RESEARCH_REPORT_SECTIONS = [
-  'executive-summary',
-  'key-findings',
-  'contributors-methodology',
-  'charts-insights',
-  'research-partner',
-  'related-research',
-] as const
+/** The report page's own sections after the report's chapters, by their anchor ids, in page order. */
+export const RESEARCH_REPORT_SECTIONS = ['contributors', 'research-partner', 'related-research'] as const
 
 export type ResearchReportSectionId = (typeof RESEARCH_REPORT_SECTIONS)[number]
-
-/**
- * The last segment of a report's Executive Summary page URL, /resource/{report slug}/{summary slug}: the report's
- * `summarySlug`, this by default (its initial value, and the value while the field is unset).
- */
-export const RESEARCH_SUMMARY_DEFAULT_SLUG = 'executive-summary'
-
-/** A summary slug: lowercase letters, digits and hyphens, no hyphen at either end. */
-export const RESEARCH_SUMMARY_SLUG = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
-
-/**
- * The Executive Summary page's path under a report's own path: /resource/{slug}/{summary slug}, in the report path's
- * form: with a trailing slash when the report path has one (ClearView's, brandPath).
- */
-export const executiveSummaryPath = (reportPath: string, summarySlug: string): string =>
-  reportPath.endsWith('/')
-    ? `${reportPath}${encodeURIComponent(summarySlug)}/`
-    : `${reportPath}/${encodeURIComponent(summarySlug)}`
 
 /** A block array, or null for an empty one or any other value (a string left from before the rich text change). */
 export const blocksOrNull = <T>(value: T[] | null | undefined): T[] | null =>
   Array.isArray(value) && value.length > 0 ? value : null
-
-/**
- * Whether an Executive Summary page has content: a lead, an introduction or at least one section
- * with a heading or text. Without one the page is a 404 and the report page shows no link to it.
- */
-export function hasExecutiveSummary(
-  summary:
-    | { lead?: unknown[] | null; intro?: unknown[] | null; sections?: { heading?: string | null; body?: unknown[] | null }[] | null }
-    | null
-    | undefined,
-  clean: (value: string) => string = (value) => value,
-): boolean {
-  if (!summary) {
-    return false
-  }
-
-  const filled = (value: string | null | undefined) => Boolean(value && clean(value).trim())
-
-  return (
-    blocksOrNull(summary.lead) !== null ||
-    blocksOrNull(summary.intro) !== null ||
-    (summary.sections ?? []).some((section) => filled(section.heading) || blocksOrNull(section.body) !== null)
-  )
-}
 
 export type LinkView = { label: string; href: string }
 
@@ -199,21 +132,10 @@ export type ResearchReportView = {
   publishedAt: string | null
   date: string | null
   standfirst: string | null
-  /** The download URL or form, else the uploaded PDF; null without either. */
-  download: LinkView | null
   cover: MediaImage | null
   nav: { id: string; label: string }[]
-  summary: { heading: HeadingView; text: RichTextValue | null; fullSummary: LinkView | null } | null
-  keyFindings: { heading: HeadingView; items: { key: string; value: string; text: string; note: string | null }[] } | null
-  methodology: {
-    heading: HeadingView
-    intro: RichTextValue | null
-    rows: { key: string; label: string; value: string }[]
-    /** A contributor chip opens the person's biography when they have one. */
-    contributors: PersonView[]
-  } | null
-  /** Charts and selected insights: shown when either list has items; the subheading only with insights. */
-  insights: { heading: HeadingView; charts: ResearchChart[]; subheading: HeadingView; items: string[] } | null
+  /** The contributors as cards with their photos; a card opens the biography when there is one. */
+  contributors: { heading: HeadingView; people: PersonView[] } | null
   researchPartner: {
     heading: HeadingView
     name: string
@@ -225,18 +147,4 @@ export type ResearchReportView = {
   report: ResearchReportBodyView | null
   mostRead: { heading: HeadingView; items: ArticleCardView[] } | null
   ads: { top: AdUnitView | null; side: AdUnitView | null }
-}
-
-/** The Executive Summary page (/resource/{slug}/{summary slug}) as plain props. One column, no ads or sidebar (design v1.0). */
-export type ExecutiveSummaryView = {
-  title: string
-  breadcrumb: BreadcrumbItem[]
-  typeLabel: string
-  /** Report, edition, date and research partner, the ones the report has. */
-  details: { key: string; label: string; value: string }[]
-  lead: RichTextValue | null
-  intro: RichTextValue | null
-  sections: { key: string; heading: string | null; body: RichTextValue | null }[]
-  keyTakeaways: { heading: HeadingView; items: { key: string; value: string; text: string; note: string | null }[] } | null
-  back: LinkView
 }

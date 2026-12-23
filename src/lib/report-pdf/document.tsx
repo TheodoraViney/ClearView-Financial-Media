@@ -16,6 +16,8 @@ type InlineBlock = Pick<TextBlock | CellBlock, 'children' | 'markDefs'>
 
 export type Chapter = { key: string; id: string; label: string; number: string }
 
+export type Contributor = { key: string; name: string; jobTitle: string | null; company: string | null; photo: LoadedImage | null }
+
 export type ReportDocumentProps = {
   title: string
   edition: string | null
@@ -31,6 +33,8 @@ export type ReportDocumentProps = {
   linkOrigin: string | null
   chapterPages: ReadonlyMap<string, number> | null
   onChapterPage: (key: string, page: number) => void
+  /** The report's contributors, after the body under their heading; none when empty. */
+  contributors: { heading: string | null; people: Contributor[] }
 }
 
 const styles = StyleSheet.create({
@@ -95,7 +99,8 @@ const styles = StyleSheet.create({
     right: PAGE.marginX,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    // No alignItems: 'center' here. With it, a fixed footer on a report of more than about ten pages fails the render
+    // ("unsupported number: 1.0368e21").
     fontSize: 7.5,
     color: COLORS.grey,
   },
@@ -116,6 +121,17 @@ const styles = StyleSheet.create({
   chapterNumber: { fontSize: 9, fontWeight: 600, letterSpacing: 1.2, color: COLORS.accent, marginBottom: 8 },
   chapterTitle: { fontSize: 22, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.3 },
   chapterRule: { width: 40, height: 3, backgroundColor: COLORS.accent, marginTop: 14 },
+  contributorsHeading: { fontSize: 22, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.3, marginBottom: 20 },
+  contributor: {
+    flexDirection: 'row',
+    paddingVertical: 10,
+    borderBottomWidth: 0.75,
+    borderBottomColor: COLORS.rule,
+  },
+  contributorPhoto: { width: 36, height: 36, borderRadius: 18, objectFit: 'cover', marginRight: 12 },
+  contributorText: { flex: 1, justifyContent: 'center' },
+  contributorName: { fontSize: 11, fontWeight: 600, lineHeight: 1.3 },
+  contributorRole: { fontSize: 9, color: COLORS.grey, lineHeight: 1.35, marginTop: 2 },
   h3: { fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, marginTop: 14, marginBottom: 6 },
   h4: { fontSize: 11, fontWeight: 600, lineHeight: 1.35, marginTop: 12, marginBottom: 4 },
   paragraph: { marginBottom: 9 },
@@ -598,6 +614,30 @@ function bodyNodes(props: ReportDocumentProps): Node[] {
   return nodes
 }
 
+/** The contributors after the report body: their heading, then one row each with the photo, name and role. */
+function Contributors({ heading, people }: ReportDocumentProps['contributors']) {
+  return (
+    <View break>
+      {heading && <Text style={styles.contributorsHeading}>{heading}</Text>}
+      {people.map((person) => {
+        const role = [person.jobTitle, person.company].filter(Boolean).join(', ')
+
+        return (
+          <View key={person.key} style={styles.contributor} wrap={false}>
+            {person.photo && (
+              <PdfImage src={{ data: person.photo.data, format: person.photo.format }} style={styles.contributorPhoto} />
+            )}
+            <View style={styles.contributorText}>
+              <Text style={styles.contributorName}>{person.name}</Text>
+              {role && <Text style={styles.contributorRole}>{role}</Text>}
+            </View>
+          </View>
+        )
+      })}
+    </View>
+  )
+}
+
 export function ReportDocument(props: ReportDocumentProps) {
   const nodes = bodyNodes(props)
   const contents = props.chapters.length > 0
@@ -620,6 +660,7 @@ export function ReportDocument(props: ReportDocumentProps) {
             node.element
           ),
         )}
+        {props.contributors.people.length > 0 && <Contributors {...props.contributors} />}
       </Page>
     </Document>
   )

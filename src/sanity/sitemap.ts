@@ -16,7 +16,6 @@ import { CATEGORIES_PATH } from '@/lib/categories'
 import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, companyEngagementPath } from '@/lib/company-engagement'
 import { normalizeRedirectPath } from '@/lib/cms-redirects'
 import { awardCategoryHref, companyHref, sharedRecordHref } from '@/lib/links'
-import { executiveSummaryPath, hasExecutiveSummary } from '@/lib/research-report'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID, SHARED_LISTINGS_TAB_PATHS } from '@/lib/shared-listings'
 import { isSelfCanonical, newest, type SitemapUrl } from '@/lib/sitemap'
 
@@ -29,7 +28,7 @@ type Seo = { canonical?: string | null; noIndex?: boolean | null } | null
  * Every public URL of a brand that search engines should index, as the brand's routes serve them
  * (src/app/sites/[brand]/): the home page, pages, the Categories page and posts on the editorial brands; on ClearView
  * also the shared listings at their canonical paths, the Company Engagement page, awards editions and conference
- * events, award category pages, research reports and their Executive Summary pages, and company profiles.
+ * events, award category pages, research reports and company profiles.
  *
  * Left out: noindex documents, documents whose canonical override names another URL, a post on any brand but its
  * first (its canonical home), filtered and paged listing views, search and the legacy-path aliases whose canonical is
@@ -167,15 +166,7 @@ export async function cmsSitemapUrls(brand: BrandKey): Promise<SitemapUrl[]> {
 
   if (cv.researchLabels) {
     for (const report of resources) {
-      const path = sharedRecordHref('resource', report.slug, 'clearview')
-      const summarySlug = stegaClean(report.summary.slug)?.trim()
-
-      add(path, report._updatedAt, report.seo)
-
-      // A noindex report hides its executive summary too.
-      if (path && summarySlug && !report.seo?.noIndex && hasExecutiveSummary(report.summary, stegaClean)) {
-        add(executiveSummaryPath(path, summarySlug), report._updatedAt, report.summarySeo)
-      }
+      add(sharedRecordHref('resource', report.slug, 'clearview'), report._updatedAt, report.seo)
     }
   }
 

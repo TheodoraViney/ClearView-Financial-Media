@@ -7,25 +7,21 @@ Names and paths below are fixed so that parallel work lines up.
 ## 1. Why
 
 The client stops publishing research reports on Issuu.
-A new report is published as a web page on the existing template (`/resource/{slug}`, ClearView host only).
+A report is published as a web page on the existing template (`/resource/{slug}`, ClearView host only).
 The sponsor's report goes live on 2026-01-12.
-The 12 migrated reports keep their designed PDFs and must look exactly as today.
 
-The current page is a landing page for a report that lived in a PDF.
+The page used to be a landing page for a report that lived in a PDF.
 The page now is the report, so the report gets a body.
+Every report has this one structure; the landing page format, its sections and its Executive Summary page are gone.
+A migrated report keeps its designed PDF attached in `downloadFile`, which the site neither shows nor links.
 
 ## 2. The idea
 
-- The landing fields stay as they are (summary, key findings, gauges, insights, methodology, partner). They are the open teaser.
-- A report has a format, `resource.format`.
-  `web`: the report is written in `body` and published on the page and as a generated PDF.
-  `pdf`: the page is a landing page for a designed PDF file.
-  A report without a value is `pdf`, so the migrated reports need no migration and render as before.
-- `resource.body` becomes the report itself: Portable Text with chapters and blocks.
-  It is rendered under the landing sections only for a `web` report with content.
-  Every migrated report already holds its WordPress text in `body`, hidden, where it feeds search and Generate.
+- `resource.body` is the report itself: Portable Text with chapters and blocks, published on the page and as a generated PDF.
+  Every migrated report holds its WordPress text in `body`.
+- Under the report the page shows its contributors (`authors`), the research partner and related research.
 - The gate is a boundary in the text, not a pixel position.
-- The PDF is a title page plus the body.
+- The PDF is a title page, the body, then the contributors.
 - A chart stores one table of data for every chart type, as text in one field.
 
 ## 3. Layers
@@ -109,26 +105,18 @@ A table that proves unstable in Studio 6.13 is dropped from v1, not worked aroun
 
 New fields on `resource`:
 
-- `format`: string, radio, `web` ("Web report") or `pdf` ("PDF landing page"), initial value `web`, the first field. No value means `pdf`.
-- `gateEnabled`: boolean, initial value false, title "Require the gate form". In the Report tab under the body, `web` only.
-- `publication`: string, one of the three editorial brand keys, for the PDF logo. In the Header tab, `web` only.
+- `gateEnabled`: boolean, initial value false, title "Require the gate form". In the Report tab under the body.
+- `publication`: string, one of the three editorial brand keys, for the PDF logo. In the Header tab.
 
 Studio tabs, in the order an editor works:
 
-- Header: format, title, slug, date and edition side by side, publication (`web`), standfirst, cover image.
-- Download (`pdf` only): download link or form, PDF file.
-- Report: the body ("Report" for `web`, "Report text, not shown on the page" for `pdf`), then the gate switch (`web`).
-- Landing sections: the Generate from report text panel, then summary, key findings, methodology, gauge charts (`pdf`), insights, partner, related research.
-- Executive summary page (`pdf` only).
-- SEO: the page SEO, and the Executive Summary page SEO (`pdf`).
+- Header: title, slug, date and edition side by side, publication, standfirst, cover (required), PDF file (attached only, not shown on the site).
+- Report: the body (required), the gate switch, participants and authors, research partner, related research.
+- SEO: the page SEO.
 
-A tab is hidden when its format hides all its fields.
-A hidden field keeps its value; the site ignores, for a `web` report, the download fields, the gauge charts and the Executive Summary page.
-The cover image stays in both formats, as research lists and the hero use it.
+New fields on `researchReportPage` (labels, required, no defaults in code): gate heading, gate text, field labels, consent text, submit label, error text, PDF button label, contents heading, the Contributors heading and menu link, and `gateList` (`brevoList`).
 
-New fields on `researchReportPage` (labels, required, no defaults in code): gate heading, gate text, field labels, consent text, submit label, error text, PDF button label, contents heading, and `gateList` (`brevoList`).
-
-Queries: `RESEARCH_REPORT_QUERY` returns `format`, `body` with its blocks (a chart with its `data`, not `sourceText`), `gateEnabled`, `publication`.
+Queries: `RESEARCH_REPORT_QUERY` returns `body` with its blocks (a chart with its `data`, not `sourceText`), `gateEnabled`, `publication`, `authors`.
 The view model (`toReportBody`) parses each chart's `data` once and hands `series` and `rows` to the web and PDF renderers.
 Run `pnpm typegen` after schema and query changes.
 
@@ -141,13 +129,10 @@ The chart form, in order: chart type (radio) and title, key message, data, units
    An empty box offers "Insert example" for the chosen chart type.
    Schema validation shows the same errors on the field.
 2. Text to table: when the box holds a paragraph rather than a table, the input offers "Build the table from this text".
-   It calls Agent Actions Prompt; every number in the answer must occur in the text, the same rule the page-level Generate applies.
+   It calls Agent Actions Prompt; every number in the answer must occur in the text (`src/lib/charts/numbers.ts`).
    Success replaces `data` with the table as comma separated text, keeps the paragraph in `sourceText`, and fills chart type, title, key message and units only where they are empty.
    A failed answer shows its errors and writes nothing.
 3. Type suggestion: only when `chartType` is empty, from `suggestChartType`, as a "Use grouped bar" button under the data.
-
-The page-level "Generate from report text" keeps drafting the landing fields from `body`; its panel sits at the top of the Landing sections tab, and for a `web` report it leaves out the Executive Summary page and the gauge charts.
-Its source text now includes the chart tables, so its number check sees the figures.
 
 Claude through the Sanity MCP writes the same fields.
 It saves drafts only and a person publishes from the Studio.
@@ -163,14 +148,17 @@ Web, `src/components/charts/`:
 
 Report page:
 
-- The body is rendered under the landing sections with the article rich text renderer, extended with the new blocks.
-- A chapter is an `h2`. The section menu gets the chapters.
+- Order: Top banner, breadcrumb, hero, sticky section menu, the body with its gate, Contributors, Research partner, Related research.
+- The body is rendered with the article rich text renderer, extended with the new blocks.
+- A chapter is an `h2`. The section menu gets the chapters, then Contributors, Research partner and Related research, each only with content.
+- Contributors: the `authors` as the event speakers' cards (`PersonCard`), a card opens the biography when there is one.
 - Figures are numbered in order.
+- The former Executive Summary addresses, `/resource/{slug}/{anything but pdf}`, answer a 308 to `/resource/{slug}/` from the proxy (`src/proxy.ts`).
 
 PDF, `GET /resource/{slug}/pdf` (route handler under `src/app/sites/[brand]/resource/[slug]/pdf/`):
 
 - `@react-pdf/renderer`, no headless browser.
-- A4: title page (publication logo, partner logo, title, edition, date), running header with both logos, page numbers, contents from the chapters, the body.
+- A4: title page (publication logo, partner logo, title, edition, date), running header with both logos, page numbers, contents from the chapters, the body, then the contributors (round photo, name, job title and company) from a new page.
 - Charts are the same Nivo components rendered on the server to static SVG, placed in the PDF as vector when a small SVG-to-react-pdf mapping holds, else as PNG.
 - Onest as static font files committed to the repo, with their licence.
 - 404 for a report without a body. ClearView host only. `noindex` header.
@@ -193,7 +181,6 @@ PDF, `GET /resource/{slug}/pdf` (route handler under `src/app/sites/[brand]/reso
 - Do not install `@getbrevo/brevo`. Every new dependency needs a declared licence; name it in the hand-back.
 - Never put a `.` in a document id.
 - Stega: clean single values, never whole documents.
-- A report without a body and with the gate off must render exactly as before.
 - Leave `pnpm typecheck` and `pnpm lint` clean. Run what you build and report the output.
 - Stay inside the files of your task. Do not commit; the lead commits.
 

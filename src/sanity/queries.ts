@@ -1038,16 +1038,11 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
   }
 `)
 
-// A research report at /resource/{slug} and its Executive Summary page (/resource/{slug}/executive-summary), ClearView
-// only. Everything both pages show. `body` also feeds the metadata description as plain text, as do the rich text
-// summary, lead and introduction (pt::text). A field
-// still holding a plain string from before the rich text change reads as null. Authors and the partner company
-// dereference in the request's perspective, so a person or company unpublished after picking drops out (null) on the
-// live site. The related research picks and fill go through relatedResearchItems (src/lib/research-report.ts), shared
-// with the Studio panel.
-// `executiveSummary` gathers the Executive Summary page's fields; its slug falls back to RESEARCH_SUMMARY_DEFAULT_SLUG
-// for a report without `summarySlug`. `seo` and `summarySeo` are the pages' optional metadata overrides
-// (generateMetadata).
+// A research report at /resource/{slug}, ClearView only: everything the page and its generated PDF show. `body` also
+// feeds the metadata description as plain text (pt::text). Authors and the partner company dereference in the
+// request's perspective, so a person or company unpublished after picking drops out (null) on the live site. The
+// related research picks and fill go through relatedResearchItems (src/lib/research-report.ts), shared with the Studio
+// panel. `seo` is the page's optional metadata override (generateMetadata).
 export const RESEARCH_REPORT_QUERY = defineQuery(`
   *[_type == "resource" && slug.current == $slug][0]{
     _id,
@@ -1057,39 +1052,20 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
     publishedAt,
     edition,
     standfirst,
-    summary[]{ ${ARTICLE_BODY} },
-    "summaryText": pt::text(summary),
     "bodyText": pt::text(body),
     body[]{
       _type == "chart" => { _key, _type, chartType, title, takeaway, source, prefix, suffix, max, data },
       _type != "chart" => { ${ARTICLE_BODY} }
     },
-    format,
     gateEnabled,
     publication,
     "downloadThumbnail": downloadThumbnail{ ${IMAGE} },
-    downloadUrl,
-    "downloadFileUrl": downloadFile.asset->url,
-    keyFindings[]{ _key, value, text, note },
-    methodologyIntro[]{ ${ARTICLE_BODY} },
-    methodology[]{ _key, label, value },
-    charts[]{ _key, title, note, gauges[]{ _key, label, value, percent, current } },
-    insights,
     "authors": authors[]->{ ${PERSON} },
     researchPartner{
       description,
       "company": company->{ _id, title, "logo": logo{ ${IMAGE} }, websiteUrl }
     },
-    "executiveSummary": {
-      "slug": coalesce(summarySlug.current, "executive-summary"),
-      "lead": summaryLead[]{ ${ARTICLE_BODY} },
-      "leadText": pt::text(summaryLead),
-      "intro": summaryIntro[]{ ${ARTICLE_BODY} },
-      "introText": pt::text(summaryIntro),
-      "sections": summarySections[]{ _key, heading, body[]{ ${ARTICLE_BODY} } }
-    },
     "seo": seo{ ${SEO} },
-    "summarySeo": summarySeo{ ${SEO} },
     "relatedResearch": relatedResearch[]->{ ${RELATED_RESEARCH} },
     "relatedResearchFill": ${RELATED_RESEARCH_FILL}
   }
@@ -1097,34 +1073,22 @@ export const RESEARCH_REPORT_QUERY = defineQuery(`
 
 export const REPORT_ACCESS_QUERY = defineQuery(`
   {
-    "report": *[_type == "resource" && slug.current == $slug][0]{ title, format, gateEnabled },
+    "report": *[_type == "resource" && slug.current == $slug][0]{ title, gateEnabled },
     "listId": *[_id == $researchReportPageId && _type == "researchReportPage"][0].gateList.id
   }
 `)
 
-// The research report pages' labels and headings (`$id` is RESEARCH_REPORT_PAGE_ID), one cached result for every
-// report. The pages 404 until the document is published.
+// The research report page's labels and headings (`$id` is RESEARCH_REPORT_PAGE_ID), one cached result for every
+// report. The page 404s until the document is published.
 export const RESEARCH_REPORT_PAGE_QUERY = defineQuery(`
   *[_id == $id && _type == "researchReportPage"][0]{
     breadcrumbHomeLabel,
     breadcrumbResearchLabel,
     typeLabel,
-    downloadLabel,
-    readFullSummaryLabel,
     companyProfileLabel,
-    navExecutiveSummaryLabel,
-    navKeyFindingsLabel,
-    navMethodologyLabel,
-    navInsightsLabel,
+    navContributorsLabel,
     navResearchPartnerLabel,
     navRelatedResearchLabel,
-    summaryBreadcrumbLabel,
-    summaryTitle,
-    summaryReportLabel,
-    summaryEditionLabel,
-    summaryDateLabel,
-    summaryPartnerLabel,
-    backToReportLabel,
     contentsHeading,
     pdfDownloadLabel,
     gateHeading,
@@ -1138,14 +1102,9 @@ export const RESEARCH_REPORT_PAGE_QUERY = defineQuery(`
     gateFieldErrorText,
     gateErrorText,
     "gateList": gateList{ id, name },
-    executiveSummaryHeading,
-    keyFindingsHeading,
-    methodologyHeading,
-    insightsHeading,
-    selectedInsightsHeading,
+    contributorsHeading,
     researchPartnerHeading,
     relatedResearchHeading,
-    keyTakeawaysHeading,
     mostReadHeading
   }
 `)
@@ -1296,17 +1255,12 @@ export const COMPANY_ENGAGEMENT_SLUG_QUERY = defineQuery(`
   *[_type == "page" && _id == $id && brand == "clearview"][0].slug.current
 `)
 
-// What the proxy (src/sanity/redirect-route.ts) loads with the redirects, in one request: the Company Engagement page's
-// slug and former slugs (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID), so a request under a former slug gets a 301 to
-// the same path under the current one; and every report's slug with its summary slug (RESEARCH_REPORT_QUERY's rule),
-// so a missing Executive Summary is a 404 before rendering (src/sanity/summary-route.ts).
+// What the proxy (src/sanity/redirect-route.ts) loads with the redirects: the Company Engagement page's slug and former
+// slugs (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID), so a request under a former slug gets a 301 to the same path
+// under the current one.
 export const PROXY_ROUTES_QUERY = defineQuery(`
   {
-    "engagement": *[_type == "page" && _id == $id && brand == "clearview"][0]{ "slug": slug.current, formerSlugs },
-    "summaries": *[_type == "resource" && defined(slug.current)]{
-      "slug": slug.current,
-      "summary": coalesce(summarySlug.current, "executive-summary")
-    }
+    "engagement": *[_type == "page" && _id == $id && brand == "clearview"][0]{ "slug": slug.current, formerSlugs }
   }
 `)
 
@@ -1379,14 +1333,7 @@ export const SITEMAP_QUERY = defineQuery(`
       "resources": *[$brand == "clearview" && _type == "resource" && defined(slug.current)]{
         "slug": slug.current,
         _updatedAt,
-        ${SITEMAP_SEO},
-        "summarySeo": summarySeo{ canonical, noIndex },
-        "summary": {
-          "slug": select(format == "web" => null, coalesce(summarySlug.current, "executive-summary")),
-          "lead": summaryLead[]{ _key },
-          "intro": summaryIntro[]{ _key },
-          "sections": summarySections[]{ heading, "body": body[]{ _key } }
-        }
+        ${SITEMAP_SEO}
       },
       "companies": *[$brand == "clearview" && _type == "company" && defined(slug.current) && ${COMPANY_HAS_PROFILE}]{
         "slug": slug.current,

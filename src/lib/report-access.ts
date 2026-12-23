@@ -1,7 +1,6 @@
 import type { BrevoAttributes, BrevoContact } from './brevo'
 import { ENQUIRY_FORM_FIELDS, readFormField, type EnquiryFormField } from './enquiry-form'
 import { HONEYPOT_FIELD } from './honeypot'
-import { researchReportFormat } from './research-report'
 import { ATTRIBUTE, isEmailAddress } from './subscribe'
 
 // Lead capture, not protection: the report body is public in the page markup and the Sanity API.
@@ -86,9 +85,8 @@ export function parseReportAccess(
   return { access, invalid }
 }
 
-export function reportGateRefusal(report: { format: string | null; gateEnabled: boolean | null } | null) {
+export function reportGateRefusal(report: { gateEnabled: boolean | null } | null) {
   if (!report) return 'no such report'
-  if (researchReportFormat(report.format) !== 'web') return 'not a web report'
   if (report.gateEnabled !== true) return 'gate off'
 
   return null

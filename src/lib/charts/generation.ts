@@ -1,4 +1,4 @@
-import { indexNumbers, missingNumbers, type NumberIndex } from '../research-generation-prompt'
+import { indexNumbers, missingNumbers, type NumberIndex } from './numbers'
 import { checkChart } from './check'
 import { CHART_TYPES, GAUGE_DEFAULT_MAX } from './registry'
 import { suggestChartType } from './suggest'

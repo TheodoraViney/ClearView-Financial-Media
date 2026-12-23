@@ -70,17 +70,7 @@ export function safeHref(value: string | null | undefined): string | null {
   return isAllowedLinkTarget(href) ? href : null
 }
 
-/**
- * A research report's download target, on the report page and in the highlights promo: the download URL or form
- * first, the uploaded PDF only without one. Every report has its PDF uploaded today; the URL field stays.
- */
-export function researchDownloadHref(report: {
-  downloadUrl?: string | null
-  downloadFileUrl?: string | null
-}): string | null {
-  return siteFileHref(safeHref(report.downloadUrl) ?? safeHref(report.downloadFileUrl))
-}
-
+/** A research report's generated PDF, /resource/{slug}/pdf on ClearView Publishing. */
 export function researchPdfHref(slug: string | null | undefined): string | null {
   const path = sharedRecordHref('resource', slug, 'clearview')
 

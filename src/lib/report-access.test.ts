@@ -34,7 +34,7 @@ const ACCESS: ReportAccess = {
   email: 'jane@example.com',
 }
 
-const OPEN_REPORT = { title: 'Family Office Fintech 2026', format: 'web' as const, gateEnabled: true }
+const OPEN_REPORT = { title: 'Family Office Fintech 2026', gateEnabled: true }
 
 const OPEN_GATE: GateRecord = { report: OPEN_REPORT, listId: 42 }
 
@@ -75,10 +75,9 @@ describe('parseReportAccess', () => {
 describe('reportGateRefusal', () => {
   test.each([
     [null, 'no such report'],
-    [{ format: null, gateEnabled: true }, 'not a web report'],
-    [{ format: 'pdf', gateEnabled: true }, 'not a web report'],
-    [{ format: 'web', gateEnabled: false }, 'gate off'],
-    [{ format: 'web', gateEnabled: true }, null],
+    [{ gateEnabled: null }, 'gate off'],
+    [{ gateEnabled: false }, 'gate off'],
+    [{ gateEnabled: true }, null],
   ])('%p -> %p', (report, refusal) => {
     expect(reportGateRefusal(report)).toBe(refusal)
   })
@@ -242,7 +241,6 @@ describe('grantReportAccess', () => {
 
   test.each([
     ['no such report', { report: null, listId: 42 }, 404],
-    ['a PDF landing page', { report: { ...OPEN_REPORT, format: 'pdf' as const }, listId: 42 }, 404],
     ['gate off', { report: { ...OPEN_REPORT, gateEnabled: null }, listId: 42 }, 404],
     ['no gate list', { ...OPEN_GATE, listId: null }, 503],
   ] as [string, GateRecord, number][])('refused without calling Brevo: %s', async (_name, gate, status) => {

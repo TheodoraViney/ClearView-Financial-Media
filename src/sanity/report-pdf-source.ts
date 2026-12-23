@@ -42,5 +42,13 @@ export function toReportPdfSource(view: ResearchReportView, brand: REPORT_PDF_BR
     body: report.body,
     bodyImages,
     linkOrigin: brandOrigin('clearview'),
+    contributorsHeading: view.contributors?.heading?.text ?? null,
+    contributors: (view.contributors?.people ?? []).map((person) => ({
+      key: person.key,
+      name: person.name,
+      jobTitle: person.jobTitle,
+      company: person.company,
+      photo: remote(person.photo),
+    })),
   }
 }
