@@ -1,13 +1,14 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { cx } from '@/components/ui/cx'
 import { Icon } from '@/components/ui/Icon'
 import { IconButton } from '@/components/ui/IconButton'
+import Link from '@/components/ui/Link.client'
 
 import { useHeaderState } from './HeaderState.client'
+import { newTabProps } from './new-tab'
 import type { HeaderLink } from './types'
 
 /** The menu button below the header breakpoint. */
@@ -124,6 +125,7 @@ export function MenuGroup({ label, links }: { label: string; links: HeaderLink[]
               <li key={link.key}>
                 <Link
                   href={link.href}
+                  {...newTabProps(link.newTab)}
                   className="flex min-h-11 items-center px-4 text-base leading-none text-grey transition-colors duration-180 ease-out hover:text-foreground"
                 >
                   {link.label}

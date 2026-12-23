@@ -5,6 +5,30 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // Links and forms go through the wrappers, which turn prefetching off in draft mode (PrefetchOff.client.tsx).
+  {
+    files: ["src/**"],
+    ignores: ["src/components/ui/Link.client.tsx", "src/components/ui/Form.client.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/link",
+              importNames: ["default"],
+              message: "Use Link from '@/components/ui/Link.client'.",
+            },
+            {
+              name: "next/form",
+              importNames: ["default"],
+              message: "Use Form from '@/components/ui/Form.client'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

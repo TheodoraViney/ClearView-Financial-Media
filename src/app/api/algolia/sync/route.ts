@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { parseBody } from 'next-sanity/webhook'
 
 import { algoliaBatch } from '@/lib/algolia'
-import { cmsSearchRecord, SEARCH_INDEX } from '@/lib/search-index'
+import { cmsSearchRecord, isArchiveObjectId, SEARCH_INDEX } from '@/lib/search-index'
 import { client } from '@/sanity/client'
 import { SEARCH_RECORDS_BY_ID_QUERY } from '@/sanity/queries'
 
@@ -42,6 +42,11 @@ export async function POST(request: NextRequest) {
 
   if (!id || id.includes('.')) {
     return Response.json({ ok: false, error: 'No published document id.' }, { status: 400 })
+  }
+
+  // Archive records share the index under `archive-{id}`; a document with such an id would overwrite or delete one.
+  if (isArchiveObjectId(id)) {
+    return Response.json({ ok: false, error: 'Reserved document id.' }, { status: 400 })
   }
 
   try {

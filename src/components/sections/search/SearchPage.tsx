@@ -10,6 +10,7 @@ import { searchNoResultsText, searchSummary, type SearchPageCopy } from '@/lib/s
 import type { SearchResultsView } from '@/lib/search-results'
 
 import { SEARCH_TYPE_CARD_LABELS, SEARCH_TYPE_CHIP_LABELS } from './labels'
+import { SearchClearance } from './SearchClearance.client'
 import { SearchForm } from './SearchForm'
 import { SearchToolbar } from './SearchToolbar'
 import { StartNewSearch } from './StartNewSearch.client'
@@ -47,6 +48,7 @@ export function SearchPage({
           {copy.title}
         </h1>
         <SearchForm
+          action={state.path}
           inputId={INPUT_ID}
           titleId={TITLE_ID}
           label={label}
@@ -62,11 +64,12 @@ export function SearchPage({
           <EmptyState
             title={copy.emptyQueryTitle}
             text={copy.emptyQueryText}
-            action={<StartNewSearch inputId={INPUT_ID} label={copy.newSearchLabel} />}
+            action={<StartNewSearch href={state.path} inputId={INPUT_ID} label={copy.newSearchLabel} />}
             className="mt-10"
           />
         )}
       </div>
+      <SearchClearance href={searchHref(state)} />
     </main>
   )
 }
@@ -134,7 +137,7 @@ function SearchResults({
         <EmptyState
           title={copy.noResultsTitle}
           text={searchNoResultsText(copy, state.q)}
-          action={<StartNewSearch inputId={INPUT_ID} label={copy.newSearchLabel} />}
+          action={<StartNewSearch href={state.path} inputId={INPUT_ID} label={copy.newSearchLabel} />}
           className="mt-10"
         />
       )}

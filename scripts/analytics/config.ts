@@ -109,7 +109,7 @@ export interface ConsentSettings {
 
 /** `equals` with a `negate` boolean parameter is "does not equal". */
 export interface Condition {
-  type: 'equals' | 'matchRegex'
+  type: 'equals' | 'matchRegex' | 'contains'
   parameter: Param[]
 }
 
@@ -119,7 +119,8 @@ export type FiringRef = { trigger: string } | { builtIn: string } | { sameAsBran
 export interface DesiredVariable {
   kind: 'variable'
   name: string
-  type: 'v'
+  /** `v` dataLayer variable, `k` first-party cookie. */
+  type: 'v' | 'k'
   parameter: Param[]
   notes: string
 }
@@ -161,6 +162,8 @@ export interface TagPatch {
   consentSettings: ConsentSettings
   /** Names of triggers this config defines, added to the tag's blocking triggers. */
   blocking?: string[]
+  /** Names of triggers this config defines, added to the tag's firing triggers. */
+  firing?: string[]
   /** A tag GTM creates itself, possibly not yet: no match is fine. */
   optional?: true
 }
@@ -238,6 +241,31 @@ const BLOCK_NOT_PRODUCTION: DesiredTrigger = {
   notes: `${MANAGED_MARKER} Blocking trigger: every event unless site_env is "production".`,
 }
 
+const COOKIEYES_COOKIE: DesiredVariable = {
+  kind: 'variable',
+  name: 'Cookie - cookieyes-consent',
+  type: 'k',
+  parameter: [template('name', 'cookieyes-consent'), { type: 'boolean', key: 'decodeCookie', value: 'false' }],
+  notes: `${MANAGED_MARKER} CookieYes consent cookie, e.g. "...,analytics:yes,...".`,
+}
+
+/**
+ * CookieYes grants consent after GTM has started: it pushes `cookie_consent_update` on every page load (stored
+ * consent) and again on Accept, each time after its gtag consent update. Tags that wait for analytics consent and fire
+ * only on Initialization or All Pages are then never run, so the Google tags and Crazy Egg fire on this trigger too.
+ * The cookie condition skips the denied push of a first visit; on Accept the cookie is already written.
+ */
+const CONSENT_GRANTED: DesiredTrigger = {
+  kind: 'trigger',
+  name: 'CE - cookie_consent_update (analytics granted)',
+  type: 'customEvent',
+  customEventFilter: [
+    { type: 'equals', parameter: [template('arg0', '{{_event}}'), template('arg1', 'cookie_consent_update')] },
+  ],
+  filter: [{ type: 'contains', parameter: [template('arg0', ref(COOKIEYES_COOKIE.name)), template('arg1', 'analytics:yes')] }],
+  notes: `${MANAGED_MARKER} CookieYes consent event with analytics granted. Fires the Google tags and Crazy Egg.`,
+}
+
 /** All event parameters across all events, each once. */
 const EVENT_PARAMS = [...new Set(EVENT_NAMES.flatMap((name) => EVENTS[name].params as readonly string[]))]
 
@@ -282,6 +310,7 @@ export function containerPlan(brand: BrandKey): ContainerPlan {
     ],
     notes: `${MANAGED_MARKER} dataLayer "${key}".`,
   }))
+  variables.push(COOKIEYES_COOKIE)
 
   const triggers: DesiredTrigger[] = [
     ...EVENT_NAMES.map<DesiredTrigger>((event) => ({
@@ -292,6 +321,7 @@ export function containerPlan(brand: BrandKey): ContainerPlan {
       notes: `${MANAGED_MARKER} dataLayer event "${event}".`,
     })),
     BLOCK_NOT_PRODUCTION,
+    CONSENT_GRANTED,
   ]
 
   const tags: DesiredTag[] = EVENT_NAMES.map((event) => eventTag(event, measurementId, 'Event'))
@@ -306,7 +336,7 @@ export function containerPlan(brand: BrandKey): ContainerPlan {
         settingsTable('configSettingsTable', { send_page_view: 'true' }),
         settingsTable('eventSettingsTable', publicationRow),
       ],
-      firing: [{ sameAsBrandGoogleTag: true }],
+      firing: [{ sameAsBrandGoogleTag: true }, { trigger: CONSENT_GRANTED.name }],
       firingFallback: [BUILT_IN_TRIGGER.initialization],
       blocking: [BLOCK_NOT_PRODUCTION.name],
       tagFiringOption: 'oncePerEvent',
@@ -324,6 +354,7 @@ export function containerPlan(brand: BrandKey): ContainerPlan {
       // Shared event settings: sent with every event of this tag id, page_view included.
       parameter: [settingsTable('eventSettingsTable', publicationRow)],
       consentSettings: consentNeeded,
+      firing: [CONSENT_GRANTED.name],
     },
     {
       kind: 'tagPatch',
@@ -331,6 +362,7 @@ export function containerPlan(brand: BrandKey): ContainerPlan {
       match: { type: 'cegg' },
       parameter: [],
       consentSettings: consentNeeded,
+      firing: [CONSENT_GRANTED.name],
     },
     // GTM auto-creates a "Google Analytics G-..." destination tag on Initialization, consent notSet and unblocked,
     // the first time a GA4 event tag names a measurement id without one. Hold it to the same rules as our tags.

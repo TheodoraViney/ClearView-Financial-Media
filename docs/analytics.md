@@ -47,14 +47,14 @@ GA4 counts them in its Key events reports.
 | `sponsorship_enquiry` | The sponsorship enquiry form is sent successfully. | None. |
 | `contact_enquiry` | The contact form is sent successfully. | None. |
 | `award_entry_click` | A reader clicks an awards programme's register or enter button, which goes to the external entry form. | **Awards programme**: the programme's title. `link_url`: the address of the entry form. |
-| `report_download` | A reader clicks a research report's download button. | **Report**: the report's title. `link_url`: the address the button opens. |
+| `report_download` | A reader clicks the download button of a research report or of an event's post-event report. | **Report**: the research report's title, or the event's title for a post-event report. `link_url`: the address the button opens. |
 | `report_unlock` | A reader sends a research report's email form and the rest of the report opens. Sent once per report and browser: a reader who comes back to an unlocked report is not counted again. | **Report**: the report's title. |
 
 How to read three of them:
 
 - `newsletter_signup` counts signups started. `newsletter_confirm` counts signups the reader confirmed. The gap between them is readers who never clicked the email link.
 - `report_unlock` counts readers who gave their details to read a gated report. It is sent only after the details reached the report's mailing list in Brevo.
-- `report_download` counts clicks on the download button. The button opens the report's download form, its Issuu page, or the PDF itself, whichever the report has. It counts requests started, not files delivered. When the button opens the PDF, GA4 also records its automatic `file_download` event for the same click.
+- `report_download` counts clicks on the download button. The button opens the report's PDF, or its download form if a research report has one. It counts requests started, not files delivered. When the button opens the PDF, GA4 also records its automatic `file_download` event for the same click.
 
 ## 3. Other events
 

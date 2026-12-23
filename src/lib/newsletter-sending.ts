@@ -1,13 +1,14 @@
 import 'server-only'
 
-import { brandDocumentId, BRANDS, isEditorialBrandKey } from '@/brands'
+import { brandDocumentId, BRANDS, type EditorialBrandKey, isEditorialBrandKey } from '@/brands'
 import {
   NEWSLETTER_EMAIL_QUERY,
+  NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY,
   NEWSLETTER_ISSUE_EXISTING_IDS_QUERY,
   NEWSLETTER_ISSUE_LOCK_HOLDERS_QUERY,
   NEWSLETTER_ISSUE_VERSIONS_QUERY,
 } from '@/sanity/queries'
-import type { NEWSLETTER_ISSUE_VERSIONS_QUERY_RESULT } from '@/sanity/types'
+import type { NEWSLETTER_EMAIL_QUERY_RESULT, NEWSLETTER_ISSUE_VERSIONS_QUERY_RESULT } from '@/sanity/types'
 import { writeClient } from '@/sanity/write-client'
 
 import {
@@ -15,13 +16,17 @@ import {
   createEmailCampaign,
   type EmailCampaign,
   type EmailCampaignFields,
+  getContact,
   getEmailCampaign,
   isEmailCampaignEditable,
+  listContactEmails,
   sendEmailCampaignNow,
   sendEmailCampaignTest,
   unscheduleEmailCampaign,
   updateEmailCampaign,
+  upsertContact,
 } from './brevo'
+import { formatIssueDate, newsletterSubject } from './newsletter-date'
 import { renderNewsletterEmail, type NewsletterEmailBanner } from './newsletter-email'
 import { isLockedStatus } from './newsletter-status'
 import type { StudioUser } from './studio-auth'
@@ -33,6 +38,16 @@ import type { StudioUser } from './studio-auth'
  * and writes its result to the published issue and its draft together, so Studio's lock logic reads the same status
  * from either version.
  */
+
+/**
+ * Brevo list NEWSLETTER_TEST. Brevo sends a test only to a contact on some list, so a Studio user who is not a contact,
+ * or is on no list, is put on this one before their first test. It is also the test list of a brand whose Brand
+ * settings → Newsletter → Test list is empty. No real campaign targets it.
+ */
+const NEWSLETTER_TEST_LIST_ID = 172
+
+/** Brevo sends at most 50 test emails a day per account, each address counting once. */
+const BREVO_TEST_EMAILS_PER_DAY = 50
 
 export const NEWSLETTER_ACTIONS = ['test', 'send', 'schedule', 'cancel', 'sync'] as const
 
@@ -250,13 +265,7 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
     throw new NewsletterActionError(400, 'This issue belongs to no publication. Create it inside a publication folder.')
   }
 
-  const subject = version.subject?.trim()
-
-  if (!subject) {
-    throw new NewsletterActionError(400, 'Add a subject before sending.')
-  }
-
-  // The issue's own segment, from the version being sent, like the subject and posts. Required for a test too, so
+  // The issue's own segment, from the version being sent, like the posts. Required for a test too, so
   // every campaign is created with its recipients.
   const segment: Segment | null =
     typeof version.segment?.id === 'number' ? { id: version.segment.id, name: version.segment.name ?? null } : null
@@ -279,6 +288,16 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
 
   const brandTitle = settings?.title || BRANDS[brand].title
   const senderId = settings?.senderId
+  // The publication's own address rather than Brevo's account-wide default, which the group's other campaigns keep.
+  const replyTo = settings?.replyTo?.trim() || settings?.senderEmail?.trim() || undefined
+  const subjectText = settings?.subject?.trim()
+
+  if (!subjectText) {
+    throw new NewsletterActionError(
+      400,
+      `Newsletter not configured for ${brandTitle}: add the subject in Brand settings → Newsletter.`,
+    )
+  }
 
   if (!senderId) {
     throw new NewsletterActionError(
@@ -287,22 +306,41 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
     )
   }
 
+  // Required in Studio; a document saved before the field existed reads as the UK format.
+  const dateFormat = settings?.dateFormat === 'us' ? 'us' : 'uk'
+  const date = issueDate(action, version.scheduledAt)
+  const subject = newsletterSubject(subjectText, date, dateFormat)
+
   const byId = new Map(posts.map((post) => [post._id, post]))
-  const ordered = postIds.flatMap((id) => byId.get(id) ?? [])
-  const missing = postIds.length - ordered.length
+  const scheduled = await scheduledPosts(
+    brand,
+    postIds.filter((id) => !byId.has(id)),
+  )
+  const refusals = postIds.flatMap((id) =>
+    byId.has(id) ? [] : scheduledPostRefusal(action, scheduled.get(id), version.scheduledAt),
+  )
+  const missing = postIds.filter((id) => !byId.has(id) && !scheduled.has(id)).length
 
   if (missing > 0) {
     throw new NewsletterActionError(
       400,
-      `${missing} of the posts ${missing === 1 ? 'is' : 'are'} no longer published on ${brandTitle}. Remove ${missing === 1 ? 'it' : 'them'} from the issue.`,
+      `${missing} of the posts ${missing === 1 ? 'is' : 'are'} not published on ${brandTitle}, nor scheduled to go live. Remove ${missing === 1 ? 'it' : 'them'} from the issue.`,
     )
   }
+
+  if (refusals.length > 0) {
+    throw new NewsletterActionError(400, refusals.join(' '))
+  }
+
+  // A scheduled post is built from its scheduled version, the content that will be live by the send time.
+  const ordered = postIds.flatMap((id) => byId.get(id) ?? scheduled.get(id)?.post ?? [])
 
   const fields: EmailCampaignFields = {
     name: `${isTestMode() ? '[TEST] ' : ''}${brandTitle} – ${subject}${campaignNameSuffix(issueId)}`,
     subject,
     // By id: Brevo then uses the sender's current name and verified address, never a stale copy from Sanity.
     sender: { id: senderId },
+    replyTo,
     htmlContent: renderNewsletterEmail({
       brand,
       brandTitle,
@@ -310,7 +348,7 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
       logo: settings?.logo ?? null,
       copy: settings?.copy ?? null,
       subject,
-      date: issueDate(action, version.scheduledAt),
+      date: formatIssueDate(date, dateFormat),
       posts: ordered,
       topBanner: chosenBanner(version.topBanner, settings?.topBanner),
       bottomBanner: chosenBanner(version.bottomBanner, settings?.bottomBanner),
@@ -318,7 +356,98 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
     recipients: { segmentIds: [segment.id] },
   }
 
-  return { fields, segment }
+  const testList = {
+    id: typeof settings?.testList?.id === 'number' ? settings.testList.id : NEWSLETTER_TEST_LIST_ID,
+    name: settings?.testList?.name ?? (typeof settings?.testList?.id === 'number' ? null : 'NEWSLETTER_TEST'),
+  }
+
+  return { fields, segment, testList }
+}
+
+type EmailPost = NEWSLETTER_EMAIL_QUERY_RESULT['posts'][number]
+
+// typegen cannot type `releases::all()` (it reads them as never), so the shape is stated here.
+type ScheduledEmailRelease = { publishAt: string; posts: EmailPost[] }
+
+type ScheduledPost = { post: EmailPost; goesLiveAt: string }
+
+/**
+ * The scheduled versions of posts that are not published (Schedule publish), by published id, each from the release
+ * that publishes it first. A post in no scheduled release is left out.
+ */
+async function scheduledPosts(brand: EditorialBrandKey, postIds: string[]): Promise<Map<string, ScheduledPost>> {
+  const result = new Map<string, ScheduledPost>()
+
+  if (postIds.length === 0) {
+    return result
+  }
+
+  const releases = (await writeClient().fetch(
+    NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY,
+    { brand, postIds },
+    { cache: 'no-store' },
+  )) as unknown as ScheduledEmailRelease[]
+
+  for (const release of releases) {
+    for (const post of release.posts) {
+      const current = result.get(post._id)
+
+      if (!current || new Date(release.publishAt) < new Date(current.goesLiveAt)) {
+        result.set(post._id, { post, goesLiveAt: release.publishAt })
+      }
+    }
+  }
+
+  return result
+}
+
+const ukDateTime = (value: string) =>
+  `${new Date(value).toLocaleString('en-GB', { timeZone: 'Europe/London', dateStyle: 'full', timeStyle: 'short' })} (UK time)`
+
+/**
+ * Why a post that is only scheduled cannot go out with this action, or none. A test may show it (its link opens once
+ * it is live). Schedule takes it when it goes live by the issue's send time. Send now never does: it is not live yet.
+ */
+function scheduledPostRefusal(
+  action: 'test' | 'send' | 'schedule',
+  scheduled: ScheduledPost | undefined,
+  scheduledAt: string | null,
+): string[] {
+  if (!scheduled || action === 'test') {
+    return []
+  }
+
+  const title = `"${scheduled.post.title || 'Untitled'}"`
+  const when = ukDateTime(scheduled.goesLiveAt)
+
+  if (action === 'send') {
+    return [`${title} is scheduled to go live ${when}, so it cannot be sent now. Remove it or schedule the issue.`]
+  }
+
+  const sendTime = scheduledAt ? new Date(scheduledAt).getTime() : NaN
+
+  return Number.isNaN(sendTime) || new Date(scheduled.goesLiveAt).getTime() > sendTime
+    ? [`${title} goes live ${when}, after the send time. Remove it or move "Scheduled for".`]
+    : []
+}
+
+/**
+ * The issue's stored Brevo campaign id (published first), or null when there is none. The field is a number in Studio,
+ * but the Content API stores whatever a token writes, so anything but a positive integer is refused before it reaches
+ * a Brevo path.
+ */
+function storedCampaignId(published: IssueVersion | null, draft: IssueVersion | null): number | null {
+  const id: unknown = published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null
+
+  if (id === null) {
+    return null
+  }
+
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    throw new NewsletterActionError(409, 'The issue\'s Brevo campaign id is not a valid id. Nothing was changed.')
+  }
+
+  return id
 }
 
 /** How every campaign name this server writes ends. An issue id holds no space, so the ending names one issue only. */
@@ -490,26 +619,51 @@ async function sendTest(
     throw new NewsletterActionError(409, 'This issue is already scheduled or sent. Cancel a scheduled issue to test it again.')
   }
 
-  if (!user.email) {
+  // Brevo matches test addresses case-sensitively against contacts, which it stores in lower case.
+  const email = user.email?.trim().toLowerCase()
+
+  if (!email) {
     throw new NewsletterActionError(400, 'Your Sanity account has no email address to send the test to.')
   }
 
-  const { fields } = await buildCampaign(issueId, version, 'test')
+  const { fields, testList } = await buildCampaign(issueId, version, 'test')
+  const listName = testList.name ? `"${testList.name}"` : `#${testList.id}`
+  const listEmails = await listContactEmails(testList.id).catch((error: unknown) => {
+    if (error instanceof BrevoError && error.status === 404) {
+      throw new NewsletterActionError(
+        400,
+        `The test list ${listName} no longer exists in Brevo. Choose another in Brand settings → Newsletter → Test list.`,
+      )
+    }
+
+    throw error
+  })
+  const recipients = [...new Set([email, ...listEmails])]
+
+  if (recipients.length > BREVO_TEST_EMAILS_PER_DAY) {
+    throw new NewsletterActionError(
+      400,
+      `The test list ${listName} has ${listEmails.length} contacts; Brevo sends at most ${BREVO_TEST_EMAILS_PER_DAY} test emails a day. Choose a smaller list in Brand settings → Newsletter → Test list.`,
+    )
+  }
+
   const campaignId = await ensureCampaign(
     'test',
     issueId,
     version,
-    published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null,
+    storedCampaignId(published, draft),
     fields,
   )
 
+  await ensureTestRecipient(email)
+
   try {
-    await sendEmailCampaignTest(campaignId, [user.email])
+    await sendEmailCampaignTest(campaignId, recipients)
   } catch (error) {
     if (error instanceof BrevoError && error.status === 400) {
       throw new NewsletterActionError(
         400,
-        testRefusalMessage(error, user.email),
+        testRefusalMessage(error, email),
         `Brevo refused the test address: ${error.status} ${error.code ?? ''}`,
       )
     }
@@ -520,8 +674,22 @@ async function sendTest(
   return {
     status: (version.status as IssueStatus | null) ?? 'draft',
     campaignId,
-    message: `Test sent to ${user.email}.`,
+    message: `Test sent to ${recipients.length === 1 ? email : `${recipients.length} addresses: you and the list ${listName}`}.`,
   }
+}
+
+/**
+ * Makes the address a Brevo contact on at least one list, adding it to NEWSLETTER_TEST when it is on none.
+ * A blocklisted contact is left alone: Brevo refuses the test and the editor sees why.
+ */
+async function ensureTestRecipient(email: string): Promise<void> {
+  const contact = await getContact(email)
+
+  if (contact && (contact.listIds.length > 0 || contact.emailBlacklisted)) {
+    return
+  }
+
+  await upsertContact({ email, listIds: [NEWSLETTER_TEST_LIST_ID] })
 }
 
 /** Brevo's reason for refusing a test address, from the error body's address lists. */
@@ -580,7 +748,7 @@ async function sendOrSchedule(
 
   // Content and segment first, with no scheduledAt; the schedule is set only after the recipients check below.
   const { fields, segment } = await buildCampaign(issueId, published, action)
-  const campaignId = await ensureCampaign(action, issueId, published, published.brevoCampaignId, fields)
+  const campaignId = await ensureCampaign(action, issueId, published, storedCampaignId(published, null), fields)
 
   await verifyRecipients(campaignId, segment)
 
@@ -622,7 +790,7 @@ async function cancel(
   draft: IssueVersion | null,
 ): Promise<NewsletterActionResult> {
   const status = published?.status ?? draft?.status
-  const campaignId = published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null
+  const campaignId = storedCampaignId(published, draft)
 
   if (status !== 'scheduled' || !campaignId) {
     throw new NewsletterActionError(409, 'Only a scheduled issue can be cancelled.')
@@ -679,7 +847,7 @@ async function sync(
 ): Promise<NewsletterActionResult> {
   const version = (published ?? draft)!
   const status = (version.status as IssueStatus | null) ?? 'draft'
-  const campaignId = published?.brevoCampaignId ?? draft?.brevoCampaignId ?? null
+  const campaignId = storedCampaignId(published, draft)
 
   if (!campaignId) {
     return { status, campaignId: null, message: 'No Brevo campaign yet.' }

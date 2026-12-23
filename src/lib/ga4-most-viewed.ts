@@ -152,32 +152,85 @@ async function runMostViewedReport(key: ServiceAccountKey, hosts: string[]): Pro
   return [...views].sort((a, b) => b[1] - a[1]).map(([slug]) => slug)
 }
 
+/** GA's ranking, and whether GA could not be read (the ranking is then empty). */
+export type MostViewedRanking = { slugs: string[]; failed: boolean }
+
 /**
- * Cached for hours per brand set, so pages share one GA read per instance. A failure throws and is not cached;
- * `mostViewedSlugs` turns it into an empty list.
+ * One copy for every server instance (`use cache: remote`), kept for a day per brand set like the Most read lists it
+ * feeds (src/sanity/most-read.ts), so cold instances do not each spend GA quota. A failure is caught here, inside the cache:
+ * an error thrown from a `'use cache'` function fails the page render even when the caller catches it. The empty list
+ * is then cached for 15 minutes, so a spent GA quota (429) is not asked again on every render. `failed` lets an entry
+ * built from this one (src/sanity/most-read-cache.ts) live as briefly.
  */
-async function cachedMostViewedSlugs(brands: EditorialBrandKey[]): Promise<string[]> {
-  'use cache'
-  cacheLife('hours')
+async function cachedMostViewedRanking(brands: EditorialBrandKey[]): Promise<MostViewedRanking> {
+  'use cache: remote'
 
-  const key = serviceAccountKey()
+  try {
+    const key = serviceAccountKey()
+    const slugs = key ? await runMostViewedReport(key, brands.flatMap(hostsOf)) : []
 
-  return key ? runMostViewedReport(key, brands.flatMap(hostsOf)) : []
+    cacheLife('days')
+
+    return { slugs, failed: false }
+  } catch (error) {
+    console.warn('[most-read] reading page views from GA4 failed:', error instanceof Error ? error.message : error)
+    cacheLife({ revalidate: 15 * 60, expire: 60 * 60 })
+
+    return { slugs: [], failed: true }
+  }
 }
 
 /**
  * The most viewed post slugs of these publications over the last 30 days, most viewed first. Empty when the key is
- * not set or GA cannot be read; the caller then fills with the latest posts.
+ * not set or GA cannot be read (`failed`); the caller then fills with the latest posts.
  */
-export async function mostViewedSlugs(brands: EditorialBrandKey[]): Promise<string[]> {
+export async function mostViewedRanking(brands: EditorialBrandKey[]): Promise<MostViewedRanking> {
   if (!process.env.GA4_SERVICE_ACCOUNT_KEY?.trim()) {
-    return []
+    return { slugs: [], failed: false }
   }
 
-  try {
-    return await cachedMostViewedSlugs([...brands].sort())
-  } catch (error) {
-    console.warn('[most-read] reading page views from GA4 failed:', error instanceof Error ? error.message : error)
-    return []
+  return cachedMostViewedRanking([...brands].sort())
+}
+
+const previewSlugs = new Map<string, { slugs: Promise<string[]>; expiresAt: number }>()
+
+/**
+ * mostViewedRanking's slugs for draft mode. Draft mode runs every `'use cache'` function afresh, so each preview render would
+ * ask GA again and spend the quota readers rely on. Previews share one copy per server instance instead, kept a day
+ * like the readers' copy, or 15 minutes after a failure.
+ */
+export function previewMostViewedSlugs(brands: EditorialBrandKey[]): Promise<string[]> {
+  if (!process.env.GA4_SERVICE_ACCOUNT_KEY?.trim()) {
+    return Promise.resolve([])
   }
+
+  const sorted = [...brands].sort()
+  const id = sorted.join(',')
+  const memo = previewSlugs.get(id)
+
+  if (memo && memo.expiresAt > Date.now()) {
+    return memo.slugs
+  }
+
+  // Stored before it settles, so renders in the meantime share the one request.
+  const entry = { slugs: Promise.resolve<string[]>([]), expiresAt: Infinity }
+
+  entry.slugs = (async () => {
+    try {
+      const key = serviceAccountKey()
+      const slugs = key ? await runMostViewedReport(key, sorted.flatMap(hostsOf)) : []
+
+      entry.expiresAt = Date.now() + 24 * 60 * 60 * 1000
+
+      return slugs
+    } catch (error) {
+      console.warn('[most-read] reading page views from GA4 failed:', error instanceof Error ? error.message : error)
+      entry.expiresAt = Date.now() + 15 * 60 * 1000
+
+      return []
+    }
+  })()
+  previewSlugs.set(id, entry)
+
+  return entry.slugs
 }

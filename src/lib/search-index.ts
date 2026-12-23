@@ -38,11 +38,15 @@ export type SearchRecord = {
   slug: string
   /** Archive legacy id, for its URL. */
   archiveId?: number
-  /** "2020-01-31" or an ISO datetime: the publication date, or an event's start. */
+  /** "2020-01-31" or an ISO datetime: the publication date, or an event's start, as shown. */
   date: string | null
   endDate?: string | null
   hideDateTime?: boolean
-  /** Unix seconds of `date`, for the "newer first" tie-break. 0 when undated. */
+  /**
+   * Unix seconds of the first publication on the site, the "newest first" order: the article date, or an event's or
+   * awards edition's `publishedAt`, never its start, so an edition held next year does not outrank today's news.
+   * 0 when undated.
+   */
   timestamp: number
   /** The year of `date`, the results page's year facet. Left out when undated. */
   year?: string
@@ -58,6 +62,12 @@ export type SearchRecord = {
 }
 
 const EXTRACT_LENGTH = 300
+
+/** objectID prefix of archive records. CMS records use the document id, so a document id with it is never indexed. */
+const ARCHIVE_ID_PREFIX = 'archive-'
+
+/** True for a document id that would share an archive record's objectID; such a document is never synced. */
+export const isArchiveObjectId = (id: string) => id.startsWith(ARCHIVE_ID_PREFIX)
 
 /** Plain text cut to about `length` characters at a word boundary. */
 function cut(text: string | null | undefined, length: number): string | null {
@@ -82,11 +92,11 @@ function timestampOf(date: string | null | undefined): number {
   return Number.isNaN(time) ? 0 : Math.floor(time / 1000)
 }
 
-/** The `timestamp` and `year` of a date; the year is left out when undated. */
-function dated(date: string | null | undefined): Pick<SearchRecord, 'timestamp' | 'year'> {
+/** The `year` of a date and the `timestamp` of the publication; the year is left out when undated. */
+function dated(date: string | null | undefined, published = date): Pick<SearchRecord, 'timestamp' | 'year'> {
   const year = date?.match(/^\d{4}(?=-)/)?.[0]
 
-  return { timestamp: timestampOf(date), ...(year ? { year } : {}) }
+  return { timestamp: timestampOf(published), ...(year ? { year } : {}) }
 }
 
 const text = (value: string | null | undefined) => value?.trim() || null
@@ -101,7 +111,7 @@ export function archiveSearchRecord(record: ArchiveRecord): SearchRecord {
   const image = record.media.image?.startsWith('/archive-media/') ? record.media.image : null
 
   return {
-    objectID: `archive-${record.id}`,
+    objectID: `${ARCHIVE_ID_PREFIX}${record.id}`,
     kind: 'archive',
     section: 'posts',
     title: record.title,
@@ -125,6 +135,8 @@ export function archiveSearchRecord(record: ArchiveRecord): SearchRecord {
 export type CmsSearchSource = {
   _id: string
   _type: string
+  /** The fallback publication time of an event or awards edition created before it had `publishedAt`. */
+  _createdAt?: string | null
   title: string | null
   slug: string | null
   brands?: string[] | null
@@ -134,6 +146,7 @@ export type CmsSearchSource = {
   category?: string | null
   /** Plain text of a post, resource, conference event or awards edition body; the record keeps an extract. */
   bodyText?: string | null
+  /** First publication on the site: a post's date, the search order of every type. */
   publishedAt?: string | null
   startDate?: string | null
   endDate?: string | null
@@ -186,13 +199,16 @@ const CMS_SECTIONS: Record<string, { kind: SearchRecord['kind']; section: Search
   resource: { kind: 'resource', section: 'resources' },
 }
 
-/** The record of a published CMS document, or null when it has no title, slug or searchable type. */
+/**
+ * The record of a published CMS document, or null when it has no title, slug or searchable type, or when its id would
+ * overwrite an archive record.
+ */
 export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
   const target = CMS_SECTIONS[doc._type]
   const title = doc.title?.trim()
   const slug = doc.slug?.trim()
 
-  if (!target || !title || !slug) {
+  if (!target || !title || !slug || isArchiveObjectId(doc._id)) {
     return null
   }
 
@@ -213,7 +229,7 @@ export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
     ...(target.section === 'events' || target.section === 'awards'
       ? { endDate: doc.endDate ?? null, hideDateTime: Boolean(doc.hideDateTime) }
       : {}),
-    ...dated(date),
+    ...dated(date, doc.publishedAt ?? (shared ? doc._createdAt : null)),
     ...cmsImage(doc, target.kind),
     category: target.kind === 'post' ? text(doc.category) : null,
     location: shared ? countryName(doc.country) : target.kind === 'post' ? text(doc.region) : null,
@@ -223,11 +239,12 @@ export function cmsSearchRecord(doc: CmsSearchSource): SearchRecord | null {
 
 /**
  * Index settings, applied by the indexing script. Matching runs on the headline, standfirst, author, type and the
- * extract, in that order of weight; among equally relevant results the newer one ranks first. No replicas: each one
- * would copy every record and double the record bill.
+ * extract. Results with every word of the query and no typo come first, newest first; where the words sit, and how
+ * close together, only orders results published at the same time.
  */
 export const SEARCH_INDEX_SETTINGS = {
   searchableAttributes: ['title', 'standfirst', 'author', 'type', 'extract'],
+  ranking: ['typo', 'words', 'filters', 'custom', 'proximity', 'attribute', 'exact', 'geo'],
   customRanking: ['desc(timestamp)'],
   // `section` and `year` are facets with counts: the results page's type chips and year options.
   attributesForFaceting: ['filterOnly(publications)', 'section', 'year'],

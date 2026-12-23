@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
+import { siteApiUrl } from './site-api'
+
 /**
  * Studio side of the ad unit code check: asks GET /api/gam/ad-unit with the signed-in user's Sanity token and keeps
  * the answers for the page session, shared by the fields' validation (src/sanity/schema/documents/brand.ts) and by
@@ -22,7 +24,7 @@ const notify = () => listeners.forEach((listener) => listener())
 
 async function request(code: string, token: string): Promise<AdUnitLookup> {
   try {
-    const response = await fetch(`/api/gam/ad-unit?code=${encodeURIComponent(code)}`, {
+    const response = await fetch(siteApiUrl(`/api/gam/ad-unit?code=${encodeURIComponent(code)}`), {
       headers: { authorization: `Bearer ${token}` },
     })
     const body = (await response.json().catch(() => null)) as Partial<{

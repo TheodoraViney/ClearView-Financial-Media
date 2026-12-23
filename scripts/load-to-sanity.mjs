@@ -29,7 +29,7 @@
  *
  * ## What is deliberately not automatic
  *
- * Five decisions are implemented as one switch each, because they are content
+ * Four decisions are implemented as one switch each, because they are content
  * decisions and not technical ones. They are listed by `--help` and every one
  * is reported by name on every run:
  *
@@ -40,8 +40,6 @@
  *                             WordPress and none of their URLs appear in
  *                             baseline.csv. Default writes them as Sanity
  *                             drafts.
- *   --acclaim-embed           the raw Issuu iframe. Default lands it in
- *                             `acclaim.embedCode`, which exists for it.
  *   --accept                  named blockers, acknowledged one at a time.
  *   --gallery-alt             how a gallery photograph's alt text is phrased.
  *
@@ -72,7 +70,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createClient } from '@sanity/client'
 
-import { blockText, convert } from './html-to-portable-text.mjs'
+import { blockText, convert, isProfoundUrl } from './html-to-portable-text.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE_DIR = `${ROOT}/.migration-source`
@@ -394,11 +392,14 @@ const IGNORED = [
       'A different taxonomy from `awards_event_programme`, with its own term ids (62,63,64,66,67,68,69) and no labels in the dump, so it cannot be resolved to an awardsProgrammeGroup. acclaim.programme is derived instead from the event that links to the acclaim through cyph_connect_acclaim, which reaches 7 of 8 records. The 8th, 46385, is linked from two events on two different programmes and is the one record whose own taxonomy field is empty.',
   },
   {
+    leaf: F.acclaimIssuuId,
+    types: ['acclaim'],
+    reason: 'The Issuu document hash. Issuu is no longer used; the magazine is an uploaded PDF.',
+  },
+  {
     leaf: F.acclaimEmbedCode,
     types: ['acclaim'],
-    when: (options) => options.acclaimEmbed === 'drop',
-    reason:
-      'The raw Issuu <iframe>. Dropped only under --acclaim-embed=drop, on the argument that it is an embed and not prose and that acclaim.issuuId already holds the 32-character document hash. The default is to keep it: acclaim.embedCode exists in the schema for exactly this value ("Raw iframe as published by Issuu"), and dropping it leaves that field dead on all 8 records.',
+    reason: 'The raw Issuu <iframe>. Issuu is no longer used; the magazine is an uploaded PDF.',
   },
 ]
 
@@ -617,6 +618,43 @@ const hostOf = (url) => {
   }
 }
 
+const IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|ico|avif|heic)$/i
+
+/**
+ * A link to a non-image file in the library (`/wp-content/uploads/report.pdf`), as one canonical URL so the
+ * `url-<hash10>` key is the same whatever the spelling of the host; else undefined. media-delta.mjs keys these the same.
+ */
+function libraryFileUrl(href) {
+  let url
+  try {
+    url = new URL(href, `https://${LIBRARY_HOST}`)
+  } catch {
+    return undefined
+  }
+  if (url.hostname.replace(/^www\./, '') !== LIBRARY_HOST || !url.pathname.startsWith('/wp-content/uploads/')) return undefined
+  if (IMAGE_EXTENSION.test(url.pathname) || !/\.[a-z0-9]{2,5}$/i.test(url.pathname)) return undefined
+  return `https://${LIBRARY_HOST}${url.pathname}`
+}
+
+/**
+ * A prose link to a library file (PDF, .docx) keeps its href: the old URL 301s to the CDN through
+ * data/wp-uploads-redirects.json. The file is still wanted, so the asset phase uploads it and records it in
+ * asset-map.json, which scripts/build-wp-uploads-redirects.mjs reads.
+ */
+function wantLinkedFile(plan, href, context) {
+  const url = href && libraryFileUrl(href)
+  if (!url) return
+  const key = `url-${hash10(url)}`
+  if (!plan.assetsWanted.has(key)) {
+    let filename = url.split('/').pop()
+    try {
+      filename = decodeURIComponent(filename)
+    } catch {}
+    plan.assetsWanted.set(key, { key, kind: 'file', url, filename, mimeType: undefined, origin: 'inline-link' })
+  }
+  plan.linkedFiles.push({ where: context.where, url })
+}
+
 /**
  * Convert one wysiwyg blob and hand back Portable Text plus the inline images
  * it found. Images arrive from the converter as `{_type:'image', wpImage:{...}}`
@@ -634,9 +672,9 @@ function prose(html, context, plan) {
 
   // The converter removes what richText has no member for and reports it
   // rather than dropping it silently. Those reports stop at the converter, so
-  // they are carried up here: 12 iframes (11 Photobucket, 1 Twitter widget)
-  // and 50 tables across the corpus are content that will not be on the
-  // migrated page. The 25 Vimeo and Issuu iframes are kept as `embed` blocks.
+  // they are carried up here: 21 iframes (11 Photobucket, 9 Issuu, 1 Twitter
+  // widget) and 50 tables across the corpus are content that will not be on
+  // the migrated page. The 16 Vimeo iframes are kept as `embed` blocks.
   for (const embed of notes.embeds) plan.embeds.push({ where: context.where, provider: embed.provider, id: embed.id })
   for (const iframe of notes.iframes) {
     plan.removed.push(`${context.where}: <iframe> removed, ${iframe.reason || 'no richText member for it'} — ${String(iframe.src || iframe).slice(0, 80)}`)
@@ -689,6 +727,7 @@ function prose(html, context, plan) {
     }
 
     if (block._type !== 'image' || !block.wpImage) {
+      for (const def of block.markDefs || []) if (def._type === 'link') wantLinkedFile(plan, def.href, context)
       out.push(block)
       continue
     }
@@ -831,6 +870,8 @@ function newPlan(options) {
     removed: [],
     embeds: [],
     videos: [],
+    linkedFiles: [],
+    libraryFiles: 0,
     proseGalleries: [],
     altSources: new Map(),
     stats: {},
@@ -1085,7 +1126,7 @@ function buildCompanies(plan, records) {
       title,
       slug: { _type: 'slug', current: slugify(record.slug || title) || `company-${record.id}` },
       logo: logoId ? image(plan, logoId, 'companyLogo', { where, parentTitle: title }) : undefined,
-      websiteUrl: cleanUrl(plan, record.fields?.pods_meta_website_url, `${where} websiteUrl`),
+      websiteUrl: withoutProfoundForm(cleanUrl(plan, record.fields?.pods_meta_website_url, `${where} websiteUrl`)),
       about: prose(record.fields?.pods_meta_comp_about, { where: `${where} about`, fallbackAlt: title }, plan),
       address: textOf(record.fields?.pods_meta_company_address),
       googleMapLocation: textOf(record.fields?.pods_meta_google_map_location),
@@ -1290,20 +1331,20 @@ function buildWinnerCompanies(plan, winners, sourceCompanies, companyIds) {
 
 function buildAcclaim(plan, records, acclaimProgramme) {
   const ids = new Map()
+  // `pdf` is required in the schema and WordPress has no PDF for it: the magazine
+  // is uploaded in Studio after the load, so every acclaim lands without one.
+  if (records.length) {
+    plan.problems.push(`acclaim: ${records.length} records land without the required \`pdf\`; upload each magazine PDF in Studio`)
+  }
 
   for (const record of records) {
     const seen = new Set(['rec:id', 'rec:title', 'rec:slug', 'rec:status'])
     const where = `acclaim ${record.id}`
     const title = (record.title || '').trim()
 
-    consume(seen, F.acclaimThumb, F.acclaimIssuuId)
-    if (plan.options.acclaimEmbed === 'keep') consume(seen, F.acclaimEmbedCode)
+    consume(seen, F.acclaimThumb)
 
     const thumbId = textOf(record.fields?.[`acf[${F.acclaimThumb}]`])
-    const issuuId = textOf(record.fields?.[`acf[${F.acclaimIssuuId}]`])
-    if (issuuId && !/^[0-9a-f]{32}$/.test(issuuId)) {
-      plan.problems.push(`${where}: issuuId ${JSON.stringify(issuuId)} does not match the 32-hex schema rule`)
-    }
 
     const programmeId = acclaimProgramme.get(String(record.id))
     addDocument(
@@ -1315,11 +1356,6 @@ function buildAcclaim(plan, records, acclaimProgramme) {
         slug: { _type: 'slug', current: record.slug || slugify(title) },
         programme: programmeId ? reference(programmeId) : undefined,
         thumbnailImage: thumbId ? image(plan, thumbId, 'acclaimThumbnail', { where, parentTitle: title }) : undefined,
-        issuuId: issuuId || undefined,
-        embedCode:
-          plan.options.acclaimEmbed === 'keep'
-            ? textOf(record.fields?.[`acf[${F.acclaimEmbedCode}]`])
-            : undefined,
         legacyWpId: Number(record.id),
       }),
     )
@@ -1787,7 +1823,7 @@ function buildEvents(plan, records, ids) {
         title,
       ),
       photographs: gallery(plan, record.fields[`acf[${F.photographs}]`], where, title),
-      registerButtonLink: cleanUrl(plan, record.fields[`acf[${F.registerButtonLink}]`], `${where} registerButtonLink`),
+      registerButtonLink: withoutProfoundForm(cleanUrl(plan, record.fields[`acf[${F.registerButtonLink}]`], `${where} registerButtonLink`)),
       register: prose(record.fields[`acf[${F.register}]`], { where: `${where} register`, fallbackAlt: title }, plan),
       faqs: prose(record.fields[`acf[${F.faqs}]`], { where: `${where} faqs`, fallbackAlt: title }, plan),
       customTabs: keyed(
@@ -2054,6 +2090,15 @@ const textOf = (value) => {
 function countryOf(value) {
   if (isEmpty(value)) return undefined
   return String(value.value)
+}
+
+/**
+ * A company website or register button that points to a Profound form (`*.profundcom.net/dms/editor_forms/…`) is left
+ * empty: the client no longer uses those forms. Profound's own site, on the bare host, stays. A resource's download
+ * link is not passed through here.
+ */
+function withoutProfoundForm(url) {
+  return url && isProfoundUrl(url) && new URL(url).pathname.startsWith('/dms/editor_forms/') ? undefined : url
 }
 
 function cleanUrl(plan, value, where) {
@@ -2499,7 +2544,6 @@ function report(plan) {
   line('='.repeat(78))
   line(`  --inline-foreign-images=${plan.options.inlineForeignImages}`)
   line(`  --unpublished=${plan.options.unpublished}`)
-  line(`  --acclaim-embed=${plan.options.acclaimEmbed}`)
   line(`  --gallery-alt=${plan.options.galleryAlt}`)
   line(`  --accept=${[...plan.options.accept].join(',') || '(nothing)'}`)
   if (plan.stats.taxonomyFile) {
@@ -2545,6 +2589,8 @@ function report(plan) {
   line(`  ${plan.embeds.length} kept in prose: ${[...providers].map(([provider, count]) => `${provider} ${count}`).join(', ') || 'none'}`)
   line(`  ${plan.videos.length} video files in prose`)
   for (const video of plan.videos) line(`    ${video.where}: ${video.url.split('/').pop()}`)
+  line(`  ${plan.linkedFiles.length} links to library files in prose (href kept, file carried for the 301 map)`)
+  line(`  ${plan.libraryFiles} library documents and videos no field references (carried for the 301 map)`)
 
   line()
   line('IMAGES')
@@ -2718,7 +2764,6 @@ Usage: node scripts/load-to-sanity.mjs --dataset <name> [options]
   --accept=<code>[,<code>]    proceed despite a named blocker. Repeatable.
   --inline-foreign-images=drop|keep     default drop
   --unpublished=draft|skip|publish      default draft
-  --acclaim-embed=keep|drop             default keep
   --gallery-alt=positional|bare         default positional
   --concurrency <n>           asset workers, default 3
   --asset-delay <ms>          minimum ms per request per worker, default 300
@@ -2733,7 +2778,6 @@ function parseArgs(argv) {
     accept: new Set(),
     inlineForeignImages: 'drop',
     unpublished: 'draft',
-    acclaimEmbed: 'keep',
     galleryAlt: 'positional',
     concurrency: 3,
     assetDelay: 300,
@@ -2757,7 +2801,6 @@ function parseArgs(argv) {
       case '--accept': for (const code of next().split(',')) options.accept.add(code.trim()); break
       case '--inline-foreign-images': options.inlineForeignImages = next(); break
       case '--unpublished': options.unpublished = next(); break
-      case '--acclaim-embed': options.acclaimEmbed = next(); break
       case '--gallery-alt': options.galleryAlt = next(); break
       case '--concurrency': options.concurrency = Number(next()); break
       case '--asset-delay': options.assetDelay = Number(next()); break
@@ -2773,7 +2816,6 @@ function parseArgs(argv) {
   if (options.production && options.dataset !== 'production') throw new Error('--production only goes with --dataset production')
   if (!['drop', 'keep'].includes(options.inlineForeignImages)) throw new Error('--inline-foreign-images takes drop or keep')
   if (!['draft', 'skip', 'publish'].includes(options.unpublished)) throw new Error('--unpublished takes draft, skip or publish')
-  if (!['keep', 'drop'].includes(options.acclaimEmbed)) throw new Error('--acclaim-embed takes keep or drop')
   if (!['positional', 'bare'].includes(options.galleryAlt)) throw new Error('--gallery-alt takes positional or bare')
 
   return options
@@ -2857,6 +2899,15 @@ async function main(argv) {
   })
 
   buildResources(plan, resourceRecords, companyIds, personIds, resourcesRest)
+
+  // Library documents and videos no field references (reports, entry forms; listed in any wp-media-*.json): carried so
+  // their /wp-content/uploads/ URLs keep working through data/wp-uploads-redirects.json.
+  for (const [id, media] of Object.entries(plan.media)) {
+    if (plan.assetsWanted.has(id) || !media?.url || hostOf(media.url) !== LIBRARY_HOST) continue
+    if (!/^(application|video)\//.test(String(media.mimeType || ''))) continue
+    plan.assetsWanted.set(id, { key: id, kind: 'file', url: media.url, filename: media.filename || media.url.split('/').pop(), mimeType: media.mimeType, origin: 'library' })
+    plan.libraryFiles += 1
+  }
 
   if (options.unpublished === 'skip') {
     const before = plan.documents.length

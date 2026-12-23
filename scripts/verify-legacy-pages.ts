@@ -8,10 +8,19 @@
  *      `Location` equal to the target from src/lib/legacy-routes.ts, the same
  *      tables the site redirects with; a bare `/` must answer 200 itself;
  *   2. the target answers 200 with no further redirect and carries no
- *      `noindex`.
+ *      `noindex` (`X-Robots-Tag` counts only on a brand's live domain: every
+ *      other host sends it by design, next.config.ts).
  *
  * It proves the site follows the tables. Whether a table entry is the right
  * destination is decided in legacy-routes.ts, not here.
+ *
+ * Every clearviewpublishing.com URL of the baseline (its WordPress addresses,
+ * all ending in `/`) is checked as well: it answers 200 itself or with one 301
+ * to a page that answers 200, with no `noindex` and a canonical equal to that
+ * final address (for the alias listings in CLEARVIEW_ALIAS_CANONICALS, the
+ * main listing's). A final address that differs from the legacy one only by its
+ * trailing slash is an error: ClearView keeps the WordPress form (brandPath in
+ * src/brands.ts).
  *
  *   bun scripts/verify-legacy-pages.ts [options]
  *
@@ -22,6 +31,7 @@
  *   --preview          ignore `X-Robots-Tag`, which Vercel sets to noindex on every preview deployment
  *   --php-suffix       request a path ending in `.php` with LEGACY_PHP_SUFFIX appended, the form the
  *                      Cloudflare rewrite hands to Vercel
+ *   --domain <name>    check only that domain's rows, e.g. clearviewpublishing.com
  *   --out <csv>        failures, default verify-legacy-pages.csv in the working directory
  *
  * A ClearView target is absolute (brandOrigin('clearview'), from NEXT_PUBLIC_SITE_ENV
@@ -34,7 +44,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { brandOrigin, type EditorialBrandKey } from '@/brands'
+import { brandOrigin, isPrimaryHost, resolveBrandFromHost, type BrandKey, type EditorialBrandKey } from '@/brands'
 import { LEGACY_PHP_SUFFIX } from '@/lib/legacy-redirects'
 import { resolveLegacyPage } from '@/lib/legacy-routes'
 
@@ -54,6 +64,7 @@ const { values } = parseArgs({
     status: { type: 'string', default: '302' },
     preview: { type: 'boolean', default: false },
     'php-suffix': { type: 'boolean', default: false },
+    domain: { type: 'string' },
     out: { type: 'string', default: 'verify-legacy-pages.csv' },
   },
 })
@@ -148,7 +159,7 @@ async function checkTarget(url: string, domain: string): Promise<Result> {
     return { fail: `target: status ${response.status}${response.headers.get('location') ? ` -> ${response.headers.get('location')}` : ''}` }
   }
 
-  const robotsHeader = values.preview ? '' : (response.headers.get('x-robots-tag') ?? '')
+  const robotsHeader = values.preview || !isPrimaryHost(new URL(url).host) ? '' : (response.headers.get('x-robots-tag') ?? '')
   const robotsMeta = response.body.match(/<meta[^>]+name="robots"[^>]*>/i)?.[0] ?? ''
 
   if (/noindex/i.test(robotsHeader) || /noindex/i.test(robotsMeta)) {
@@ -161,7 +172,7 @@ async function checkTarget(url: string, domain: string): Promise<Result> {
 async function checkRow(row: { url: string; domain: string }): Promise<Result & { expected: string }> {
   const legacy = new URL(row.url)
   const origin = origins.get(row.domain)!
-  const resolved = resolveLegacyPage(legacy.pathname, legacy.searchParams)
+  const resolved = resolveLegacyPage(legacy.pathname, legacy.searchParams, DOMAINS[row.domain])
   const requestPath =
     values['php-suffix'] && legacy.pathname.endsWith('.php') ? `${legacy.pathname}${LEGACY_PHP_SUFFIX}` : legacy.pathname
   const legacyUrl = `${origin}${requestPath}${legacy.search}`
@@ -180,8 +191,12 @@ async function checkRow(row: { url: string; domain: string }): Promise<Result & 
     return { expected, fail: `legacy: status ${response.status}, expected ${expectedStatus}` }
   }
 
-  if (response.headers.get('location') !== expected) {
-    return { expected, fail: `legacy: location ${response.headers.get('location')}` }
+  // A target on the requested host comes as a relative Location.
+  const header = response.headers.get('location')
+  const location = header && new URL(header, legacyUrl).toString()
+
+  if (location !== expected) {
+    return { expected, fail: `legacy: location ${location}` }
   }
 
   // A ClearView target names brandOrigin('clearview'); its page is fetched on the site under test.
@@ -193,13 +208,99 @@ async function checkRow(row: { url: string; domain: string }): Promise<Result & 
   return { expected, ...(await checkTarget(targetUrl, row.domain)) }
 }
 
+/**
+ * ClearView listings served under a second legacy path whose canonical is the main listing by design (the sitemap
+ * leaves them out): briefings and webinars show the Events tab of summits, bare /resource the Research tab.
+ */
+const CLEARVIEW_ALIAS_CANONICALS: Record<string, string> = {
+  '/events-category/briefings/': '/events-category/summits/',
+  '/events-category/webinar/': '/events-category/summits/',
+  '/resource/': '/resource-categories/research/',
+}
+
+/** A path with its percent-escapes in one case (`%e2` and `%E2` are the same address). */
+const escapesUpper = (path: string) => path.replace(/%[0-9a-f]{2}/gi, (escape) => escape.toUpperCase())
+
+/** Whether two paths are the same but for trailing slashes, and not equal. */
+const differsOnlyBySlash = (a: string, b: string) => a !== b && a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
+
+/** The site under test's origin for a brand origin's URL (a cross-brand CMS redirect names brandOrigin). */
+function siteUrl(url: URL): string {
+  const brand: BrandKey | null = resolveBrandFromHost(url.host)
+  const domain = brand && Object.keys(DOMAINS).find((key) => DOMAINS[key] === brand)
+  const brandSite = brand && url.origin === brandOrigin(brand) && domain ? origins.get(domain) : null
+
+  return brandSite ? `${brandSite}${url.pathname}${url.search}` : url.toString()
+}
+
+/**
+ * A clearviewpublishing.com baseline URL: 200 itself, or one 301 to a page that answers 200; the final page carries no
+ * `noindex`, its canonical is its own address, and that address is not the legacy one with the slash taken off.
+ */
+async function checkClearviewRow(row: { url: string; domain: string }): Promise<Result & { expected: string }> {
+  const legacy = new URL(row.url)
+  const origin = origins.get(row.domain)!
+  const legacyUrl = `${origin}${legacy.pathname}${legacy.search}`
+  const first = await request(legacyUrl, row.domain)
+  let final = new URL(legacyUrl)
+  let page = first
+
+  if (first.status !== 200) {
+    const header = first.headers.get('location')
+
+    if (first.status !== 301 || !header) {
+      return { expected: '', fail: `legacy: status ${first.status}${header ? ` -> ${header}` : ''}` }
+    }
+
+    final = new URL(siteUrl(new URL(header, legacyUrl)))
+    page = await request(final.toString(), row.domain)
+
+    if (page.status !== 200) {
+      const next = page.headers.get('location')
+
+      return { expected: final.toString(), fail: `target: status ${page.status}${next ? ` -> ${next}` : ''}` }
+    }
+  }
+
+  const expected = final.toString()
+
+  if (differsOnlyBySlash(legacy.pathname, final.pathname)) {
+    return { expected, fail: 'slash: final address differs from the legacy one only by the trailing slash' }
+  }
+
+  const robotsHeader = values.preview || !isPrimaryHost(final.host) ? '' : (page.headers.get('x-robots-tag') ?? '')
+  const robotsMeta = page.body.match(/<meta[^>]+name="robots"[^>]*>/i)?.[0] ?? ''
+
+  if (/noindex/i.test(robotsHeader) || /noindex/i.test(robotsMeta)) {
+    return { expected, fail: 'target: noindex' }
+  }
+
+  const tag = page.body.match(/<link[^>]+rel="canonical"[^>]*>/i)?.[0]
+  const href = tag?.match(/href="([^"]*)"/i)?.[1]?.replaceAll('&amp;', '&')
+
+  if (!href) {
+    return { expected, fail: 'target: no canonical' }
+  }
+
+  // The canonical names brandOrigin for the site's environment; the path and query must be the final address's.
+  const canonical = new URL(href)
+  const brand = resolveBrandFromHost(final.host) ?? DOMAINS[row.domain]
+  const path = escapesUpper(final.pathname)
+  const expectedPath = CLEARVIEW_ALIAS_CANONICALS[path] ?? path
+  const own =
+    canonical.origin === brandOrigin(brand) && escapesUpper(canonical.pathname) === expectedPath && canonical.search === final.search
+
+  return own ? { expected } : { expected, fail: `target: canonical ${href}` }
+}
+
 const lines = (await readFile(values.baseline, 'utf8')).split('\n').filter(Boolean)
 const column = Object.fromEntries(csvCells(lines[0]).map((name, index) => [name, index]))
 const rows = lines
   .slice(1)
   .map(csvCells)
   .map((cells) => ({ url: cells[column.url], domain: cells[column.domain], family: cells[column.family] }))
-  .filter((row) => FAMILIES.has(row.family) && DOMAINS[row.domain] && DOMAINS[row.domain] !== 'clearview')
+  .filter((row) => DOMAINS[row.domain] === 'clearview' || (FAMILIES.has(row.family) && DOMAINS[row.domain]))
+  .filter((row) => !values.domain || row.domain === values.domain)
 
 console.log(`checking ${rows.length} legacy page rows against ${values.site}${values['php-suffix'] ? `, .php paths with ${LEGACY_PHP_SUFFIX}` : ''}`)
 
@@ -208,7 +309,8 @@ const byReason: Record<string, number> = {}
 
 // Sequential: a few hundred rows, and the dev server renders each target on first hit.
 for (const row of rows) {
-  const result: Result & { expected: string } = await checkRow(row).catch((error: Error) => ({
+  const check = DOMAINS[row.domain] === 'clearview' ? checkClearviewRow : checkRow
+  const result: Result & { expected: string } = await check(row).catch((error: Error) => ({
     expected: '',
     fail: `error: ${error.message}`,
   }))

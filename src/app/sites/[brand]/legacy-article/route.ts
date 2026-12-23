@@ -3,23 +3,20 @@ import path from 'node:path'
 
 import type { NextRequest } from 'next/server'
 
-import { brandOrigin, canonicalBrand, isEditorialBrandKey, type EditorialBrandKey } from '@/brands'
-import { archiveArticlePath, getArchiveRecord } from '@/lib/archive'
-import {
-  LEGACY_REDIRECTS_DIR,
-  LEGACY_URL_HEADER,
-  legacyArticleId,
-  legacyKeyCandidates,
-  legacyShard,
-  parseLegacyTarget,
-  withoutLegacyPhpSuffix,
-} from '@/lib/legacy-redirects'
-import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib/legacy-routes'
+import { brandOrigin, isBrandKey, type BrandKey } from '@/brands'
+import { archiveIndexEntry } from '@/lib/archive-index'
+import { movedToCms } from '@/lib/archive-moved'
+import { LEGACY_REDIRECTS_DIR, LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
+import { resolveLegacyRedirect, type LegacyRedirectData } from '@/lib/legacy-resolve'
+import { archiveSitemapSlug } from '@/lib/sitemap'
 
 /**
  * Redirects a legacy article URL (`/html/article.php/...`, `/article.php/...`)
  * to its archive page on the article's canonical brand (brandOrigin), the URL
- * the page names as canonical, in one hop. The proxy rewrites those paths here
+ * the page names as canonical, in one hop; an article brought into the CMS
+ * (`src/lib/archive-moved.ts`) goes to its post, or to its ClearView resource. Nothing here reads the request's
+ * Host or forwarding headers: a target on the request's own host is sent as a
+ * relative Location, which the browser resolves against the URL it asked for. The proxy rewrites those paths here
  * with the original path and query in the `x-legacy-url` request header.
  *
  * The other legacy pages (`section.php`, `page.php`, `index.php` and the like,
@@ -27,37 +24,21 @@ import { isLegacyPagePath, legacyPrintArticleId, resolveLegacyPage } from '@/lib
  * or go to ClearView Publishing. A print or share view
  * (`printarticle.php?id=N`, `sharearticle.php?id=N`) goes to the canonical
  * archive page of article N, found by id in the archive rather than in the map.
+ * On ClearView Publishing only the old awards pages (`/wealthawards/*.php`)
+ * come here, each to its event page; an unknown one is a 404.
  *
- * The target comes from the generated map in `data/legacy-redirects/`, read
- * one shard at a time from the deployment (see `outputFileTracingIncludes` in
- * next.config). The map holds the URLs of the legacy sitemaps. Search engines
- * also know other spellings of the same articles: `?id=N` alone, `?id=N&page=2`,
- * a retitled path with the same id, a title in another case. A URL the map
- * misses is tried with an unencoded `?` read back into the title, each key as
- * spelled and then in lower case (the map stores keys in lower case), then by
- * its id in the archive (as a print view). What is
- * still missing is a 404, not a redirect to the home page, which search
- * engines would treat as a soft 404.
+ * Where a URL leads is decided in `src/lib/legacy-resolve.ts` (resolveLegacyRedirect), from the generated map in
+ * `data/legacy-redirects/` and the archive data. This file gives it the readers of that data as shipped with the
+ * deployment (see `outputFileTracingIncludes` in next.config) and turns its result into a response. On the editorial
+ * domains a Cloudflare Worker (`infra/legacy-redirects-worker`) answers the redirects with the same function before
+ * they reach the site; a miss, and every request when the Worker is off or fails, is answered here.
  *
  * `LEGACY_REDIRECT_STATUS` is 302 until destinations are confirmed under live
- * traffic, then 301.
+ * traffic, then 301. The Worker has a variable of the same name: change both together.
  */
 
 // Shards never change within a deployment. Kept per instance, so repeat hits skip the disk.
 const shards = new Map<string, Promise<Record<string, string>>>()
-
-/** A failed read of a map shard or of the archive: the handler answers 503, a temporary failure, not 404. */
-class UnavailableError extends Error {}
-
-/** Runs a read of a shard or of the archive; a failure is logged and becomes an UnavailableError. */
-async function read<T>(what: string, run: () => Promise<T>): Promise<T> {
-  try {
-    return await run()
-  } catch (error) {
-    console.error(`legacy redirect: ${what} unavailable`, error)
-    throw new UnavailableError(what)
-  }
-}
 
 function loadShard(name: string): Promise<Record<string, string>> {
   let shard = shards.get(name)
@@ -76,38 +57,8 @@ function loadShard(name: string): Promise<Record<string, string>> {
   return shard
 }
 
-/** The map value for the first of the keys the map holds. */
-async function lookupLegacyTarget(keys: readonly string[]): Promise<string | undefined> {
-  for (const key of keys) {
-    const shard = legacyShard(key)
-    const value = (await read(`shard ${shard}`, () => loadShard(shard)))[key]
-
-    if (value !== undefined) {
-      return value
-    }
-  }
-
-  return undefined
-}
-
-type Target = { brand: EditorialBrandKey | null; path: string }
-
-/** Archive article `id` on its canonical brand, or undefined when the archive has no such article. Throws when the archive cannot answer. */
-async function archiveTarget(id: number, brand: EditorialBrandKey): Promise<Target | undefined> {
-  const record = await read(`archive record ${id}`, () => getArchiveRecord(id))
-  const home = record && canonicalBrand(record.publications, brand)
-
-  return record && home && isEditorialBrandKey(home) ? { brand: home, path: archiveArticlePath(record) } : undefined
-}
-
-/** A map value as a target, if its brand is known. A value without a brand stays on the request's host. */
-function mapTarget(value: string | undefined): Target | undefined {
-  const parsed = value === undefined ? undefined : parseLegacyTarget(value)
-
-  return parsed && (parsed.brand === null || isEditorialBrandKey(parsed.brand))
-    ? { brand: parsed.brand, path: parsed.path }
-    : undefined
-}
+/** The map and the archive data of this deployment. */
+const DATA: LegacyRedirectData = { shard: loadShard, archiveIndexEntry, archiveSitemapSlug, movedToCms }
 
 /** Not a 404, which would tell search engines the page is gone. */
 function unavailable(): Response {
@@ -117,75 +68,28 @@ function unavailable(): Response {
 export async function GET(request: NextRequest, { params }: RouteContext<'/sites/[brand]/legacy-article'>) {
   const { brand } = await params
   const legacyUrl = request.headers.get(LEGACY_URL_HEADER)
-  const host = request.headers.get('host')
 
-  if (!isEditorialBrandKey(brand) || !legacyUrl || !host) {
+  if (!isBrandKey(brand) || !legacyUrl) {
     return notFound()
   }
 
-  const legacy = new URL(legacyUrl, 'http://legacy.invalid')
-  // `/html/article.php/_` (the Cloudflare marker on a bare `.php` path) reads as `/html/article.php`.
-  const unmarked = withoutLegacyPhpSuffix(legacy.pathname)
+  // A failed read is answered 503 (logged by the resolver). Any other error is a bug: it surfaces as a 500.
+  const result = await resolveLegacyRedirect(brand, legacyUrl, DATA, process.env.LEGACY_REDIRECT_STATUS)
 
-  if (unmarked !== legacy.pathname) {
-    legacy.pathname = unmarked
-  }
-  // A brand: the path on that brand's origin. Null: the path (or absolute URL) on the request's own host.
-  let target: Target | undefined
-
-  try {
-    if (isLegacyPagePath(legacy.pathname)) {
-      const printId = legacyPrintArticleId(legacy.pathname, legacy.searchParams)
-
-      if (printId !== null) {
-        target = await archiveTarget(printId, brand)
-      } else {
-        const page = resolveLegacyPage(legacy.pathname, legacy.searchParams)
-        target = page ? { brand: null, path: page.path } : undefined
-      }
-    } else {
-      // As spelled first: only spellings that differ just in case from another article's are stored that way.
-      const keys = legacyKeyCandidates(legacy.pathname, legacy.search)
-      target = mapTarget(await lookupLegacyTarget([...keys, ...keys.map((key) => key.toLowerCase())]))
-
-      const id = target ? null : legacyArticleId(legacy.search)
-
-      if (id !== null) {
-        target = await archiveTarget(id, brand)
-      }
-    }
-  } catch (error) {
-    // A shard or the archive could not be read (logged in `read`). Any other error is a bug: let it surface as a 500.
-    if (error instanceof UnavailableError) {
-      return unavailable()
-    }
-
-    throw error
+  if (result.kind === 'unavailable') {
+    return unavailable()
   }
 
-  // The request URL itself carries the server's own host, not the reader's.
-  const protocol = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(/:$/, '')
-  const readerOrigin = `${protocol}://${host}`
-
-  if (target === undefined) {
+  if (result.kind === 'miss') {
     // Logged so misses under live traffic can be reviewed after cutover.
-    console.warn(`legacy redirect miss: ${host} ${legacy.pathname}${legacy.search}`)
+    console.warn(`legacy redirect miss: ${brand} ${result.url}`)
 
-    return brandNotFound(readerOrigin)
+    return brandNotFound(brand)
   }
-
-  const status = process.env.LEGACY_REDIRECT_STATUS === '301' ? 301 : 302
-  // A target with a brand goes to that brand's origin for this environment, the origin its canonical names. Otherwise
-  // the host the reader came in on; an absolute target (ClearView Publishing) keeps its own origin.
-  const base = target.brand ? brandOrigin(target.brand) : readerOrigin
 
   return new Response(null, {
-    status,
-    headers: {
-      Location: new URL(target.path, base).toString(),
-      // Browsers keep no copy of a 302, so a corrected map reaches them on the next visit.
-      'Cache-Control': status === 301 ? 'public, max-age=86400' : 'no-store',
-    },
+    status: result.status,
+    headers: { Location: result.location, 'Cache-Control': result.cacheControl },
   })
 }
 
@@ -194,12 +98,54 @@ const BRAND_NOT_FOUND_PATH = '/archive/missing'
 
 const BRAND_NOT_FOUND_TIMEOUT_MS = 3000
 
+/** How long an instance reuses a brand's Page not found before it fetches the page again. */
+const BRAND_NOT_FOUND_TTL_MS = 10 * 60 * 1000
+
+/** Per brand, the page fetched (or being fetched) and when it goes stale. A failed fetch is never kept. */
+const brandNotFoundPages = new Map<BrandKey, { html: Promise<string | null>; expires: number }>()
+
 /**
- * The brand's own Page not found, with header, footer and search, fetched from the site on the reader's host. A route
- * handler cannot render the not-found page itself. Should the fetch fail, the plain page below.
+ * The brand's own Page not found, with header, footer and search, fetched from the brand's origin for this environment
+ * (on a branch preview, the staging host). A route handler cannot render the not-found page itself. The page is the
+ * same for every miss, so an instance keeps it for BRAND_NOT_FOUND_TTL_MS: bots walking dead legacy URLs would
+ * otherwise cost a second function call per miss. Should the fetch fail, the plain page below.
  */
-async function brandNotFound(origin: string): Promise<Response> {
-  const url = new URL(BRAND_NOT_FOUND_PATH, origin)
+async function brandNotFound(brand: BrandKey): Promise<Response> {
+  const html = await brandNotFoundHtml(brand)
+
+  if (html === null) {
+    return notFound()
+  }
+
+  return new Response(html, {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  })
+}
+
+function brandNotFoundHtml(brand: BrandKey): Promise<string | null> {
+  const now = Date.now()
+  const kept = brandNotFoundPages.get(brand)
+
+  if (kept && kept.expires > now) {
+    return kept.html
+  }
+
+  // Concurrent misses share one fetch.
+  const html = fetchBrandNotFound(brand)
+  brandNotFoundPages.set(brand, { html, expires: now + BRAND_NOT_FOUND_TTL_MS })
+
+  void html.then((page) => {
+    if (page === null && brandNotFoundPages.get(brand)?.html === html) {
+      brandNotFoundPages.delete(brand)
+    }
+  })
+
+  return html
+}
+
+async function fetchBrandNotFound(brand: BrandKey): Promise<string | null> {
+  const url = new URL(BRAND_NOT_FOUND_PATH, brandOrigin(brand))
 
   try {
     const page = await fetch(url, {
@@ -209,10 +155,7 @@ async function brandNotFound(origin: string): Promise<Response> {
     })
 
     if (page.status === 404 && page.headers.get('content-type')?.startsWith('text/html')) {
-      return new Response(page.body, {
-        status: 404,
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
-      })
+      return await page.text()
     }
 
     await page.body?.cancel()
@@ -221,7 +164,7 @@ async function brandNotFound(origin: string): Promise<Response> {
     console.error(`legacy redirect: ${url} unavailable, plain 404 sent`, error)
   }
 
-  return notFound()
+  return null
 }
 
 function notFound(): Response {

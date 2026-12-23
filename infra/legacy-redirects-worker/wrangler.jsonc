@@ -1,0 +1,106 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "wb-legacy-redirects",
+  // The client's Cloudflare account, so a deploy cannot land in another account the user belongs to.
+  "account_id": "028546ad92264dae71d7c04c1bb6de58",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  // `node:crypto` for legacyShard (src/lib/legacy-redirects.ts): the same SHA-256 the site and the map build use.
+  "compatibility_flags": ["nodejs_compat"],
+  // Every legacy address family, per editorial zone, `www` host only: the list `pnpm routes` prints from
+  // LEGACY_PAGE_SCRIPTS (src/lib/legacy-routes.ts). A deploy sets exactly these routes. To turn the Worker off,
+  // delete the routes in the dashboard (at once) and remove them here, or the next deploy puts them back.
+  "routes": [
+    // wealthbriefing.com
+    { "pattern": "www.wealthbriefing.com/article.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/section.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/page.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/index.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/registernow.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/register.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/subscribe.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/wealthtalk.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/printarticle.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/sharearticle.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/article.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/section.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/page.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/index.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/registernow.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/register.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/subscribe.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/wealthtalk.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/printarticle.php*", "zone_name": "wealthbriefing.com" },
+    { "pattern": "www.wealthbriefing.com/html/sharearticle.php*", "zone_name": "wealthbriefing.com" },
+    // wealthbriefingasia.com
+    { "pattern": "www.wealthbriefingasia.com/article.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/section.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/page.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/index.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/registernow.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/register.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/subscribe.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/wealthtalk.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/printarticle.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/sharearticle.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/article.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/section.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/page.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/index.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/registernow.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/register.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/subscribe.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/wealthtalk.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/printarticle.php*", "zone_name": "wealthbriefingasia.com" },
+    { "pattern": "www.wealthbriefingasia.com/html/sharearticle.php*", "zone_name": "wealthbriefingasia.com" },
+    // familywealthreport.com
+    { "pattern": "www.familywealthreport.com/article.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/section.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/page.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/index.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/registernow.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/register.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/subscribe.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/wealthtalk.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/printarticle.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/sharearticle.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/article.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/section.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/page.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/index.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/registernow.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/register.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/subscribe.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/wealthtalk.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/printarticle.php*", "zone_name": "familywealthreport.com" },
+    { "pattern": "www.familywealthreport.com/html/sharearticle.php*", "zone_name": "familywealthreport.com" }
+  ],
+  // workers.dev serves the diagnostic answer only (README.md, "Test on workers.dev").
+  "workers_dev": true,
+  "preview_urls": false,
+  // The map and the archive lookup, built from the repo's data/ by `pnpm build:assets`. `run_worker_first` keeps
+  // the files private: a request never gets one directly, the Worker reads them through the binding.
+  "assets": {
+    "directory": "./assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    // "301" once destinations are confirmed under live traffic. The site has a Vercel variable of the same name:
+    // change both together (README.md).
+    "LEGACY_REDIRECT_STATUS": "302"
+  },
+  // The shared sources read these from process.env (brandOrigin in src/brands.ts). The Worker only ever answers for
+  // the live domains, so they are fixed at build time.
+  "define": {
+    "process.env.NEXT_PUBLIC_SITE_ENV": "\"production\"",
+    "process.env.NEXT_PUBLIC_DEV_HTTPS": "\"false\""
+  },
+  // One request in twenty is logged, with any error the Worker wrote. Hits write no log line of their own.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.05
+  }
+}

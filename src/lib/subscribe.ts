@@ -40,7 +40,6 @@ export const SUBSCRIBE_MODAL_TEXT_FIELDS = [
   'countryPlaceholder',
   'industryLabel',
   'industryPlaceholder',
-  'optionalMarker',
   'requiredMarker',
   'interestsLegend',
   'consentText',
@@ -50,6 +49,10 @@ export const SUBSCRIBE_MODAL_TEXT_FIELDS = [
   'lastNameError',
   'emailMissingError',
   'emailInvalidError',
+  'companyError',
+  'jobTitleError',
+  'countryError',
+  'industryError',
   'consentError',
   'noPublicationError',
   'genericError',
@@ -82,16 +85,26 @@ export const isEmailAddress = (value: unknown): value is string =>
 export const SUBSCRIBE_ENDPOINT = '/api/subscribe'
 
 /**
+ * GET: Brevo's Country and Industry option texts as `SubscribeOptions`, which the pop-up loads when it opens. Kept out
+ * of the page, so a page render never reads Brevo. Its own path, outside the firewall's rate limit on /api/subscribe.
+ */
+export const SUBSCRIBE_OPTIONS_ENDPOINT = '/api/subscribe-options'
+
+/** Brevo's Country and Industry option texts. An empty list hides its field in the pop-up. */
+export type SubscribeOptions = { countries: string[]; industries: string[] }
+
+/**
  * What the pop-up posts, as JSON. Interests travel as Sanity `_key`s, never as Brevo names: the server maps them back
  * from the brand's pop-up document. Country and industry are Brevo's own option texts, checked against Brevo's lists.
- * The brand comes from the Host, never from the body. Empty optional fields are left out.
+ * The brand comes from the Host, never from the body. Country and industry are left out only when the form hid them
+ * because Brevo's lists could not be read.
  */
 export type SubscribeRequest = {
   firstName: string
   lastName: string
   email: string
-  company?: string
-  jobTitle?: string
+  company: string
+  jobTitle: string
   /** One of Brevo's COUNTRY options. */
   country?: string
   /** One of Brevo's INDUSTRY_TYPE options. */
@@ -105,7 +118,16 @@ export type SubscribeRequest = {
 }
 
 /** Fields the server can reject; each maps to that field's CMS error. */
-export type SubscribeField = 'firstName' | 'lastName' | 'email' | 'interests' | 'consent'
+export type SubscribeField =
+  | 'firstName'
+  | 'lastName'
+  | 'email'
+  | 'company'
+  | 'jobTitle'
+  | 'country'
+  | 'industry'
+  | 'interests'
+  | 'consent'
 
 /**
  * The route's answer. Success reads the same whether or not a confirmation email went out, so the answer says nothing

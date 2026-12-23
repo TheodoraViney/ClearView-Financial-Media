@@ -9,6 +9,8 @@
  * export only changes the last file of each brand. Layout and file size come
  * from `src/lib/archive-sitemap.ts`, which Node loads directly (Node 22.18+).
  *
+ * Then rebuilds the proxy's archive index from it (scripts/build-archive-index.mjs).
+ *
  * Fails, writing nothing, on a record without a slug or an editorial first
  * publication.
  */
@@ -18,6 +20,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
+import { movedToCms } from '../src/lib/archive-moved.ts'
 import { ARCHIVE_SITEMAP_DIR, ARCHIVE_SITEMAP_FILE_SIZE } from '../src/lib/archive-sitemap.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -34,12 +37,19 @@ const names = (await readdir(values.records)).filter((name) => /^\d+\.json$/.tes
 const byBrand = new Map(EDITORIAL_BRANDS.map((brand) => [brand, []]))
 const errors = []
 let next = 0
+let moved = 0
 
 async function worker() {
   while (next < names.length) {
     const name = names[next++]
     const record = JSON.parse(await readFile(path.join(values.records, name), 'utf8'))
     const home = record.publications?.[0]
+
+    // An article brought into the CMS has no archive page; its post or resource is in the CMS sitemap.
+    if (movedToCms(record.id)) {
+      moved++
+      continue
+    }
 
     if (!record.slug || !byBrand.has(home)) {
       errors.push(`${name}: slug ${JSON.stringify(record.slug)}, publications ${JSON.stringify(record.publications)}`)
@@ -59,6 +69,8 @@ if (errors.length > 0) {
 
   throw new Error(`${errors.length} bad records, nothing written`)
 }
+
+if (moved) console.log(`${moved} articles moved to the CMS left out`)
 
 const out = path.join(ROOT, ARCHIVE_SITEMAP_DIR)
 
@@ -84,3 +96,6 @@ for (const [brand, entries] of byBrand) {
   await writeFile(path.join(out, brand, 'index.json'), `${JSON.stringify({ files }, null, 2)}\n`)
   console.log(`${brand}: ${entries.length} articles in ${files.length} files`)
 }
+
+// The proxy's archive index is built from the data just written.
+await import('./build-archive-index.mjs')

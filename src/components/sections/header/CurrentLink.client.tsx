@@ -1,10 +1,13 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { createContext, use, type ReactNode } from 'react'
 
+import { withoutTrailingSlash } from '@/brands'
+import Link from '@/components/ui/Link.client'
+
 import { type NavSection, sectionOfHref, sectionOfPath, useDeclaredNavSection } from './nav-section.client'
+import { newTabProps } from './new-tab'
 
 // The proxy rewrites `/{path}` to `/sites/{brand}/{path}`. Strip the internal prefix in case
 // the router reports the rewritten path, so server and client agree on the public one.
@@ -20,13 +23,15 @@ export function isCurrentPath(pathname: string, href: string, declared: NavSecti
     return false
   }
 
-  const path = pathname.replace(INTERNAL_PREFIX, '') || '/'
+  // Compared without trailing slashes: ClearView's addresses end in one (brandPath), its links too.
+  const target = withoutTrailingSlash(href)
+  const path = withoutTrailingSlash(pathname.replace(INTERNAL_PREFIX, '') || '/')
 
-  if (path === href || path.startsWith(`${href}/`)) {
+  if (path === target || path.startsWith(`${target}/`)) {
     return true
   }
 
-  const section = sectionOfHref(href)
+  const section = sectionOfHref(target)
 
   return section !== null && (sectionOfPath(path) ?? declared) === section
 }
@@ -93,10 +98,12 @@ export function CurrentHrefScope({ hrefs, children }: { hrefs: readonly string[]
  */
 export function CurrentLink({
   href,
+  newTab,
   className,
   children,
 }: {
   href: string
+  newTab?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -108,6 +115,7 @@ export function CurrentLink({
   return (
     <Link
       href={href}
+      {...newTabProps(newTab)}
       aria-current={current ? 'page' : undefined}
       className={className}
     >

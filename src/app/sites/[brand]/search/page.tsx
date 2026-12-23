@@ -4,9 +4,9 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { PreviewLoading } from '@/components/ui/PreviewLoading'
-import { BRANDS, isBrandKey, searchPageDocumentId, type BrandKey } from '@/brands'
+import { BRANDS, brandPath, isBrandKey, searchPageDocumentId, type BrandKey } from '@/brands'
 import { SearchPage } from '@/components/sections/search/SearchPage'
-import { SEARCH_MAX_PAGE, parseSearchState, type RawSearchParams, type SearchState } from '@/lib/search-page'
+import { SEARCH_MAX_PAGE, SEARCH_PATH, parseSearchState, type RawSearchParams, type SearchState } from '@/lib/search-page'
 import { toSearchPageCopy } from '@/lib/search-page-copy'
 import { searchResults } from '@/lib/search-results'
 import { cachedSanity, getDynamicFetchOptions, type DynamicFetchOptions } from '@/sanity/live'
@@ -53,7 +53,7 @@ export default async function SearchRoute({ params, searchParams }: Props) {
     notFound()
   }
 
-  const state = parseSearchState(await searchParams)
+  const state = parseSearchState(await searchParams, brandPath(brand, SEARCH_PATH))
 
   // Algolia serves no hits past SEARCH_MAX_PAGE, so it is not asked; without a term there is one page only.
   if (state.page > SEARCH_MAX_PAGE || (!state.q && state.page > 1)) {

@@ -24,7 +24,7 @@ export function resolveRequestBrand(request: NextRequest): {
   const host = request.headers.get('host') ?? ''
   const hostBrand = resolveBrandFromHost(host)
 
-  return { host, hostBrand, brand: hostBrand ?? fallbackBrand(request.cookies.get('brand')?.value) }
+  return { host, hostBrand, brand: hostBrand ?? fallbackBrand(host, request.cookies.get('brand')?.value) }
 }
 
 /**

@@ -13,7 +13,7 @@ import { linkField } from '../fields'
 /*
  * "Company page texts": the company profile template's labels (partner profile stays the technical name), one
  * document with the fixed id PARTNER_PROFILE_PAGE_ID from `src/brands.ts`, opened from the Companies folder in the
- * Studio. Company pages (/companies/{slug}) live on ClearView Publishing only. The company's own content (image,
+ * Studio. Company pages (/{engagement}/{slug}) live on ClearView Publishing only. The company's own content (image,
  * description, figures, rows, links) lives on the company document; its activity and recognition come from the awards
  * editions and events that name it.
  * Tabs and fieldsets follow the page from top to bottom. Section headings are plain strings rendered as h2; the

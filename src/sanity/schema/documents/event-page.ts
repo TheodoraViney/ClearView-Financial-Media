@@ -52,6 +52,7 @@ export const eventPage = defineType({
     { name: 'sponsors', title: 'Sponsors & partners', options: { columns: 2 } },
     { name: 'venue', title: 'Venue & practical information', options: { columns: 2 } },
     { name: 'relatedCoverage', title: 'Related coverage', options: { columns: 2 } },
+    { name: 'postEventReport', title: 'Post-event report', options: { columns: 2 } },
   ],
   fields: [
     // Header
@@ -113,6 +114,15 @@ export const eventPage = defineType({
     label('timeLabel', 'Time', 'Time', { fieldset: 'venue' }),
 
     ...section('relatedCoverage', 'relatedCoverageHeading', 'Related coverage', 'navRelatedCoverageLabel', 'Related Coverage'),
+
+    // The report's heading and menu link are its own title, set on the event. A Vimeo embed in its content waits for
+    // cookies; its PDF opens from the download button.
+    label('embedConsentText', 'Cookie notice', 'This content is hosted by a third party and sets cookies. Allow functional cookies to view it.', {
+      fieldset: 'postEventReport',
+      description: 'Shown in the report player until the reader allows cookies.',
+    }),
+    label('embedConsentButton', 'Cookie button', 'Cookie settings', { fieldset: 'postEventReport' }),
+    label('reportDownloadButton', 'Download button', 'Download PDF', { fieldset: 'postEventReport' }),
 
     // Sidebar
     heading('relatedEventsHeading', 'Related events', { group: 'sidebar' }),

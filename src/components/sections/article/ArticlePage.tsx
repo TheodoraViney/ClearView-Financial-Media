@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
 import { MostRead } from '@/components/sections/MostRead'
@@ -8,6 +7,7 @@ import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/Breadcrumb'
 import { cx } from '@/components/ui/cx'
 import { FactBox } from '@/components/ui/FactBox'
 import { Figure } from '@/components/ui/Figure'
+import Link from '@/components/ui/Link.client'
 import { Media } from '@/components/ui/Media'
 import { Meta } from '@/components/ui/Meta'
 import type { ArticleView } from '@/lib/article'
@@ -26,6 +26,10 @@ const END = 'pb-16 md:pb-20'
 
 // The hero box: fixed height per breakpoint, the 728px text column once the column has room for it.
 const HERO_BOX = 'mx-auto h-55 w-full md:h-75 header:h-90 header:@article:max-w-182'
+
+// Square and upright images (mostly headshots) get a taller 4:3 box, so the whole head fits.
+const HERO_BOX_UPRIGHT = 'mx-auto aspect-4/3 w-full header:@article:max-w-182'
+const isUpright = (image: { width: number; height: number }) => image.height >= image.width * 0.9
 
 // The hero's rendered width per layout:
 // - from 1356px (84.75rem) the column has room for the 728px text column: 728px;
@@ -155,7 +159,12 @@ export function ArticlePage({ article }: { article: ArticleView }) {
                 caption={article.hero.credit ? `${copy.imageCreditPrefix} ${article.hero.credit}` : null}
                 captionClassName="mx-auto w-full header:@article:max-w-182"
               >
-                <Media image={article.hero.image} sizes={HERO_SIZES} priority className={HERO_BOX} />
+                <Media
+                  image={article.hero.image}
+                  sizes={HERO_SIZES}
+                  priority
+                  className={isUpright(article.hero.image) ? HERO_BOX_UPRIGHT : HERO_BOX}
+                />
               </Figure>
             </div>
           ) : (
@@ -213,15 +222,19 @@ export function ArticlePage({ article }: { article: ArticleView }) {
 
       <aside
         aria-label="Sidebar"
-        className="border-t border-border px-gutter pt-10 pb-16 header:border-t-0 header:p-8"
+        className="flex flex-col gap-8 border-t border-border px-gutter pt-10 pb-16 header:border-t-0 header:p-8"
       >
-        {/* The sidebar is already a complementary landmark: its banner gets no landmark of its own. */}
-        <div className="flex flex-col gap-8 header:sticky header:top-rail">
-          <div className={cx(!article.ads.side && AD_SLOT_UNSET)}>
-            <AdSlot size="mpu" unit={article.ads.side} label={adPositionLabel('side')} />
-          </div>
-          {article.mostRead && <MostRead title={article.mostRead.title} items={article.mostRead.items} />}
+        {/* The sidebar is already a complementary landmark: its banner gets no landmark of its own. The banner scrolls
+            away and Most read sticks 32px under the header, as on the Categories page: sticking both together hid the
+            bottom of Most read until the end of the article. */}
+        <div className={cx(!article.ads.side && AD_SLOT_UNSET)}>
+          <AdSlot size="mpu" unit={article.ads.side} label={adPositionLabel('side')} />
         </div>
+        {article.mostRead && (
+          <div className="header:sticky header:top-rail">
+            <MostRead title={article.mostRead.title} items={article.mostRead.items} />
+          </div>
+        )}
       </aside>
     </main>
   )

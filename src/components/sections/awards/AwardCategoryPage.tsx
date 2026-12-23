@@ -1,10 +1,9 @@
-import Link from 'next/link'
-
 import { AD_SLOT_FITS, AD_SLOT_UNSET, AdSlot } from '@/components/ui/AdSlot'
 import { AwardWinnerCard } from '@/components/ui/AwardWinnerCard'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { cx } from '@/components/ui/cx'
 import { DefinitionList } from '@/components/ui/DefinitionList'
+import Link from '@/components/ui/Link.client'
 import { Meta } from '@/components/ui/Meta'
 import type { AwardCategoryView, AwardYearView } from '@/lib/award-category'
 import { adPositionLabel } from '@/lib/gam'

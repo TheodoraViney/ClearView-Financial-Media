@@ -72,6 +72,7 @@ export function AdSlot({
   unit,
   look = 'group',
   align = look === 'group' ? 'center' : 'start',
+  outline = true,
   className,
 }: {
   size?: AdSlotSize
@@ -81,6 +82,8 @@ export function AdSlot({
   look?: ShellVariant
   /** The MPU's alignment, see MPU_ALIGN. */
   align?: AdSlotAlign
+  /** `false`: no border, surface or padding on the live site, so the creative sits on the page; draft mode keeps the box. */
+  outline?: boolean
   className?: string
 }) {
   const styles = LOOKS[look]
@@ -93,6 +96,7 @@ export function AdSlot({
         styles.box,
         SIZES[size],
         mpu ? cx(styles.mpu, MPU_ALIGN[align]) : styles.leaderboard,
+        !outline && 'not-in-data-preview:border-transparent! not-in-data-preview:bg-transparent! not-in-data-preview:p-0!',
         className,
       )}
     >

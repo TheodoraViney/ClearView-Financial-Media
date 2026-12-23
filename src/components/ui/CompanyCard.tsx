@@ -1,8 +1,7 @@
-import Link from 'next/link'
-
 import { ArrowLink } from './ArrowLink'
 import { Badge } from './Badge'
 import { cx } from './cx'
+import Link from './Link.client'
 import { Media, type MediaImage } from './Media'
 
 // Logo heights inside the 48px logo area, by the logo's shape (as PartnerCard): wide wordmarks small, squarer marks

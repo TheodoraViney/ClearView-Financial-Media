@@ -4,8 +4,8 @@ import { isBrandKey, type EditorialBrandKey } from '@/brands'
 import type { BlockOf, PageBlock } from '@/components/blocks/types'
 import {
   CATEGORIES_LABEL_KEYS,
-  type CategoriesLabels,
   CATEGORIES_PATH,
+  type CategoriesLabels,
   categoryHref,
   clearFiltersHref,
   filterHref,
@@ -23,6 +23,7 @@ import {
   type RelatedTopicsView,
 } from '@/lib/categories'
 import { resolveHref } from '@/lib/links'
+import { SEARCH_PATH } from '@/lib/search-page'
 
 import { toHeading } from './heading'
 import { toImage } from './image'
@@ -32,8 +33,8 @@ import type { CATEGORIES_LATEST_QUERY_RESULT, CATEGORIES_PAGE_QUERY_RESULT } fro
 /*
  * The Categories page (`page-categories-{brand}`) is built from blocks like any page: a Two columns block with the page
  * heading, the articles list and the related topics in its main column, and Most read (which loads its own list) in
- * its sidebar. The route (src/app/sites/[brand]/categories/page.tsx) resolves the URL state and runs the list query;
- * the blocks read that through `ArticleListingContext`.
+ * its sidebar. Its route (src/sanity/article-listing-route.tsx) resolves the URL state and runs the list query; the
+ * blocks read that through `ArticleListingContext`.
  */
 
 // Query results as cachedSanity returns them: strings may carry stega in draft mode.
@@ -55,8 +56,9 @@ export function resolveCategoriesFilters(state: CategoriesState, data: PageData)
 
   return {
     state: resolved,
-    topicIds: resolved.topics.flatMap((slug) => topics.get(slug)?._id ?? []),
-    regionIds: resolved.regions.flatMap((slug) => regions.get(slug)?._id ?? []),
+    // Sorted, so every ordering of the same slugs in the URL shares one cached query.
+    topicIds: resolved.topics.flatMap((slug) => topics.get(slug)?._id ?? []).sort(),
+    regionIds: resolved.regions.flatMap((slug) => regions.get(slug)?._id ?? []).sort(),
     categoryId: (resolved.category && categories.get(resolved.category)?._id) || '',
     category: resolved.category ? (categories.get(resolved.category) ?? null) : null,
     topic: resolved.topics.length === 1 ? (topics.get(resolved.topics[0]) ?? null) : null,
@@ -137,7 +139,9 @@ export function toCategoriesHeading(block: BlockOf<'pageHero'>, context: Article
         : null,
     breadcrumb: [
       { label: block.breadcrumbHomeLabel ?? '', href: '/' },
-      ...(heading.term ? [{ label: pageLabel, href: CATEGORIES_PATH }, { label: heading.title }] : [{ label: pageLabel }]),
+      ...(heading.term
+        ? [{ label: pageLabel, href: CATEGORIES_PATH }, { label: heading.title }]
+        : [{ label: pageLabel }]),
     ],
   }
 }
@@ -174,10 +178,22 @@ export function articleListingHrefs(context: Pick<ArticleListingContext, 'list' 
   return context.list.items.flatMap((item) => toCard(item, context.brand)?.href ?? [])
 }
 
-/** The articles list block's props: filters, the featured story (page 1), the cards and the pagination. */
+/**
+ * The note under the list that points to Search for the full archive: its text and button label as stored, or null
+ * while either is empty (no fallback to the design text).
+ */
+function toArchiveNote(labels: CategoriesLabels): ArticleListingView['archiveNote'] {
+  const text = labels.archiveNoteText
+  const buttonLabel = labels.archiveNoteButtonLabel
+
+  return stegaClean(text).trim() && stegaClean(buttonLabel).trim() ? { text, buttonLabel, href: SEARCH_PATH } : null
+}
+
+/** The articles list block's props: filters, featured story (page 1), cards, archive note and pagination. */
 export function toArticleListingView(block: BlockOf<'articleListing'>, context: ArticleListingContext): ArticleListingView {
   const { data, filters, list, brand } = context
   const { state } = filters
+  const labels = toLabels(block)
   const total = pageCount(list.total)
   const cards = list.items.map((item) => toCard(item, brand)).filter((card): card is CategoriesCardView => card !== null)
   const first = state.page === 1
@@ -202,10 +218,17 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
 
   return {
     state,
-    labels: toLabels(block),
+    labels,
     filters: {
       topics: data.topics.filter((item) => item.slug && inView(state.topics)(item)).map(option(state.topics, 'topics')),
-      regions: data.regions.filter((item) => item.slug && inView(state.regions)(item)).map(option(state.regions, 'regions')),
+      // Every region is listed; one with no posts in the view (the brand, the page and its category) is disabled
+      // rather than hidden. A selected one stays enabled, so it can still be cleared.
+      regions: data.regions
+        .filter((item) => item.slug)
+        .map((item) => ({
+          ...option(state.regions, 'regions')(item),
+          disabled: !state.regions.includes(stegaClean(item.slug) ?? '') && !(item.hasPosts && inView([])(item)),
+        })),
       allTopicsHref: filterHref(state, { topics: [] }),
       allRegionsHref: filterHref(state, { regions: [] }),
       latestHref: filterHref(state, { sort: 'latest' }),
@@ -214,6 +237,7 @@ export function toArticleListingView(block: BlockOf<'articleListing'>, context: 
     },
     featured: first ? (cards[0] ?? null) : null,
     items: first ? cards.slice(1) : cards,
+    archiveNote: toArchiveNote(labels),
     pagination: {
       current: state.page,
       total,

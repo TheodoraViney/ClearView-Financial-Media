@@ -62,8 +62,8 @@ export type NewsletterEmailInput = {
   /** Brand settings → Newsletter → Email copy. An empty value hides its element; unsubscribe falls back to the default. */
   copy: Partial<Record<keyof NewsletterCopy, string | null>> | null
   subject: string
-  /** The issue date shown under the logo. */
-  date: Date
+  /** The issue date shown under the logo, already formatted. */
+  date: string
   posts: NewsletterEmailPost[]
   /** Banner 1, under the header. */
   topBanner: NewsletterEmailBanner
@@ -139,7 +139,7 @@ function imageByHeight(image: EmailImage, height: number): SizedImage | null {
   return src ? { src, width: Math.round((height * media.width) / media.height), height, alt: media.alt } : null
 }
 
-/** The hotspot as fractions of the cropped image, parsed from toImage's CSS `object-position`; centre when unset. */
+/** The focal point as fractions of the cropped image, parsed from toImage's `x% y%`; centre when unset. */
 function focusOf(position: string | undefined) {
   const match = /^([\d.]+)% ([\d.]+)%$/.exec(position ?? '')
 
@@ -198,20 +198,6 @@ function imageNatural(image: EmailImage, maxWidth: number): SizedImage | null {
   return src ? { src, width, height, alt: media.alt } : null
 }
 
-/** "Thursday 15 October 2026", UK time. */
-export function formatIssueDate(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/London',
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).formatToParts(date)
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? ''
-
-  return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}`
-}
-
 function copyOf(copy: NewsletterEmailInput['copy']): NewsletterCopy {
   const pick = (key: keyof NewsletterCopy) => stegaClean(copy?.[key])?.trim() ?? ''
 
@@ -249,14 +235,14 @@ const linked = (href: string | null, html: string, style = 'text-decoration:none
 const table = (rows: string, attributes = 'width="100%"') =>
   `<table role="presentation" ${attributes} cellpadding="0" cellspacing="0" border="0">${rows}</table>`
 
-function header({ title, color, logo }: Context, date: Date) {
+function header({ title, color, logo }: Context, date: string) {
   const png = imageByHeight(logo, LOGO_HEIGHT)
   const mark = png
     ? img({ ...png, alt: title })
     : `<span style="font-family:${SERIF};font-size:26px;line-height:32px;font-weight:bold;color:${TEXT_COLOR};">${escapeHtml(title)}</span>`
 
   return `<tr><td align="center" style="padding:28px 24px 18px;border-bottom:3px solid ${color};">${table(
-    `<tr><td align="center">${mark}</td></tr><tr><td align="center" style="padding-top:10px;font-family:${SANS};font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase;color:${MUTED_COLOR};">${escapeHtml(formatIssueDate(date))}</td></tr>`,
+    `<tr><td align="center">${mark}</td></tr><tr><td align="center" style="padding-top:10px;font-family:${SANS};font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase;color:${MUTED_COLOR};">${escapeHtml(date)}</td></tr>`,
     'align="center"',
   )}</td></tr>`
 }

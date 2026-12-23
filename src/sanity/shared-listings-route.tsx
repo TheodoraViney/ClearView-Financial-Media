@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { cache, Suspense } from 'react'
 
 import { PreviewLoading } from '@/components/ui/PreviewLoading'
 import { AWARDS_PROGRAMME_PAGE_ID } from '@/brands'
@@ -53,7 +53,17 @@ function fetchPage(tab: SharedListingsTab, today: string, options: DynamicFetchO
  * Events list as /events-category/summits, so they point there. Pages of the unfiltered list are indexable, filtered
  * views are noindex (listingCanonical). The page document serves every tab, so its canonical override is not used.
  */
-export async function sharedListingsMetadata({ tab, searchParams }: SharedListingsRouteProps): Promise<Metadata> {
+export function sharedListingsMetadata(props: SharedListingsRouteProps): Promise<Metadata> {
+  return listingMetadataOnce(props.tab, JSON.stringify(props.searchParams))
+}
+
+// One promise per request for the route's metadata, shared by generateMetadata and the page: the page awaits it outside
+// any Suspense boundary, so the streamed metadata is complete before the shell and React hoists it into <head>.
+const listingMetadataOnce = cache((tab: SharedListingsTab, searchParams: string) =>
+  resolveListingMetadata({ tab, searchParams: JSON.parse(searchParams) as RawSearchParams }),
+)
+
+async function resolveListingMetadata({ tab, searchParams }: Pick<SharedListingsRouteProps, 'tab' | 'searchParams'>): Promise<Metadata> {
   const today = await cachedUkToday()
   const { data } = await fetchPage(tab, today, PUBLISHED)
 
@@ -66,11 +76,14 @@ export async function sharedListingsMetadata({ tab, searchParams }: SharedListin
     ? listingCanonical(SHARED_LISTINGS_TAB_PATHS[tab], state)
     : { path: SHARED_LISTINGS_TAB_PATHS[tab], indexable: false }
 
+  // The tab's own SEO; without it the tab's label is the title, never the page's shared one.
+  const seo = data.page.tabSeo ?? (data.page.seo && { ...data.page.seo, title: null, description: null })
+
   return pageMetadata({
     brand: 'clearview',
     path: canonical.path,
-    seo: data.page.seo && { ...data.page.seo, canonical: null },
-    title: data.page.title,
+    seo: seo && { ...seo, canonical: null },
+    title: data.page.tabLabel || data.page.title,
     noIndex: !canonical.indexable,
   })
 }
@@ -85,6 +98,8 @@ export async function SharedListingsRoute(props: SharedListingsRouteProps) {
       </Suspense>
     )
   }
+
+  await sharedListingsMetadata(props)
 
   return <CachedSharedListings {...props} perspective="published" stega={false} />
 }

@@ -1,8 +1,11 @@
 import { stegaClean } from '@sanity/client/stega'
 
-import { brandOrigin, isBrandKey, isEditorialBrandKey, type BrandKey } from '@/brands'
+import { brandPath, brandUrl, isBrandKey, isEditorialBrandKey, resolveBrandFromHost, type BrandKey } from '@/brands'
 
 import { CATEGORIES_PATH } from './categories'
+import { companyProfilePath } from './company-engagement'
+import { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH } from './listing-paths'
+import { SANITY_FILES_PATH, siteFileHref } from './sanity-files'
 
 /** Slug that marks a brand's home page. The GROQ queries match the same literal. */
 export const HOME_PAGE_SLUG = 'home'
@@ -68,14 +71,14 @@ export function safeHref(value: string | null | undefined): string | null {
 }
 
 /**
- * A research report's download target, on the report page and in the highlights promo: the form or Issuu link first,
- * the uploaded PDF only without one.
+ * A research report's download target, on the report page and in the highlights promo: the download URL or form
+ * first, the uploaded PDF only without one. Every report has its PDF uploaded today; the URL field stays.
  */
 export function researchDownloadHref(report: {
   downloadUrl?: string | null
   downloadFileUrl?: string | null
 }): string | null {
-  return safeHref(report.downloadUrl) ?? safeHref(report.downloadFileUrl)
+  return siteFileHref(safeHref(report.downloadUrl) ?? safeHref(report.downloadFileUrl))
 }
 
 export function researchPdfHref(slug: string | null | undefined): string | null {
@@ -102,11 +105,34 @@ function pathFor(slug: string, prefix = ''): string {
 }
 
 /**
- * Absolute URL of a post on a brand's own origin (`brandOrigin`), for places with no current host such as emails.
+ * Absolute URL of a post on a brand's own origin (`brandUrl`), for places with no current host such as emails.
  * Same `/posts/{slug}` path as resolveHref builds.
  */
 export function absolutePostUrl(brand: BrandKey, slug: string): string {
-  return `${brandOrigin(brand)}${pathFor(stegaClean(slug), '/posts')}`
+  return brandUrl(brand, pathFor(stegaClean(slug), '/posts'))
+}
+
+/**
+ * A typed link address in the form its brand addresses it (brandPath): a site path in the current brand's form, an
+ * https address on a brand host in that brand's form. Anything else is returned as it is.
+ */
+function typedHref(href: string, currentBrand: BrandKey): string {
+  if (href.startsWith('/')) {
+    return brandPath(currentBrand, href)
+  }
+
+  if (!/^https:\/\//i.test(href)) {
+    return href
+  }
+
+  try {
+    const url = new URL(href)
+    const brand = resolveBrandFromHost(url.host)
+
+    return brand ? `${url.origin}${brandPath(brand, `${url.pathname}${url.search}${url.hash}`)}` : href
+  } catch {
+    return href
+  }
 }
 
 /**
@@ -128,7 +154,10 @@ export function resolveHref(
   const kind = stegaClean(link.kind)
 
   if (kind === 'external') {
-    return safeHref(link.external)
+    // A pasted Sanity file address is served from the site's own /files/ path, like an uploaded file.
+    const href = siteFileHref(safeHref(link.external))
+
+    return href && (href.startsWith(`${SANITY_FILES_PATH}/`) ? href : typedHref(href, currentBrand))
   }
 
   if (kind === 'hub') {
@@ -152,19 +181,19 @@ export function resolveHref(
 
       const path = slug === HOME_PAGE_SLUG ? '/' : pathFor(slug)
 
-      return brand === currentBrand ? path : `${brandOrigin(brand)}${path}`
+      return brand === currentBrand ? brandPath(brand, path) : brandUrl(brand, path)
     }
     case 'post': {
       const brands = (target.brands ?? []).map((brand) => stegaClean(brand))
       const path = pathFor(slug, '/posts')
 
       if (brands.includes(currentBrand)) {
-        return path
+        return brandPath(currentBrand, path)
       }
 
       const home = brands.find(isBrandKey)
 
-      return home ? `${brandOrigin(home)}${path}` : null
+      return home ? brandUrl(home, path) : null
     }
     case 'conferenceEvent':
     case 'awardsProgramme':
@@ -188,7 +217,6 @@ const SHARED_RECORD_PREFIXES = {
   awardsProgramme: '/events',
   conferenceEvent: '/events',
   resource: '/resource',
-  company: '/companies',
 } as const
 
 type SharedRecordType = keyof typeof SHARED_RECORD_PREFIXES
@@ -198,8 +226,8 @@ const isSharedRecordType = (type: string): type is SharedRecordType =>
 
 /**
  * Href of a shared group record: awards editions and conference events at
- * `/events/{slug}`, resources at `/resource/{slug}`, companies (a sponsored
- * post's "Company Profile") at `/companies/{slug}`. The slugs were migrated
+ * `/events/{slug}`, resources at `/resource/{slug}`. Companies sit under the
+ * Company Engagement page's own slug: companyHref. The slugs were migrated
  * from WordPress unchanged. These records are served on ClearView Publishing,
  * so the path is relative on the ClearView host and absolute to the ClearView
  * origin on every other brand host.
@@ -207,9 +235,8 @@ const isSharedRecordType = (type: string): type is SharedRecordType =>
  * The detail pages for these types are not built yet. The links point at the
  * final URLs on purpose and 404 until those routes exist.
  *
- * No trailing slash, unlike the WordPress URLs: the proxy answers
- * `/events/{slug}/` with a 301 to the slashless form, and post and page links
- * are built without one too.
+ * With the trailing slash, as the WordPress URLs had it (brandPath): the
+ * proxy answers `/events/{slug}` with a 301 to `/events/{slug}/`.
  */
 export function sharedRecordHref(
   type: string | null | undefined,
@@ -223,36 +250,40 @@ export function sharedRecordHref(
     return null
   }
 
-  const path = pathFor(cleanSlug, SHARED_RECORD_PREFIXES[cleanType])
-
-  return currentBrand === 'clearview' ? path : `${brandOrigin('clearview')}${path}`
+  return clearviewHref(pathFor(cleanSlug, SHARED_RECORD_PREFIXES[cleanType]), currentBrand)
 }
 
 /**
- * The ClearView awards listing, a legacy clearviewpublishing.com path kept as it is (`/events-category/awards`). The
- * award category page's breadcrumb links here.
+ * Href of a company profile (a sponsored post's "Company Profile", a directory card, a winner): `/{engagement}/{company}`,
+ * under the Company Engagement page's current slug (`engagementSlug`, read from its document by the caller's query or
+ * fetchCompanyEngagementSlug). Shared record rules as `sharedRecordHref`. Null without either slug.
  */
-export const AWARDS_LISTING_PATH = '/events-category/awards'
+export function companyHref(
+  engagementSlug: string | null | undefined,
+  companySlug: string | null | undefined,
+  currentBrand: BrandKey,
+): string | null {
+  const path = companyProfilePath(stegaClean(engagementSlug), stegaClean(companySlug))
+
+  return path ? clearviewHref(path, currentBrand) : null
+}
 
 /**
- * The ClearView conference event listings by event type, legacy clearviewpublishing.com paths kept as they are
- * (`/events-category/{summits,briefings,webinar}`). The event page's breadcrumb links to its type's listing. All
- * three open the Events tab of the shared listings page, which lists every conference event whatever its type.
+ * A ClearView path as a link from `currentBrand`: relative on the ClearView host, absolute to the ClearView origin on
+ * every other brand host, in ClearView's form (brandPath, with the trailing slash).
  */
-export const EVENT_LISTING_PATHS = {
-  summit: '/events-category/summits',
-  briefing: '/events-category/briefings',
-  webinar: '/events-category/webinar',
-} as const
+export function clearviewHref(path: string, currentBrand: BrandKey): string {
+  return currentBrand === 'clearview' ? brandPath('clearview', path) : brandUrl('clearview', path)
+}
+
+// Defined in listing-paths.ts, which the legacy redirect tables load without the rest of this file.
+export { AWARDS_LISTING_PATH, EVENT_LISTING_PATHS, RESEARCH_LISTING_PATH }
 
 /**
- * The ClearView research listing, a legacy clearviewpublishing.com path kept as it is (`/resource-categories/research`):
- * the Research tab of the shared listings page.
+ * The editorial brands' former Research page. Research reports live on ClearView only, so the proxy redirects this
+ * path, and every path under it, to RESEARCH_LISTING_PATH on the ClearView origin (brandOrigin).
  */
-export const RESEARCH_LISTING_PATH = '/resource-categories/research'
-
-/** The company directory, Industry Engagement (ClearView only); each company's profile sits under it at /companies/{slug}. */
-export const COMPANY_ENGAGEMENT_PATH = '/companies'
+export const FORMER_RESEARCH_PATH = '/research'
 
 /**
  * Bare `/resource`, the reports' own prefix: a legacy clearviewpublishing.com URL in the redirect baseline. It shows
@@ -282,11 +313,7 @@ export function hubHref(hub: string | null | undefined, currentBrand: BrandKey):
   const value = stegaClean(hub)
   const path = LINK_HUBS.find((candidate) => candidate.value === value)?.path
 
-  if (!path) {
-    return null
-  }
-
-  return currentBrand === 'clearview' ? path : `${brandOrigin('clearview')}${path}`
+  return path ? clearviewHref(path, currentBrand) : null
 }
 
 export const isEventType = (value: unknown): value is EventType =>
@@ -295,7 +322,7 @@ export const isEventType = (value: unknown): value is EventType =>
 /**
  * Href of an award category page: `/awards/{programme}/{category}`, the category as awarded by one evergreen
  * programme (awardsProgrammeGroup). Shared record rules as `sharedRecordHref`: relative on the ClearView host,
- * absolute to the ClearView origin on every other brand host, no trailing slash. Null without both slugs.
+ * absolute to the ClearView origin on every other brand host, with the trailing slash. Null without both slugs.
  */
 export function awardCategoryHref(
   programmeSlug: string | null | undefined,
@@ -309,16 +336,14 @@ export function awardCategoryHref(
     return null
   }
 
-  const path = `${pathFor(programme, '/awards')}${pathFor(category)}`
-
-  return currentBrand === 'clearview' ? path : `${brandOrigin('clearview')}${path}`
+  return clearviewHref(`${pathFor(programme, '/awards')}${pathFor(category)}`, currentBrand)
 }
 
 /**
- * Href of an Acclaim magazine: the record's `link` (the Issuu reader, a PDF or any page), opened in a new tab. There is
- * no Acclaim page on the site; the legacy `/acclaim/{slug}/` addresses redirect to the programme page
- * (docs/migration-baseline.md). Null unless `safeHref` allows it.
+ * Href of an Acclaim magazine: the record's uploaded PDF, opened in a new tab. There is no Acclaim page on the site;
+ * the legacy `/acclaim/{slug}/` addresses redirect to the programme page (docs/migration-baseline.md). Null unless
+ * `safeHref` allows it.
  */
 export function acclaimHref(link: string | null | undefined): string | null {
-  return safeHref(link)
+  return siteFileHref(safeHref(link))
 }

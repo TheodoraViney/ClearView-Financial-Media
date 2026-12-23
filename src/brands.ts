@@ -132,6 +132,11 @@ interface BrandDefaults {
    * awards and research items, and the Explore post items. Empty or missing: every list shows its meta.
    */
   listsWithoutMeta?: readonly ListWithoutMeta[]
+  /**
+   * The brand's page addresses end in `/`, as on the WordPress site it replaces (takesTrailingSlash): the proxy
+   * redirects to them and brandPath builds them. Missing: no trailing slash, the proxy removes one.
+   */
+  trailingSlash?: boolean
 }
 
 /** A home list that a brand can draw without meta lines (see `listsWithoutMeta`). */
@@ -220,6 +225,7 @@ export const BRANDS: Record<BrandKey, BrandDefaults> = {
     gtmId: 'GTM-N9LBW5C',
     headerType: 'clearviewHeader',
     footerType: 'clearviewFooter',
+    trailingSlash: true,
   },
 }
 
@@ -256,6 +262,61 @@ export function brandOrigin(key: BrandKey): string {
   return `${protocol}://${key}.localhost:3000`
 }
 
+/*
+ * The trailing-slash rule of a brand whose addresses end in `/` (BRANDS[key].trailingSlash: ClearView Publishing, so
+ * its URLs match the WordPress site they replace, `/about/`, `/events/{slug}/`). The proxy redirects a page address
+ * without the slash to the one with it, and every URL the site builds for such a brand carries it (brandPath). The
+ * other brands' addresses have none. Kept here, with no imports, because scripts load this file directly in Node.
+ */
+
+// Served as they are, never with a slash added: API routes, Studio's redirect, Next's own files and the old WordPress
+// upload paths. Matched on the start of the path.
+const BARE_PREFIXES = ['/api/', '/studio/', '/_next/', '/wp-content/']
+const BARE_PATHS = ['/api', '/studio']
+
+/**
+ * Whether a page path takes a trailing slash: not the root, not one already ending in `/`, not a file (a last segment
+ * with a dot: sitemap.xml, robots.txt, llms.txt, images) and not a path under BARE_PREFIXES.
+ */
+export function takesTrailingSlash(pathname: string): boolean {
+  if (!pathname.startsWith('/') || pathname === '/' || pathname.endsWith('/')) {
+    return false
+  }
+
+  const lower = pathname.toLowerCase()
+
+  if (BARE_PATHS.includes(lower) || BARE_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
+    return false
+  }
+
+  return !pathname.slice(pathname.lastIndexOf('/') + 1).includes('.')
+}
+
+/** A site path or href (`/path?query#hash`) with the trailing slash added when takesTrailingSlash says so. */
+export function withTrailingSlash(href: string): string {
+  const end = href.search(/[?#]/)
+  const path = end === -1 ? href : href.slice(0, end)
+  const rest = end === -1 ? '' : href.slice(end)
+
+  return takesTrailingSlash(path) ? `${path}/${rest}` : href
+}
+
+/** A path without its trailing slashes, the root kept: the form the app's routes and lookups use. */
+export const withoutTrailingSlash = (pathname: string): string => pathname.replace(/\/+$/, '') || '/'
+
+/**
+ * A site path or href as the brand addresses it: with the trailing slash on a `trailingSlash` brand (ClearView
+ * Publishing, `/events/{slug}/?page=2`), as it is on the others. An absolute URL or an anchor is returned as it is.
+ */
+export function brandPath(key: BrandKey, href: string): string {
+  return BRANDS[key].trailingSlash && href.startsWith('/') ? withTrailingSlash(href) : href
+}
+
+/** The absolute URL of a site path on the brand's origin (brandOrigin), in the brand's form (brandPath). */
+export function brandUrl(key: BrandKey, path: string): string {
+  return `${brandOrigin(key)}${brandPath(key, path.startsWith('/') ? path : `/${path}`)}`
+}
+
 // Keyed without `www`: resolveBrandFromHost strips it, so the apex and `www` hosts both resolve, whichever is primary.
 const HOST_TO_BRAND: Record<string, BrandKey> = {}
 
@@ -265,21 +326,69 @@ for (const key of BRAND_KEYS) {
   HOST_TO_BRAND[BRANDS[key].stagingHost] = key
 }
 
+/** The host name of a Host header: lowercased, without the port or the trailing dot of a fully qualified name. */
+function hostName(host: string): string {
+  return host.split(':')[0].toLowerCase().replace(/\.$/, '')
+}
+
 export function resolveBrandFromHost(host: string): BrandKey | null {
-  const withoutPort = host.split(':')[0].toLowerCase()
-  const withoutWww = withoutPort.startsWith('www.')
-    ? withoutPort.slice(4)
-    : withoutPort
+  const name = hostName(host)
+  const withoutWww = name.startsWith('www.') ? name.slice(4) : name
 
   return HOST_TO_BRAND[withoutWww] ?? null
 }
 
 /**
- * Brand for a host that maps to no brand (Vercel preview URLs): the httpOnly `brand` cookie set by
- * /api/brand/{key}, else `DEFAULT_BRAND`, else null. Call it only after resolveBrandFromHost returned null,
- * so a production host can never be switched by a visitor. Shared by the proxy and the /api routes it skips.
+ * Whether a host is one of a brand's live domain hosts: its primary host (`BRANDS[key].host`) or the other of apex and
+ * `www`, which the Vercel domain config redirects to it. Staging, preview and local hosts are not.
  */
-export function fallbackBrand(cookie: string | null | undefined): BrandKey | null {
+export function isPrimaryHost(host: string): boolean {
+  const name = hostName(host)
+  const domain = name.startsWith('www.') ? name.slice(4) : name
+
+  return BRAND_KEYS.some((key) => BRANDS[key].domain === domain)
+}
+
+/** isPrimaryHost as a regular expression source for a `host` condition in next.config.ts (matched whole, without port). */
+export const PRIMARY_HOST_PATTERN = `(www\\.)?(${BRAND_KEYS.map((key) => BRANDS[key].domain.replaceAll('.', '\\.')).join('|')})`
+
+/**
+ * Whether search engines may index what a host serves: a production build on a brand's live domain. Every other host
+ * (the vercel.app staging hosts, previews, localhost) sends `X-Robots-Tag: noindex` (next.config.ts) and a
+ * `Disallow: /` robots.txt.
+ */
+export function isIndexableHost(host: string): boolean {
+  return process.env.NEXT_PUBLIC_SITE_ENV === 'production' && isPrimaryHost(host)
+}
+
+/**
+ * Whether a host that maps to no brand may take its brand from the `brand` cookie or `DEFAULT_BRAND`. Outside
+ * development only Vercel preview hosts and plain localhost do, so no variant of a live domain can be switched by a
+ * visitor; in development any host does (a LAN address for testing on a phone).
+ */
+export function isPreviewHost(host: string): boolean {
+  const env = process.env.NEXT_PUBLIC_SITE_ENV
+
+  if (env !== 'production' && env !== 'staging') {
+    return true
+  }
+
+  const name = hostName(host)
+
+  return name.endsWith('.vercel.app') || name === 'localhost'
+}
+
+/**
+ * Brand for a host that maps to no brand (Vercel preview URLs): the httpOnly `brand` cookie set by
+ * /api/brand/{key}, else `DEFAULT_BRAND`, else null; always null on a host that is not a preview host. Call it only
+ * after resolveBrandFromHost returned null, so a production host can never be switched by a visitor. Shared by the
+ * proxy and the /api routes it skips.
+ */
+export function fallbackBrand(host: string, cookie: string | null | undefined): BrandKey | null {
+  if (!isPreviewHost(host)) {
+    return null
+  }
+
   if (cookie && isBrandKey(cookie)) {
     return cookie
   }

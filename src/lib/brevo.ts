@@ -32,7 +32,10 @@ function apiKey() {
 }
 
 /** One request to the Brevo API. Throws BrevoError on a non-2xx answer; returns undefined on 204. */
-export async function brevoFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function brevoFetch<T>(
+  path: string,
+  init: { method?: string; body?: unknown; timeoutMs?: number } = {},
+): Promise<T> {
   const response = await fetch(`${BASE_URL}${path}`, {
     method: init.method ?? 'GET',
     headers: {
@@ -42,7 +45,7 @@ export async function brevoFetch<T>(path: string, init: { method?: string; body?
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: 'no-store',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
   })
 
   if (!response.ok) {
@@ -190,6 +193,8 @@ export type EmailCampaignFields = {
   name: string
   subject: string
   sender: BrevoCampaignSender
+  /** Where replies go. Omitted: the account default in Brevo → Settings → Campaigns → Default settings. */
+  replyTo?: string
   /** Over 10 characters and under 1 MB. Link the unsubscribe page with href="{{ unsubscribe }}", or Brevo appends its own footer. */
   htmlContent: string
   /**
@@ -240,18 +245,22 @@ export type EmailCampaign = {
   recipients: { lists: number[]; exclusionLists: number[]; segments: number[]; excludedSegments: number[] }
 }
 
+// Encoded so an id that is not a plain number can never add segments or a query to the request path.
+const campaignPath = (id: number) => `/emailCampaigns/${encodeURIComponent(id)}`
+
 /** Creates a classic email campaign, as a draft unless scheduledAt is set. 201 with the id. */
 export async function createEmailCampaign({
   name,
   subject,
   sender,
+  replyTo,
   htmlContent,
   recipients,
   scheduledAt,
 }: EmailCampaignFields): Promise<{ id: number }> {
   return brevoFetch<{ id: number }>('/emailCampaigns', {
     method: 'POST',
-    body: { name, subject, sender, htmlContent, recipients, scheduledAt },
+    body: { name, subject, sender, replyTo, htmlContent, recipients, scheduledAt },
   })
 }
 
@@ -260,7 +269,7 @@ export async function createEmailCampaign({
  * Setting scheduledAt schedules or reschedules it. 204.
  */
 export async function updateEmailCampaign(id: number, fields: Partial<EmailCampaignFields>): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}`, { method: 'PUT', body: fields })
+  await brevoFetch(campaignPath(id), { method: 'PUT', body: fields })
 }
 
 /**
@@ -269,12 +278,12 @@ export async function updateEmailCampaign(id: number, fields: Partial<EmailCampa
  * withoutListEmails).
  */
 export async function sendEmailCampaignTest(id: number, emailTo: string[]): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}/sendTest`, { method: 'POST', body: { emailTo } })
+  await brevoFetch(`${campaignPath(id)}/sendTest`, { method: 'POST', body: { emailTo } })
 }
 
 /** Sends the campaign to its recipients immediately. 204; 400 when it cannot be sent, 402 when credits run out. */
 export async function sendEmailCampaignNow(id: number): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}/sendNow`, { method: 'POST' })
+  await brevoFetch(`${campaignPath(id)}/sendNow`, { method: 'POST' })
 }
 
 /**
@@ -284,7 +293,7 @@ export async function sendEmailCampaignNow(id: number): Promise<void> {
  * scheduledAt then puts it back in the queue.
  */
 export async function unscheduleEmailCampaign(id: number): Promise<void> {
-  await brevoFetch(`/emailCampaigns/${id}/status`, { method: 'PUT', body: { status: 'suspended' } })
+  await brevoFetch(`${campaignPath(id)}/status`, { method: 'PUT', body: { status: 'suspended' } })
 }
 
 /** One campaign without its HTML, with its global statistics only (for the sent count). 404 when the id is unknown. */
@@ -295,7 +304,7 @@ export async function getEmailCampaign(id: number): Promise<EmailCampaign> {
       // Required in Brevo's schema, but every stat inside is nullable, so all of it is treated as optional.
       statistics?: { globalStats?: { sent?: number | null } | null } | null
     }
-  >(`/emailCampaigns/${id}?excludeHtmlContent=true&statistics=globalStats`)
+  >(`${campaignPath(id)}?excludeHtmlContent=true&statistics=globalStats`)
 
   return {
     id: campaign.id,
@@ -370,6 +379,29 @@ export async function listContactLists(): Promise<BrevoContactList[]> {
   return lists
     .map(({ id, name, uniqueSubscribers }) => ({ id, name, subscribers: uniqueSubscribers ?? 0 }))
     .sort(byName)
+}
+
+/**
+ * The email addresses on one contact list, lower-cased, leaving out blocklisted contacts (Brevo refuses a test to
+ * them). Brevo caps the page at 500. 404 when the list does not exist.
+ */
+export async function listContactEmails(listId: number): Promise<string[]> {
+  const contacts = await fetchAllPages(
+    (limit, offset) => `/contacts/lists/${encodeURIComponent(listId)}/contacts?limit=${limit}&offset=${offset}`,
+    500,
+    (page) => {
+      const { contacts = [], count } = (page ?? {}) as {
+        contacts?: Array<{ email?: string | null; emailBlacklisted?: boolean | null }>
+        count?: number
+      }
+
+      return { items: contacts, count }
+    },
+  )
+
+  return contacts
+    .filter((contact) => contact.emailBlacklisted !== true && typeof contact.email === 'string' && contact.email !== '')
+    .map((contact) => contact.email!.trim().toLowerCase())
 }
 
 export type BrevoTemplate = { id: number; name: string; subject: string }
@@ -467,10 +499,11 @@ export async function listBooleanAttributes(): Promise<BrevoAttribute[]> {
  */
 export async function listAttributeOptions<Name extends string>(
   names: readonly Name[],
+  { timeoutMs }: { timeoutMs?: number } = {},
 ): Promise<Record<Name, string[] | null>> {
   const { attributes = [] } = await brevoFetch<{
     attributes?: Array<{ name: string; category?: string; type?: string; multiCategoryOptions?: string[] }>
-  }>('/contacts/attributes')
+  }>('/contacts/attributes', { timeoutMs })
 
   const options = (name: Name) => {
     const attribute = attributes.find(

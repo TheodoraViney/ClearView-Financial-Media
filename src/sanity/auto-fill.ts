@@ -5,7 +5,8 @@
  * Mirrors the site exactly:
  * - the fill GROQ is the site's own (`*_FILL` / `RECORD_FILL_BRANCHES` from fragments.ts), run with the same `$brand`
  *   (the page brand) and `$today` (UK date) and the block as `^`: `$block{ ... }` makes the block value the parent
- *   scope, as it is when the site projects the page's blocks;
+ *   scope, as it is when the site projects the page's blocks. The site takes its post fills from the brand's post
+ *   index instead (src/sanity/post-index.ts), whose functions mirror these queries condition for condition;
  * - picks are dereferenced in the same (published) perspective and through the site's brand filter, so a pick that is
  *   not published, or no longer on the page brand, frees its place;
  * - counts and the picks-then-fill merge are the site's (schema constants, src/lib/picks.ts).
@@ -19,7 +20,7 @@ import {
   type SidebarEditionFields,
 } from '@/lib/award-category'
 import { EDITION_STATUS_COPY_KEYS, type EditionStatusCopyKey } from '@/lib/awards-programme-copy'
-import { EDITION_STATUS_LABELS, editionStatus } from '@/lib/awards-status'
+import { editionStatus, editionStatusLabelKey } from '@/lib/awards-status'
 import { countryName } from '@/lib/countries'
 import { formatDateRange, formatLongDate } from '@/lib/dates'
 import { RELATED_EVENTS_COUNT, relatedEventItems } from '@/lib/event-page'
@@ -127,7 +128,12 @@ const ofType = <T extends { _type?: string }>(items: (T | null)[] | null | undef
 
 const recordType = (source: unknown) => highlightsSourceOf(source)?.type
 
-type SidebarEdition = SidebarEditionFields & { endDate: string | null; hideDateTime: boolean | null; country: string | null }
+type SidebarEdition = SidebarEditionFields & {
+  endDate: string | null
+  hideDateTime: boolean | null
+  country: string | null
+  publicAnnouncement: boolean | null
+}
 type OtherProgrammesResult = {
   picks: { title: string | null; edition: SidebarEdition | null }[] | null
   fill: SidebarEdition[] | null
@@ -162,7 +168,7 @@ const otherProgrammesSpec = (hint: string): AutoFillSpec => ({
       .map(({ edition, title }) => {
         // The fill holds upcoming editions only, so winners never decide the status here.
         const status = editionStatus({ ...edition, hasWinners: false }, today)
-        const label = status ? statuses?.[EDITION_STATUS_LABELS[status]] : null
+        const label = status ? statuses?.[editionStatusLabelKey(status, edition.publicAnnouncement)] : null
 
         return {
           _id: edition._id,
@@ -206,7 +212,7 @@ const openProgrammesSpec: AutoFillSpec = {
       .filter((item) => !item.picked)
       .map(({ edition, title }) => {
         const status = editionStatus({ ...edition, hasWinners: false }, today)
-        const label = status ? statuses?.[EDITION_STATUS_LABELS[status]] : null
+        const label = status ? statuses?.[editionStatusLabelKey(status, edition.publicAnnouncement)] : null
 
         return {
           _id: edition._id,

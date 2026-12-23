@@ -317,13 +317,28 @@ def parse_winners(html):
     group = None
     category = None
     rows = []
+    # A heading without the word CATEGORY that is followed straight by a winner is
+    # that winner's category, not a group: 43785 (2026-12-08) writes every pair as
+    # <h4>category</h4><span font-weight:400>winner</span>, with the groups as
+    # CATEGORIES <h4>s. Read the old way, each category became a group and every
+    # winner arrived with no category and was dropped: 0 rows from 5,425 characters.
+    # Only winners that used to be dropped are affected, so the rule is additive.
+    pending = None  # (heading text, group before it)
 
     for kind, text in _runs(html):
         if not text:
             continue
         if kind == "heading":
+            match = HEADING.match(text)
+            pending = None if (match and match.group(1).strip()) else (text, group)
             group, category = text, None
+        elif kind == "winner" and not category and pending:
+            category, group = pending
+            pending = None
+            rows.append((group, category.strip(), text))
+            category = None
         elif kind == "category":
+            pending = None
             match = HEADING.match(text)
             if match and match.group(1).strip():
                 # A bold run that carries a heading inside it: split the two apart

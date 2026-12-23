@@ -21,6 +21,10 @@
 # production
 /build
 
+# sanity studio build
+/dist
+/.sanity
+
 # misc
 .DS_Store
 *.pem
@@ -39,7 +43,7 @@ yarn-error.log*
 # vercel
 .vercel
 
-# wrangler local state and build output (infra/archive-worker)
+# wrangler local state and build output (infra/*)
 .wrangler/
 .dev.vars*
 
@@ -65,3 +69,9 @@ schema.json
 # Google OAuth for scripts/analytics: the cached refresh token and the Desktop app client secret
 .google-token.json
 .google-oauth-client.json
+
+# Sanity Functions: local build output of `sanity functions test` / `dev`.
+functions/*/.build/
+
+# legacy redirects Worker: assets built from data/ by `pnpm --filter @wb/legacy-redirects-worker build:assets`
+/infra/legacy-redirects-worker/assets/

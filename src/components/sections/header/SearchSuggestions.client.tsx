@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react'
 
 import { cx } from '@/components/ui/cx'
 import { ListLink } from '@/components/ui/ListLink'
-import { normalizeSearchTerm, type SearchSections } from '@/lib/search-term'
+import { suggestionSearchTerm, type SearchSections } from '@/lib/search-term'
 
 import { type NavSection, useDeclaredNavSection } from './nav-section.client'
 import type { SearchLabels } from './types'
@@ -35,7 +35,7 @@ function sectionOrder(current: NavSection | null): readonly SearchSection[] {
  * flight. Null until the first answer for a valid term; a failed request keeps the last answer.
  */
 function useSearchSuggestions(term: string): SearchSections | null {
-  const q = normalizeSearchTerm(term)
+  const q = suggestionSearchTerm(term)
   const [result, setResult] = useState<{ q: string; sections: SearchSections } | null>(null)
 
   useEffect(() => {

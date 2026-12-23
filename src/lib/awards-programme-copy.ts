@@ -10,6 +10,7 @@ export const EDITION_STATUS_COPY_KEYS = [
   'launchingSoonLabel',
   'submissionsOpenLabel',
   'ceremonyDueLabel',
+  'announcementDueLabel',
   'winnersAnnouncedLabel',
 ] as const
 
@@ -35,6 +36,8 @@ export const AWARDS_PROGRAMME_PAGE_COPY_KEYS = [
   'deadlineLabel',
   'navOverviewLabel',
   'navVideoLabel',
+  'navPhotosLabel',
+  'photosMoreLabel',
   'navCategoriesLabel',
   'navSponsorsLabel',
   'sponsorSiteLabel',

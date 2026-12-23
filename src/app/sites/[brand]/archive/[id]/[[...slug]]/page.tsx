@@ -1,14 +1,13 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
-import { notFound, permanentRedirect } from 'next/navigation'
+import { notFound, permanentRedirect, unstable_rethrow } from 'next/navigation'
 import { connection } from 'next/server'
 
 import {
-  articlePageDocumentId,
   brandOrigin,
+  brandUrl,
   isBrandKey,
   isEditorialBrandKey,
-  mostReadDocumentId,
   type BrandKey,
   type EditorialBrandKey,
 } from '@/brands'
@@ -24,13 +23,13 @@ import {
   parseArchiveId,
   type ArchiveRecord,
 } from '@/lib/archive'
+import { movedToCms } from '@/lib/archive-moved'
 import { jsonLdGraph } from '@/lib/json-ld'
 import { fromArchiveRecord, toEmbedConsentCopy } from '@/sanity/article-view'
 import { brandTitle, fetchAdUnits, fetchShell } from '@/sanity/brand-title'
 import { breadcrumbList, newsArticle } from '@/sanity/json-ld'
-import { cachedSanity, type DynamicFetchOptions } from '@/sanity/live'
-import { mostReadAutoFill } from '@/sanity/most-read'
-import { ARTICLE_PAGE_QUERY, MOST_READ_QUERY } from '@/sanity/queries'
+import type { DynamicFetchOptions } from '@/sanity/live'
+import { loadArchiveArticleParts } from '@/sanity/most-read-cache'
 import { pageMetadata } from '@/sanity/seo'
 
 // Legacy archive articles on the article template (src/components/sections/article/ArticlePage.tsx).
@@ -58,6 +57,13 @@ async function loadArticle(params: Params): Promise<{ brand: EditorialBrandKey; 
   }
 
   const id = parseArchiveId(rawId)
+  // An article brought into the CMS lives on as a post or a ClearView resource; its archive address leads there.
+  const moved = id === null ? undefined : movedToCms(id)
+
+  if (moved) {
+    permanentRedirect(brandUrl(moved.brand, moved.path))
+  }
+
   const record = id === null ? null : await getArchiveRecord(id)
 
   if (!record) {
@@ -69,7 +75,8 @@ async function loadArticle(params: Params): Promise<{ brand: EditorialBrandKey; 
 
 // The brand's shell, Article page copy and Most read come from published Sanity content through cached queries: the
 // archive is not CMS content, so it has no draft view. None of these queries takes the article id, so the cache holds
-// a few entries per brand, however many archive URLs are crawled.
+// a few entries per brand, however many archive URLs are crawled. Most read and the Article page copy are one entry
+// (src/sanity/most-read-cache.ts): each read of an entry is billed on every render.
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }
 
 const DESCRIPTION_LENGTH = 160
@@ -110,7 +117,19 @@ function absoluteImage(record: ArchiveRecord, home: BrandKey): string | null {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { brand, record } = await loadArticle(params)
+  let article: Awaited<ReturnType<typeof loadArticle>>
+
+  try {
+    article = await loadArticle(params)
+  } catch (error) {
+    // A 404 or redirect goes on as thrown. A Worker failure is left to the page, whose error.tsx keeps the brand shell:
+    // thrown here, it would fail the whole document into Next's bare error page.
+    unstable_rethrow(error)
+
+    return { robots: { index: false } }
+  }
+
+  const { brand, record } = article
   const home = canonicalBrand(record, brand)
 
   // Every editorial domain renders the article; its first publication is canonical and names the site. Archive images
@@ -119,6 +138,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return pageMetadata({
     brand,
     canonicalBrand: home,
+    // Another brand's defaults are not in this route's own data: an instance keeps its copy (fetchOtherBrandSeo).
+    perRequest: true,
     path: archiveArticlePath(record),
     title: record.title,
     description: describe(record),
@@ -139,12 +160,9 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
     permanentRedirect(archiveArticlePath(record))
   }
 
-  const [{ data: shell }, { data: mostRead }, mostReadFill, { data: copy }, ads, { isEnabled: isDraftMode }] = await Promise.all([
+  const [{ data: shell }, { mostRead, copy }, ads, { isEnabled: isDraftMode }] = await Promise.all([
     fetchShell(brand, PUBLISHED),
-    cachedSanity({ query: MOST_READ_QUERY, params: { brand, id: mostReadDocumentId(brand) }, ...PUBLISHED }),
-    // No post is being read: an empty slug excludes none.
-    mostReadAutoFill({ brand, slug: '', ...PUBLISHED }),
-    cachedSanity({ query: ARTICLE_PAGE_QUERY, params: { id: articlePageDocumentId(brand) }, ...PUBLISHED }),
+    loadArchiveArticleParts(brand),
     fetchAdUnits(brand, 'other', PUBLISHED),
     draftMode(),
   ])
@@ -152,7 +170,6 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
   const article = fromArchiveRecord({
     record,
     mostRead,
-    mostReadFill,
     copy,
     ads,
     brand,
@@ -175,6 +192,7 @@ export default async function ArchiveArticlePage({ params }: { params: Params })
     await newsArticle({
       url: article.shareUrl,
       publisher: home,
+      publisherPerRequest: home !== brand,
       title: record.title,
       seoDescription: describe(record),
       image: null,

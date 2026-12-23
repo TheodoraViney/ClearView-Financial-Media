@@ -35,6 +35,14 @@ export function editionStatus(
   return startDate && startDate < today && hasWinners ? 'winnersAnnounced' : null
 }
 
+/**
+ * The status label of an edition: an edition announced in public rather than at a ceremony reads "Public announcement
+ * due" while its start date is ahead.
+ */
+export function editionStatusLabelKey(status: EditionStatus, publicAnnouncement?: boolean | null): EditionStatusCopyKey {
+  return status === 'ceremonyDue' && publicAnnouncement ? 'announcementDueLabel' : EDITION_STATUS_LABELS[status]
+}
+
 /** The status label of each status, in the "Awards page texts" document. */
 export const EDITION_STATUS_LABELS: Record<EditionStatus, EditionStatusCopyKey> = {
   launchingSoon: 'launchingSoonLabel',

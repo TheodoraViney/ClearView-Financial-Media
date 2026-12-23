@@ -9,6 +9,7 @@ import {
   redirectTarget,
   targetSite,
 } from '@/lib/cms-redirects'
+import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID } from '@/lib/company-engagement'
 import { resolveHref, type ResolvableLink } from '@/lib/links'
 
 import { LINK_TARGET } from '../../fragments'
@@ -111,7 +112,11 @@ const ROUTABLE_AT = /* groq */ `{
     "clearview" in $brands && !(_id in path("drafts.**")) && (
       (_type in ["awardsProgramme", "conferenceEvent"] && lower(slug.current) == $eventSlug)
       || (_type == "resource" && lower(slug.current) == $resourceSlug)
-      || (_type == "company" && lower(slug.current) == $companySlug)
+      || (
+        _type == "company"
+        && lower(slug.current) == $companySlug
+        && lower(*[_type == "page" && _id == $companyEngagementId][0].slug.current) == $companyBase
+      )
     )
   ][0].title
 }`
@@ -151,15 +156,19 @@ async function sourceWarnings(source: string | undefined, context: ValidationCon
     postSlug: segmentAfter(source, '/posts'),
     eventSlug: segmentAfter(source, '/events'),
     resourceSlug: segmentAfter(source, '/resource'),
-    companySlug: segmentAfter(source, '/companies'),
+    // A company profile sits under the Company Engagement page's current slug: /{engagement}/{company}.
+    companyBase: /^\/([^/]+)\/[^/]+$/.exec(source)?.[1] ?? '',
+    companySlug: /^\/[^/]+\/([^/]+)$/.exec(source)?.[1] ?? '',
+    companyEngagementId: COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID,
   })
   const title = found.page ?? found.post ?? found.record
 
   return title ? `“${title}” is published at this address. The redirect will replace it.` : true
 }
 
-// Addresses that redirect on their own: archived articles have a canonical slug rule, legacy article URLs a map.
-const SELF_REDIRECTING = /^\/(archive\/|(html\/)?article\.php(\/|$))/
+// Addresses that redirect on their own: archived articles have a canonical slug rule, legacy article URLs and old
+// WordPress uploads a map (the uploads to the Sanity CDN, on ClearView Publishing; elsewhere they are a 404).
+const SELF_REDIRECTING = /^\/(archive\/|(html\/)?article\.php(\/|$)|wp-content\/uploads\/)/
 
 /** Destination rules for every brand of the redirect. */
 async function destinationErrors(value: RedirectValue['destination'], context: ValidationContext): Promise<string | true> {
@@ -198,10 +207,11 @@ async function destinationErrors(value: RedirectValue['destination'], context: V
     const path = normalizeRedirectPath(site.path)
 
     if (SELF_REDIRECTING.test(path)) {
-      return 'Archive and legacy article addresses redirect on their own. Choose the final address.'
+      return 'Archive, legacy article and old WordPress upload addresses redirect on their own. Choose the final address.'
     }
 
-    if (site.path.length > 1 && site.path.endsWith('/')) {
+    // ClearView Publishing's addresses end in `/` (BRANDS.clearview.trailingSlash); the other brands' do not.
+    if (site.path.length > 1 && site.path.endsWith('/') && !BRANDS[site.brand].trailingSlash) {
       return 'Remove the trailing / from the address'
     }
 

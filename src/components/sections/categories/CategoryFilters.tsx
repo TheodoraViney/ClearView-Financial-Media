@@ -1,14 +1,20 @@
-import Form from 'next/form'
-
 import { Button } from '@/components/ui/Button'
 import { cx } from '@/components/ui/cx'
 import { Dropdown } from '@/components/ui/Dropdown'
+import Form from '@/components/ui/Form.client'
 import { StickyBar } from '@/components/ui/StickyBar.client'
 import type { CategoriesLabels } from '@/lib/categories'
 import { type ArticleListingView, CATEGORIES_PATH, categoriesHref } from '@/lib/categories'
 
 import { FILTER_BAR_ID } from './layout'
 import { TopicsFilterHint } from './TopicHint.client'
+
+// Filter links lead to noindex views with the base list as canonical. Crawlers that walk every combination re-read the
+// list from Sanity for each one, so they are asked not to follow them.
+export const FILTER_LINK_REL = 'nofollow'
+
+// A clear link back to the unfiltered list stays followable.
+const filterLinkRel = (href: string) => (href === CATEGORIES_PATH ? undefined : FILTER_LINK_REL)
 
 /**
  * Topics (multi), Geographical focus (multi) and Date sort: a GET form to the list. Its fields are the URL state
@@ -46,6 +52,7 @@ export function CategoryFilters({
       <Form
         action={CATEGORIES_PATH}
         scroll={false}
+        prefetch={false}
         className="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap md:justify-between md:gap-x-6 md:gap-y-4 noscript:items-start"
       >
         {state.category && <input type="hidden" name="category" value={state.category} />}
@@ -62,7 +69,7 @@ export function CategoryFilters({
               label={labels.topicsLabel}
               allLabel={labels.allTopicsLabel}
               selectedLabel={labels.selectedLabel}
-              clear={{ label: labels.clearFiltersLabel, href: filters.allTopicsHref }}
+              clear={{ label: labels.clearFiltersLabel, href: filters.allTopicsHref, rel: filterLinkRel(filters.allTopicsHref) }}
               options={filters.topics.map((option) => ({ value: option.slug, label: option.title, selected: option.selected }))}
               syncKey={syncKey}
             />
@@ -74,8 +81,13 @@ export function CategoryFilters({
             label={labels.regionsLabel}
             allLabel={labels.allRegionsLabel}
             selectedLabel={labels.selectedLabel}
-            clear={{ label: labels.clearFiltersLabel, href: filters.allRegionsHref }}
-            options={filters.regions.map((option) => ({ value: option.slug, label: option.title, selected: option.selected }))}
+            clear={{ label: labels.clearFiltersLabel, href: filters.allRegionsHref, rel: filterLinkRel(filters.allRegionsHref) }}
+            options={filters.regions.map((option) => ({
+              value: option.slug,
+              label: option.title,
+              selected: option.selected,
+              disabled: option.disabled,
+            }))}
             syncKey={syncKey}
             className="md:w-55 md:shrink-0"
           />

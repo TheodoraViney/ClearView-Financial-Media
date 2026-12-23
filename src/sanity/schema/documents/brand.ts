@@ -13,13 +13,14 @@ import {
   positionShowsOn,
 } from '@/lib/gam'
 import { NEWSLETTER_BANNER_SLOTS, NEWSLETTER_BANNERS } from '@/lib/newsletter-banners'
+import { NEWSLETTER_DATE_FORMATS } from '@/lib/newsletter-date'
 import { NEWSLETTER_COPY_DEFAULTS, NEWSLETTER_TITLE_PLACEHOLDER } from '@/lib/newsletter-copy'
 import { lookupAdUnit } from '@/sanity/ad-unit-lookup'
 import { AdUnitCodeInput } from '@/sanity/components/ad-unit-code-input'
 import { BrandColorsInput } from '@/sanity/components/brand-colors-input'
 import { apiVersion } from '@/sanity/env'
 
-import { brevoSenderField } from '../fields'
+import { brevoListField, brevoSenderField } from '../fields'
 import { bannerFields } from '../newsletter-banner'
 import { metaDescriptionWarnings, shareImageField } from '../objects/seo'
 
@@ -337,6 +338,30 @@ export const brand = defineType({
           title: 'Sender',
           description: 'Only active senders in Brevo → Senders appear.',
           requiredWhen: ({ document }) => isPublication(document?._id),
+        }),
+        brevoSenderField('replyTo', {
+          title: 'Reply-To',
+          description: "Where replies go. Empty: the sender's address.",
+        }),
+        brevoListField('testList', {
+          title: 'Test list',
+          description: 'Send test goes to everyone on this list and to you. Empty: the NEWSLETTER_TEST list.',
+        }),
+        defineField({
+          name: 'subject',
+          title: 'Subject',
+          type: 'string',
+          description: 'The issue date is added at the end, e.g. "Family Wealth Report: Your News and Features Monday 14 December 2026".',
+          validation: (Rule) => Rule.custom(requiredForNewsletter('Required to send a newsletter issue')),
+        }),
+        defineField({
+          name: 'dateFormat',
+          title: 'Date format',
+          type: 'string',
+          description: 'The issue date in the subject and under the logo.',
+          options: { list: [...NEWSLETTER_DATE_FORMATS], layout: 'radio', direction: 'horizontal' },
+          initialValue: 'uk',
+          validation: (Rule) => Rule.custom(requiredForNewsletter('Required to send a newsletter issue')),
         }),
         defineField({
           name: 'articlesPerIssue',

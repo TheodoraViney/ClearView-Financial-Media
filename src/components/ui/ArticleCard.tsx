@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 
 import { ArrowLink } from './ArrowLink'
 import { cx } from './cx'
+import Link from './Link.client'
 import { Media, type MediaImage } from './Media'
 import { Meta } from './Meta'
 

@@ -51,7 +51,8 @@ import type { PageBlock } from './types'
  * page heading block takes the Categories form with it.
  * `companies` is the Company Engagement route's records and URL state; its blocks render nothing without it, and the
  * page heading block takes that page's form with it.
- * `options` are the route's fetch options (perspective, stega), for the blocks that load their own data (Most read).
+ * `options` are the route's fetch options (perspective, stega), for the blocks that load their own data (Most read, and
+ * the automatic post lists, which derive from the brand's post index).
  * `lead` marks the list as the top of the page: its first block is the only one that preloads its image (the LCP).
  * Hero blocks never preload on their own, so a hero placed lower down or a second hero does not compete with it.
  */
@@ -128,9 +129,9 @@ function Block({
 }) {
   switch (block._type) {
     case 'topStories':
-      return <TopStories block={block} brand={brand} lead={lead} />
+      return <TopStories block={block} brand={brand} lead={lead} options={options} />
     case 'sponsoredContent':
-      return <SponsoredContent block={block} brand={brand} />
+      return <SponsoredContent block={block} brand={brand} options={options} />
     case 'publications':
       return <Publications block={block} brand={brand} unit={ads.publications} />
     case 'highlights':
@@ -165,15 +166,15 @@ function Block({
       return <NewsletterSignup block={block} brand={brand} />
     // Publication home blocks (WB / WBA / FWR).
     case 'postCards':
-      return <PostCards block={block} brand={brand} />
+      return <PostCards block={block} brand={brand} options={options} />
     case 'postBriefs':
-      return <PostBriefs block={block} brand={brand} />
+      return <PostBriefs block={block} brand={brand} options={options} />
     case 'weeklyRoundup':
-      return <WeeklyRoundup block={block} brand={brand} today={today} />
+      return <WeeklyRoundup block={block} brand={brand} today={today} options={options} />
     case 'topPicks':
-      return <TopPicks block={block} brand={brand} />
+      return <TopPicks block={block} brand={brand} today={today} options={options} />
     case 'exploreGrid':
-      return <ExploreGrid block={block} brand={brand} today={today} />
+      return <ExploreGrid block={block} brand={brand} today={today} options={options} />
     case 'subscribeBanner':
       return <SubscribeBanner block={block} brand={brand} />
     // Main column only.
@@ -189,7 +190,8 @@ function Block({
     case 'awardsWinners':
       return <AwardsWinners block={block} brand={brand} unit={ads.awardsWinners} />
     case 'mostReadSidebar':
-      return <MostReadSidebar block={block} brand={brand} options={options} />
+      // Only the Categories route passes `articles`, and it renders per request.
+      return <MostReadSidebar block={block} brand={brand} options={options} perRequest={articles !== undefined} />
     // Landing page blocks (Sponsorship).
     case 'imageHero':
       return <ImageHero block={block} brand={brand} lead={lead} />

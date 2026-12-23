@@ -125,7 +125,8 @@ export function TopStoriesHero({
         </div>
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           {story.excerpt && (
-            <p className="order-2 text-base text-pretty text-grey md:order-none">{story.excerpt}</p>
+            // Three lines at most, so a long standfirst does not grow the hero and shift the page on each slide.
+            <p className="order-2 line-clamp-3 text-base text-pretty text-grey md:order-none">{story.excerpt}</p>
           )}
           {story.href && linkLabel && (
             <ArrowLink href={story.href} variant="accent" className="order-2 md:order-none">

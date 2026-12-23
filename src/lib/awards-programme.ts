@@ -15,6 +15,7 @@ import type { PersonView } from './person'
 export const AWARDS_PROGRAMME_SECTIONS = [
   'overview',
   'highlight-video',
+  'event-photos',
   'categories-and-registration',
   'sponsors',
   'judging-panel',
@@ -122,6 +123,13 @@ export type AwardsProgrammeView = {
     consent: EmbedConsentCopy
     thumbnail: MediaImage | null
   } | null
+  photos: {
+    heading: HeadingView
+    /** The button under the first photos that shows the rest. */
+    moreLabel: string
+    /** In the editor's order; each opens the lightbox. */
+    images: { key: string; image: MediaImage }[]
+  } | null
   registration: {
     heading: HeadingView
     /** "2026 nominations closed" once nominations have closed, else the open status ("Submissions open"). */
@@ -157,7 +165,7 @@ export type AwardsProgrammeView = {
     allLabel: string
     groups: WinnersGroupView[]
   } | null
-  acclaim: { heading: HeadingView; text: string; link: LinkView } | null
+  acclaim: { heading: HeadingView; text: string; link: LinkView; thumbnail: MediaImage | null } | null
   faq: { heading: HeadingView; items: FaqItemView[] } | null
   /**
    * The right rail's "Other awards programmes" (design v1.11): every open edition, the editor's pins first; the

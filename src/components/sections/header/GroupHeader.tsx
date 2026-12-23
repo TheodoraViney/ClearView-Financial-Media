@@ -1,13 +1,16 @@
-import Link from 'next/link'
 import { type ReactNode, Suspense } from 'react'
 
+import { brandPath } from '@/brands'
 import { Container } from '@/components/ui/Container'
+import Link from '@/components/ui/Link.client'
+import { SEARCH_PATH } from '@/lib/search-page'
 
 import { CurrentLink } from './CurrentLink.client'
 import { HeaderLogo } from './HeaderLogo'
 import { HeaderStateProvider } from './HeaderState.client'
 import { MenuGroup, MenuTrigger, MobileMenu } from './MobileMenu.client'
 import { NavDropdown } from './NavDropdown.client'
+import { newTabProps } from './new-tab'
 import { SearchControl } from './SearchControl.client'
 import type { HeaderProps } from './types'
 
@@ -18,16 +21,26 @@ const MENU_ROW =
   'flex min-h-12 items-center border-b border-border text-base leading-none font-medium text-foreground transition-colors duration-180 ease-out hover:text-grey current:text-accent'
 
 /** A menu link marked as current while its section is open; until the pathname resolves, the plain link renders. */
-function NavLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+function NavLink({
+  href,
+  newTab,
+  className,
+  children,
+}: {
+  href: string
+  newTab?: boolean
+  className: string
+  children: ReactNode
+}) {
   return (
     <Suspense
       fallback={
-        <Link href={href} className={className}>
+        <Link href={href} {...newTabProps(newTab)} className={className}>
           {children}
         </Link>
       }
     >
-      <CurrentLink href={href} className={className}>
+      <CurrentLink href={href} newTab={newTab} className={className}>
         {children}
       </CurrentLink>
     </Suspense>
@@ -55,7 +68,7 @@ export function GroupHeader({ logo, homeHref, items, searchPlaceholder, searchLa
                 {items.map((item) => (
                   <li key={item.key} className="flex">
                     {item.kind === 'link' ? (
-                      <NavLink href={item.href} className={NAV_LINK}>
+                      <NavLink href={item.href} newTab={item.newTab} className={NAV_LINK}>
                         {item.label}
                       </NavLink>
                     ) : (
@@ -67,7 +80,12 @@ export function GroupHeader({ logo, homeHref, items, searchPlaceholder, searchLa
             </nav>
           )}
           <div className="flex shrink-0 items-center gap-2 header:border-l header:border-border header:px-6">
-            <SearchControl variant="group" placeholder={searchPlaceholder} labels={searchLabels} />
+            <SearchControl
+              action={brandPath('clearview', SEARCH_PATH)}
+              variant="group"
+              placeholder={searchPlaceholder}
+              labels={searchLabels}
+            />
             {items.length > 0 && <MenuTrigger />}
           </div>
         </Container>
@@ -77,7 +95,7 @@ export function GroupHeader({ logo, homeHref, items, searchPlaceholder, searchLa
               {items.map((item) => (
                 <li key={item.key}>
                   {item.kind === 'link' ? (
-                    <NavLink href={item.href} className={MENU_ROW}>
+                    <NavLink href={item.href} newTab={item.newTab} className={MENU_ROW}>
                       {item.label}
                     </NavLink>
                   ) : (

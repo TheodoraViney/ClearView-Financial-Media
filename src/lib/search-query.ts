@@ -65,8 +65,9 @@ const countsQuery = (query: string, filter: string | undefined, facets: string[]
 })
 
 /**
- * The queries for a state with a term, sent in one call. Relevance ranks the hits, the newer first among equals (the
- * index's custom ranking); `distinct` is off, it serves the header suggestions only.
+ * The queries for a state with a term, sent in one call. Full matches rank first, newest first (the index's ranking);
+ * `distinct` is off, it serves the header suggestions only. Their counts come from the same index, so they agree with
+ * the hits.
  *
  * - No type and no year: one query gives the hits and both facets.
  * - Otherwise the hits query takes every filter, and a brand-only query gives the type chip counts, which ignore the

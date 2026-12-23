@@ -5,8 +5,10 @@ import {
   ARTICLE_BODY,
   ARTICLE_CARD,
   BLOCKS_PROJECTION,
+  COMPANY_ENGAGEMENT_SLUG,
   COMPANY_HAS_PROFILE,
   IMAGE,
+  INDEX_POST,
   LINK,
   LINK_TARGET,
   LISTING_CARD,
@@ -20,6 +22,7 @@ import {
   RELATED_RESEARCH,
   RELATED_RESEARCH_FILL,
   SEO,
+  SPONSORED_POST,
   SUBSCRIBE_MODAL,
 } from './fragments'
 
@@ -37,7 +40,8 @@ export const SHELL_QUERY = defineQuery(`
         _type,
         label,
         link{ ${LINK_TARGET} },
-        links[]{ _key, _type, label, link{ ${LINK_TARGET} } }
+        openInNewTab,
+        links[]{ _key, _type, label, link{ ${LINK_TARGET} }, openInNewTab }
       },
       searchPlaceholder,
       searchLabels,
@@ -51,7 +55,7 @@ export const SHELL_QUERY = defineQuery(`
       columns[]{
         _key,
         title,
-        links[]{ _key, label, link{ ${LINK_TARGET} } }
+        links[]{ _key, label, link{ ${LINK_TARGET} }, openInNewTab }
       },
       socialHeading,
       social[]{ _key, name, url, icon{ asset->{ url } } },
@@ -69,6 +73,13 @@ export const SHELL_QUERY = defineQuery(`
       logo{ "alt": asset->altText, asset->{ url, metadata{ dimensions{ width, height } } } },
       footerLogo{ "alt": asset->altText, asset->{ url, metadata{ dimensions{ width, height } } } },
       ${ADVERTISING}
+    },
+    // The publication header's brand switcher: the other brands' Brand settings, one per fixed brand id.
+    "otherBrands": *[_type == "brand" && key.current != $brand && _id == "brand-" + key.current]{
+      "key": key.current,
+      title,
+      domain,
+      logo{ "alt": asset->altText, asset->{ url, metadata{ dimensions{ width, height } } } }
     },
     "subscribeModal": *[_id == $subscribeModalId && _type == "subscribeModal"][0]{ ${SUBSCRIBE_MODAL} }
   }
@@ -96,14 +107,18 @@ export const PAGE_QUERY = defineQuery(`
   }
 `)
 
-// The home page, the Categories page, the shared listings page and the Company Engagement page have routes of their own
-// (src/app/sites/[brand]/categories, /events-category, /resource-categories and /companies).
+// The home page, the Categories page and the shared listings page have routes of their own
+// (src/app/sites/[brand]/categories, /events-category and /resource-categories). "research" is the former Research
+// page of the editorial brands: the proxy redirects /research to the ClearView research listing, so a page with that
+// slug is never served. The Company Engagement page is served at its slug by the same route, but renders per request
+// (its lists read the query string), so it is not prerendered.
 export const PAGE_SLUGS_QUERY = defineQuery(`
   *[
     _type == "page"
     && brand == $brand
     && defined(slug.current)
-    && !(slug.current in ["home", "categories", "shared-listings", "company-engagement"])
+    && !(slug.current in ["home", "categories", "research", "shared-listings"])
+    && _id != "page-company-engagement"
   ]{
     "slug": slug.current
   }
@@ -112,7 +127,10 @@ export const PAGE_SLUGS_QUERY = defineQuery(`
 // The article page.
 // The body is two Portable Text fields, the text before and after the article banner (ARTICLE_BODY).
 // Recommended: the editor's picks on this brand (`picks`, reordered by `recommendedIds` in the adapter), then the latest
-// posts of the same category (`fill`) for the empty places. The Studio unsets an emptied array, hence the coalesce.
+// posts of the same category for the empty places, which the page derives from the brand's post index
+// (recommendedFill in src/sanity/post-index.ts). The picks dereference (`->`) rather than filter the post type, so this
+// entry carries the tags of its own documents only and a publish of another post does not expire it. The Studio unsets
+// an emptied array, hence the coalesce.
 export const POST_QUERY = defineQuery(`
   *[_type == "post" && slug.current == $slug && $brand in brands][0]{
     _id,
@@ -126,6 +144,7 @@ export const POST_QUERY = defineQuery(`
     "keyTakeaways": keyTakeaways{ title, facts[]{ _key, label, value }, source },
     "image": image{ ${IMAGE}, credit },
     "category": category->{ title, "slug": slug.current },
+    "categoryId": category._ref,
     "primaryTopic": primaryTopic->{ title, "slug": slug.current },
     "secondaryTopics": secondaryTopics[]->{ title, "slug": slug.current },
     "region": region->{ title, "slug": slug.current },
@@ -133,29 +152,54 @@ export const POST_QUERY = defineQuery(`
     content[]{ ${ARTICLE_BODY} },
     contentAfter[]{ ${ARTICLE_BODY} },
     "recommendedIds": coalesce(recommended[]._ref, []),
-    "picks": *[
+    "picks": coalesce(recommended, [])[$brand in @->brands && defined(@->slug.current)]->{ ${ARTICLE_CARD} }
+  }
+`)
+
+// The stored slug of this brand's post whose slug equals $slug in any letter case ($slug lowercased). The post page
+// runs it only when POST_QUERY found nothing, to redirect an address that differs from the slug in case alone.
+export const POST_SLUG_ANY_CASE_QUERY = defineQuery(`
+  *[_type == "post" && lower(slug.current) == $slug && $brand in brands][0].slug.current
+`)
+
+// The brand's post index: one cached result per brand that every automatic post list derives its items from
+// (src/sanity/post-index.ts): the block fills on pages (Top stories, News Analysis, News in Brief, Weekly Roundup, Top
+// Picks, Explore posts cards, Sponsored content) and Recommended under each article. It filters the whole post type,
+// so a post publish expires it, and only it: four entries instead of one per page and article, and a new post still
+// shows at once. The brand rule is Top stories' (every editorial post on ClearView); lists with the stricter
+// `$brand in brands` rule re-check it in JS.
+// `latest` covers the unfiltered lists, `byCategory` the category lists, each sized for a full list after its picks are
+// skipped (the post-index.ts comment has the sums); `sponsored` is the brand's latest sponsored post.
+export const POST_INDEX_QUERY = defineQuery(`
+  {
+    "latest": *[
       _type == "post"
-      && _id in coalesce(^.recommended[]._ref, [])
-      && _id != ^._id
-      && $brand in brands
       && defined(slug.current)
-    ]{ ${ARTICLE_CARD} },
-    "fill": *[
+      && ($brand == "clearview" || $brand in brands)
+    ] | order(publishedAt desc)[0...30]{ ${INDEX_POST} },
+    "byCategory": *[_type == "category"]{
+      _id,
+      "posts": *[
+        _type == "post"
+        && defined(slug.current)
+        && ($brand == "clearview" || $brand in brands)
+        && category._ref == ^._id
+      ] | order(publishedAt desc)[0...10]{ ${INDEX_POST} }
+    }[count(posts) > 0],
+    "sponsored": *[
       _type == "post"
-      && $brand in brands
       && defined(slug.current)
-      && defined(^.category._ref)
-      && category._ref == ^.category._ref
-      && _id != ^._id
-      && !(_id in coalesce(^.recommended[]._ref, []))
-    ] | order(publishedAt desc)[0...3]{ ${ARTICLE_CARD} }
+      && defined(sponsor)
+      && ($brand == "clearview" || $brand in brands)
+    ] | order(publishedAt desc)[0]{ ${SPONSORED_POST} }
   }
 `)
 
 // The brand's article page labels and share rail networks (`$id` from articlePageDocumentId). Missing until seeded:
 // the page falls back to the design texts in src/lib/article-copy.ts and shows only the copy link button.
-export const ARTICLE_PAGE_QUERY = defineQuery(`
-  *[_type == "articlePage" && _id == $id][0]{
+// Article page and Most read bodies take their id param, so POST_PAGE_DRAFT_QUERY can hold both without a clash.
+const articlePageDocument = <const Id extends string>(id: Id) =>
+  `*[_type == "articlePage" && _id == ${id}][0]{
     recommendedHeading,
     breadcrumbHomeLabel,
     shareLabel,
@@ -167,45 +211,58 @@ export const ARTICLE_PAGE_QUERY = defineQuery(`
     embedConsentText,
     embedConsentButton,
     "shareLinks": coalesce(shareLinks[]{ _key, label, url, icon{ asset->{ url } } }, [])
-  }
+  }` as const
+
+export const ARTICLE_PAGE_QUERY = defineQuery(`
+  ${articlePageDocument('$id')}
 `)
 
-// The brand's Most read picks (`$id` from mostReadDocumentId), 0 to 5. A filter, not `->`, so only posts of this
-// brand resolve; the adapter restores the editor's order from `ids`. The Studio unsets an emptied array, hence the
+// The brand's Most read picks (`$id` from mostReadDocumentId), 0 to 5. Dereferenced (`->`) through a brand filter, so
+// only posts of this brand resolve and the entry carries the tags of its own documents, not of the whole post type;
+// the adapter restores the editor's order from `ids`. The Studio unsets an emptied array, hence the
 // coalesce. The places left empty come from the auto source (src/sanity/most-read.ts).
-export const MOST_READ_QUERY = defineQuery(`
-  *[_type == "mostRead" && _id == $id][0]{
+const mostReadDocument = <const Id extends string>(id: Id) =>
+  `*[_type == "mostRead" && _id == ${id}][0]{
     title,
     "ids": coalesce(posts[]._ref, []),
-    "posts": *[
-      _type == "post"
-      && _id in coalesce(^.posts[]._ref, [])
-      && $brand in brands
-      && defined(slug.current)
-    ]{ ${ARTICLE_CARD} }
-  }
+    "posts": coalesce(posts, [])[$brand in @->brands && defined(@->slug.current)]->{ ${ARTICLE_CARD} }
+  }` as const
+
+export const MOST_READ_QUERY = defineQuery(`
+  ${mostReadDocument('$id')}
 `)
 
-// Most read's measured source: the brand's posts among `$slugs` (the most viewed in GA4, ranked by the caller), the
-// article being read left out by `$slug`.
+// Most read's measured source: the brand's posts among `$slugs` (the most viewed in GA4, ranked by the caller). No
+// post is left out here: the adapter drops the article being read, so the result is one per brand, not per post.
 export const MOST_READ_VIEWED_QUERY = defineQuery(`
   *[
     _type == "post"
     && $brand in brands
     && slug.current in $slugs
-    && slug.current != $slug
   ]{ ${ARTICLE_CARD} }
 `)
 
-// Most read's fallback source: the brand's latest posts, the article being read left out by `$slug`. `$limit`
-// covers a full list after the adapter drops the editor's picks from it.
+// Most read's fallback source: the brand's latest posts. `$limit` covers a full list after the adapter drops the
+// article being read and the editor's picks from it.
 export const MOST_READ_LATEST_QUERY = defineQuery(`
   *[
     _type == "post"
     && $brand in brands
     && defined(slug.current)
-    && slug.current != $slug
   ] | order(publishedAt desc)[0...$limit]{ ${ARTICLE_CARD} }
+`)
+
+// The post page in draft mode, where every read goes to the uncached API on each Live event: the reader queries above in
+// one round trip, built from the same bodies. Params: $brand, $slug, $articlePageId, $mostReadId, $limit, $slugs.
+export const POST_PAGE_DRAFT_QUERY = defineQuery(`
+  {
+    "post": ${POST_QUERY},
+    "copy": ${articlePageDocument('$articlePageId')},
+    "mostRead": ${mostReadDocument('$mostReadId')},
+    "mostReadLatest": ${MOST_READ_LATEST_QUERY},
+    "mostReadViewed": ${MOST_READ_VIEWED_QUERY},
+    "index": ${POST_INDEX_QUERY}
+  }
 `)
 
 // Most read on a ClearView page (the research report sidebar): ClearView runs no posts of its own, so the posts of the
@@ -260,16 +317,21 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
         && (primaryTopic._ref == ^._id || ^._id in secondaryTopics[]._ref)
       ].category._ref)
     },
-    "regions": *[
-      _type == "region"
-      && defined(slug.current)
-      && count(*[_type == "post" && $brand in brands && defined(slug.current) && region._ref == ^._id]) > 0
-    ] | order(title asc){
+    "regions": *[_type == "region" && defined(slug.current)] | order(title asc){
       _id,
       title,
       "slug": slug.current,
+      "hasPosts": count(*[
+        _type == "post"
+        && $brand in brands
+        && defined(slug.current)
+        && region._ref == ^._id
+      ]) > 0,
       "categoryIds": array::unique(*[
-        _type == "post" && $brand in brands && defined(slug.current) && region._ref == ^._id
+        _type == "post"
+        && $brand in brands
+        && defined(slug.current)
+        && region._ref == ^._id
       ].category._ref)
     },
     "categories": *[_type == "category" && defined(slug.current)] | order(title asc){
@@ -283,8 +345,9 @@ export const CATEGORIES_PAGE_QUERY = defineQuery(`
 
 // The Categories page list: the brand's posts matching the filters, and the page's slice of them. Filters are ids
 // resolved from the URL by the page, always passed (an empty array or "" means no filter), never built into the query
-// string. A topic matches the main or a secondary topic. Two queries because order() takes no parameter; the oldest
-// order is the exact reverse of the latest, `_id` breaking ties.
+// string. A topic matches the main or a secondary topic.
+// Two queries because order() takes no parameter; the oldest order is the exact reverse of the latest, `_id` breaking
+// ties.
 const CATEGORIES_FILTER = /* groq */ `
   _type == "post"
   && $brand in brands
@@ -293,6 +356,11 @@ const CATEGORIES_FILTER = /* groq */ `
   && (count($regionIds) == 0 || region._ref in $regionIds)
   && ($categoryId == "" || category._ref == $categoryId)
 `
+
+// The list's size alone, the same for either sort, so a page past the end is refused without fetching its slice.
+export const CATEGORIES_TOTAL_QUERY = defineQuery(`
+  count(*[${CATEGORIES_FILTER}])
+`)
 
 export const CATEGORIES_LATEST_QUERY = defineQuery(`
   {
@@ -308,8 +376,11 @@ export const CATEGORIES_OLDEST_QUERY = defineQuery(`
   }
 `)
 
-export const POST_SLUGS_QUERY = defineQuery(`
-  *[_type == "post" && defined(slug.current) && $brand in brands]{
+// Only the newest posts prerender at build time; older ones render on first visit and are cached after that.
+// Prerendering every post cost about six Sanity requests per article on each deploy.
+export const RECENT_POST_SLUGS_QUERY = defineQuery(`
+  *[_type == "post" && defined(slug.current) && $brand in brands]
+  | order(publishedAt desc)[0...300]{
     "slug": slug.current
   }
 `)
@@ -322,7 +393,6 @@ export const NEWSLETTER_ISSUE_VERSIONS_QUERY = defineQuery(`
     _id,
     _rev,
     brand,
-    subject,
     topBanner{ use, image, link },
     bottomBanner{ use, image, link },
     segment{ id, name },
@@ -346,6 +416,11 @@ export const NEWSLETTER_EMAIL_QUERY = defineQuery(`
       domain,
       logo,
       "senderId": newsletter.sender.id,
+      "senderEmail": newsletter.sender.email,
+      "replyTo": newsletter.replyTo.email,
+      "testList": newsletter.testList{ id, name },
+      "subject": newsletter.subject,
+      "dateFormat": newsletter.dateFormat,
       "topBanner": newsletter.topBanner{ image, link },
       "bottomBanner": newsletter.bottomBanner{ image, link },
       "copy": newsletter.copy{ featuredLabel, readFullStory, readMore, advertisementLabel, footerText, unsubscribe }
@@ -378,16 +453,74 @@ export const NEWSLETTER_ARTICLES_PER_ISSUE_QUERY = defineQuery(`
   *[_type == "brand" && _id == $brandId && key.current == $brand][0].newsletter.articlesPerIssue
 `)
 
-// The latest published posts of a brand, newest first, whether or not an earlier issue carried them. Run with the
-// published perspective, so drafts are never picked. Capped at 20 (the most Brand settings allow); the caller slices
-// to its own count.
-export const NEWSLETTER_LATEST_POST_IDS_QUERY = defineQuery(`
+// The latest published posts of a brand dated up to `$until` (the issue's send time; null means now), newest first,
+// whether or not an earlier issue carried them. A post published ahead of its date (dated for the next morning) is
+// picked by an issue that goes out after that date. Run with the published perspective, so drafts are never picked.
+// Capped at 20 (the most Brand settings allow); the caller slices to its own count.
+export const NEWSLETTER_LATEST_POSTS_QUERY = defineQuery(`
   *[
     _type == "post"
     && $brand in brands
     && defined(publishedAt)
-    && dateTime(publishedAt) <= dateTime(now())
-  ] | order(publishedAt desc)[0...20]._id
+    && dateTime(publishedAt) <= dateTime(coalesce($until, now()))
+  ] | order(publishedAt desc)[0...20]{ _id, title, "imageRef": image.asset._ref, publishedAt }
+`)
+
+// Posts of a brand set with Schedule publish (a scheduled release, usually a single-document one: Studio's scheduled
+// drafts) that go live by `$until` (an issue's send time; null means now, which matches nothing still scheduled). Each
+// release's go-live time with its posts, under their published ids. Run with the raw perspective: versions are
+// documents of their own and only a token can read them.
+export const NEWSLETTER_SCHEDULED_POSTS_QUERY = defineQuery(`
+  releases::all()[
+    state == "scheduled"
+    && defined(publishAt)
+    && dateTime(publishAt) <= dateTime(coalesce($until, now()))
+  ]{
+    publishAt,
+    "posts": *[_type == "post" && sanity::partOfRelease(^.name) && $brand in brands]{
+      "_id": string::split(_id, ".")[2],
+      title,
+      "imageRef": image.asset._ref
+    }
+  }[count(posts) > 0]
+`)
+
+// Where an issue's posts stand: which of `$ids` are published on the brand, and when the others are scheduled to go
+// live. Raw perspective, as above; `_id in $ids` then matches published documents only.
+export const NEWSLETTER_POSTS_STATE_QUERY = defineQuery(`
+  {
+    "published": *[_type == "post" && _id in $ids && $brand in brands]._id,
+    "scheduled": releases::all()[state == "scheduled" && defined(publishAt)]{
+      publishAt,
+      "posts": *[
+        _type == "post"
+        && sanity::partOfRelease(^.name)
+        && $brand in brands
+        && string::split(_id, ".")[2] in $ids
+      ]{ "_id": string::split(_id, ".")[2], title }
+    }[count(posts) > 0]
+  }
+`)
+
+// The scheduled versions of an issue's posts that are not published yet, read when the email is built: the same
+// fields as NEWSLETTER_EMAIL_QUERY's posts, under their published ids, with the release's go-live time.
+export const NEWSLETTER_EMAIL_SCHEDULED_POSTS_QUERY = defineQuery(`
+  releases::all()[state == "scheduled" && defined(publishAt)]{
+    publishAt,
+    "posts": *[
+      _type == "post"
+      && sanity::partOfRelease(^.name)
+      && $brand in brands
+      && string::split(_id, ".")[2] in $postIds
+    ]{
+      "_id": string::split(_id, ".")[2],
+      title,
+      excerpt,
+      "slug": slug.current,
+      publishedAt,
+      image
+    }
+  }[count(posts) > 0]
 `)
 
 // The CMS side of the Algolia index (src/lib/search-index.ts): every published post, conference event, awards edition
@@ -397,6 +530,7 @@ export const NEWSLETTER_LATEST_POST_IDS_QUERY = defineQuery(`
 const SEARCH_RECORD_PROJECTION = `
   _id,
   _type,
+  _createdAt,
   title,
   "slug": slug.current,
   brands,
@@ -521,6 +655,8 @@ export const AWARD_CATEGORY_QUERY = defineQuery(`
     recognises,
     judging,
     "programme": *[_type == "awardsProgrammeGroup" && slug.current == $programme][0]{ _id, title, "slug": slug.current },
+    // The winners link to their company profiles, under the Company Engagement page's slug.
+    "companyEngagementSlug": ${COMPANY_ENGAGEMENT_SLUG},
     "editions": *[
       _type == "awardsProgramme"
       && programme->slug.current == $programme
@@ -568,6 +704,7 @@ export const AWARD_CATEGORY_PAGE_QUERY = defineQuery(`
       launchingSoonLabel,
       submissionsOpenLabel,
       ceremonyDueLabel,
+      announcementDueLabel,
       winnersAnnouncedLabel
     }
   }
@@ -577,8 +714,8 @@ export const AWARD_CATEGORY_PAGE_QUERY = defineQuery(`
 // `_type` tells the route which page to render, and each type projects its own fields. Shared records carry no
 // brand: the page is served on ClearView only, which the route checks.
 // Bodies are richText and use the article body projection for image alt text and video file URLs (ARTICLE_BODY).
-// `previous`: the programme's latest edition before this one, for the "View previous year" links; null without a
-// programme. Winner rows keep the array order, which groups them by category group.
+// The programme's other editions are in AWARDS_PROGRAMME_HISTORY_QUERY, so this entry carries per-document tags only.
+// Winner rows keep the array order, which groups them by category group.
 export const AWARDS_PROGRAMME_QUERY = defineQuery(`
   *[_type in ["awardsProgramme", "conferenceEvent"] && slug.current == $slug][0]{
     _type,
@@ -591,11 +728,13 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       body[]{ ${ARTICLE_BODY} },
       "logo": logo{ ${IMAGE} },
       "programme": programme->{ _id, "slug": slug.current },
+      "programmeRef": programme._ref,
       startDate,
       endDate,
       hideDateTime,
       nominationsOpeningDate,
       nominationsClosingDate,
+      publicAnnouncement,
       country,
       "venue": venue->title,
       "venueAddress": venue->address,
@@ -603,6 +742,7 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
       highlightsVideoId,
       "highlightVideoThumbnail": highlightVideoThumbnail{ ${IMAGE} },
       highlightVideoDescription,
+      "photographs": photographs[]{ _key, ${IMAGE} },
       judgesIntro[]{ ${ARTICLE_BODY} },
       judgesPanels[]{
         _key,
@@ -625,12 +765,6 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         "category": category->{ _id, title, "slug": slug.current },
         companies
       },
-      // The categories the programme has awarded in any edition: an award category page exists only for these.
-      "programmeWonCategories": array::unique(*[
-        _type == "awardsProgramme"
-        && defined(^.programme._ref)
-        && programme._ref == ^.programme._ref
-      ].winners[].category._ref),
       registrationSteps[]{ _key, text[]{ ${ARTICLE_BODY} } },
       sponsorTypes[]{
         _key,
@@ -645,13 +779,8 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         }
       },
       faq[]{ _key, question, answer[]{ ${ARTICLE_BODY} } },
-      "acclaimLink": acclaim->link,
-      "previous": *[
-        _type == "awardsProgramme"
-        && defined(^.programme._ref)
-        && programme._ref == ^.programme._ref
-        && startDate < ^.startDate
-      ] | order(startDate desc)[0]{ "slug": slug.current }
+      "acclaimLink": acclaim->pdf.asset->url,
+      "acclaimThumbnail": acclaim->thumbnailImage{ ${IMAGE} }
     },
     _type == "conferenceEvent" => {
       _id,
@@ -710,8 +839,24 @@ export const AWARDS_PROGRAMME_QUERY = defineQuery(`
         description[]{ ${ARTICLE_BODY} },
         "descriptionText": pt::text(description)
       },
-      "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands }
+      "relatedCoverage": relatedCoverage[]->{ _id, title, "slug": slug.current, brands },
+      postEventReport{ title, content[]{ ${ARTICLE_BODY} }, "pdfUrl": pdf.asset->url }
     }
+  }
+`)
+
+// An awards edition's programme history, `$programme` its programme ref and `$startDate` its date. A filter over every
+// edition, so it is fetched apart from AWARDS_PROGRAMME_QUERY (cachedSanityTypeWide). `wonCategories`: the categories
+// the programme has awarded in any edition; an award category page exists only for these. `previous`: the latest
+// edition before this one, for the "View previous year" links.
+export const AWARDS_PROGRAMME_HISTORY_QUERY = defineQuery(`
+  {
+    "wonCategories": array::unique(*[_type == "awardsProgramme" && programme._ref == $programme].winners[].category._ref),
+    "previous": *[
+      _type == "awardsProgramme"
+      && programme._ref == $programme
+      && startDate < $startDate
+    ] | order(startDate desc)[0]{ "slug": slug.current }
   }
 `)
 
@@ -737,6 +882,8 @@ export const AWARDS_PROGRAMME_PAGE_QUERY = defineQuery(`
     deadlineLabel,
     navOverviewLabel,
     navVideoLabel,
+    navPhotosLabel,
+    photosMoreLabel,
     navCategoriesLabel,
     navSponsorsLabel,
     sponsorSiteLabel,
@@ -752,9 +899,11 @@ export const AWARDS_PROGRAMME_PAGE_QUERY = defineQuery(`
     launchingSoonLabel,
     submissionsOpenLabel,
     ceremonyDueLabel,
+    announcementDueLabel,
     winnersAnnouncedLabel,
     overviewHeading,
     videoHeading,
+    photosHeading,
     judgesHeading,
     finalistsHeading,
     winnersHeading,
@@ -809,7 +958,10 @@ export const EVENT_PAGE_QUERY = defineQuery(`
     relatedCoverageHeading,
     relatedEventsHeading,
     "defaultHeroImage": defaultHeroImage{ ${IMAGE} },
-    "relatedEvents": relatedEvents[]{ _key, title, "event": event->{ ${RELATED_EVENT} } }
+    "relatedEvents": relatedEvents[]{ _key, title, "event": event->{ ${RELATED_EVENT} } },
+    embedConsentText,
+    embedConsentButton,
+    reportDownloadButton
   }
 `)
 
@@ -830,12 +982,18 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       _id,
       title,
       "seo": seo{ ${SEO} },
+      // The open tab's own SEO, and its label as the title when that is empty.
+      "tabSeo": select($tab == "awards" => awardsSeo, $tab == "events" => eventsSeo, researchSeo){ ${SEO} },
+      "tabLabel": blocks[_type == "recordListing"][0]{
+        "label": select($tab == "awards" => awardsTabLabel, $tab == "events" => eventsTabLabel, researchTabLabel)
+      }.label,
       blocks[]{ _key, _type, ${BLOCKS_PROJECTION} }
     },
     "statuses": *[_id == $statusesId && _type == "awardsProgrammePage"][0]{
       launchingSoonLabel,
       submissionsOpenLabel,
       ceremonyDueLabel,
+      announcementDueLabel,
       winnersAnnouncedLabel
     },
     // The regions of the Awards and Events tabs (src/lib/regions.ts), in filter order.
@@ -850,6 +1008,7 @@ export const SHARED_LISTINGS_PAGE_QUERY = defineQuery(`
       hideDateTime,
       nominationsOpeningDate,
       nominationsClosingDate,
+      publicAnnouncement,
       country,
       "programmeRegion": programme->region->slug.current,
       "venue": venue->title,
@@ -991,18 +1150,15 @@ export const RESEARCH_REPORT_PAGE_QUERY = defineQuery(`
   }
 `)
 
-// A partner profile at /companies/{slug}: one company, ClearView only. Companies carry no brand: the page is served on
-// ClearView only, which the route checks (404 on the other hosts), like the other shared records. A company that no
-// awards edition, event or post references (COMPANY_HAS_PROFILE) matches nothing, so the route 404s for it too.
+// A partner profile at /{engagement}/{slug}, under the Company Engagement page's slug: one company, ClearView only. Companies carry no brand: the page is served on
+// ClearView only, which the route checks (404 on the other hosts), like the other shared records. A company not in
+// COMPANY_PROFILE_IDS_QUERY 404s too; that check and the activity (PARTNER_PROFILE_ACTIVITY_QUERY) are separate queries,
+// so this entry carries per-document tags only. Every company with the slug is listed; the route takes the one with a profile.
 // `about` is richText and uses the article body projection; `aboutText` feeds the metadata description.
-// Activity and recognition are derived, not typed: `sponsorships` are the editions and events that list the company in
-// a sponsor tier, `recognition` the editions where it won, each with the categories it won there and the people who
-// won when the award went to individuals (`^.^` inside the winner filter is the company; the row's display name is
-// left out, as the profile already names the company). Both newest first. The programme title names an edition that belongs to a programme;
-// an edition without one falls back to its own title in the adapter. Sponsor interviews and official links are rows
-// typed on the company (label plus linkField target); the awards archive titles are plain strings, not links.
+// Sponsor interviews and official links are rows typed on the company (label plus linkField target); the awards archive
+// titles are plain strings, not links.
 export const PARTNER_PROFILE_QUERY = defineQuery(`
-  *[_type == "company" && slug.current == $slug && ${COMPANY_HAS_PROFILE}][0]{
+  *[_type == "company" && slug.current == $slug]{
     _id,
     title,
     "slug": slug.current,
@@ -1014,9 +1170,27 @@ export const PARTNER_PROFILE_QUERY = defineQuery(`
     websiteUrl,
     profileMetrics[]{ _key, value, text },
     profileFields[]{ _key, label, values },
+    sponsorInterviews[]{ _key, label, link{ ${LINK_TARGET} } },
+    awardsArchiveTitles,
+    officialLinks[]{ _key, label, link{ ${LINK_TARGET} } }
+  }
+`)
+
+// The ids of the companies with a partner profile (COMPANY_HAS_PROFILE), one result for every profile page.
+export const COMPANY_PROFILE_IDS_QUERY = defineQuery(`
+  *[_type == "company" && defined(slug.current) && ${COMPANY_HAS_PROFILE}]._id
+`)
+
+// A partner profile's activity, `$id` the company's. Derived, not typed: `sponsorships` are the editions and events that
+// list the company in a sponsor tier, `recognition` the editions where it won, each with the categories it won there
+// and the people who won when the award went to individuals (the row's display name is left out, as the profile
+// already names the company). Both newest first. The programme title names an edition that belongs to a programme; an
+// edition without one falls back to its own title in the adapter.
+export const PARTNER_PROFILE_ACTIVITY_QUERY = defineQuery(`
+  {
     "sponsorships": *[
       _type in ["awardsProgramme", "conferenceEvent"]
-      && ^._id in sponsorTypes[].companies[]._ref
+      && $id in sponsorTypes[].companies[]._ref
     ] | order(startDate desc){
       _id,
       _type,
@@ -1026,17 +1200,14 @@ export const PARTNER_PROFILE_QUERY = defineQuery(`
     },
     "recognition": *[
       _type == "awardsProgramme"
-      && ^._id in winners[].company._ref
+      && $id in winners[].company._ref
     ] | order(startDate desc){
       _id,
       title,
       startDate,
       "programme": programme->title,
-      "wins": winners[company._ref == ^.^._id && defined(category->title)]{ _key, "category": category->title, people }
-    },
-    sponsorInterviews[]{ _key, label, link{ ${LINK_TARGET} } },
-    awardsArchiveTitles,
-    officialLinks[]{ _key, label, link{ ${LINK_TARGET} } }
+      "wins": winners[company._ref == $id && defined(category->title)]{ _key, "category": category->title, people }
+    }
   }
 `)
 
@@ -1064,19 +1235,21 @@ export const PARTNER_PROFILE_PAGE_QUERY = defineQuery(`
   }
 `)
 
-// The Company Engagement page's records (/companies, ClearView only), fetched once for all its blocks, as flat records
+// The Company Engagement page's records (ClearView only), fetched once for all its blocks, as flat records
 // the view (src/sanity/company-engagement-view.ts) builds every list from: the companies with a profile
 // (COMPANY_HAS_PROFILE), each with its About as plain text; the awards editions, events, research reports and posts
 // with the company references that count as activity, as ids (`_ref`, never dereferenced here: the view joins them to
 // the companies). Venues, speakers, judges and people do not count. Posts follow the brand rule of the Sponsored
-// content block (every editorial brand on ClearView).
+// content block (every editorial brand on ClearView). Only the fields the view reads: a logo without its alt (a card's
+// logo is decorative), winners without keys, reports without ids. Read only when the view's cache misses
+// (src/sanity/company-engagement-cache.ts).
 export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
   {
     "companies": *[_type == "company" && defined(slug.current) && ${COMPANY_HAS_PROFILE}]{
       _id,
       title,
       "slug": slug.current,
-      "logo": logo{ ${IMAGE} },
+      "logo": logo{ asset, hotspot, crop },
       "about": pt::text(about)
     },
     "awards": *[_type == "awardsProgramme" && defined(slug.current)]{
@@ -1084,7 +1257,7 @@ export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
       title,
       "slug": slug.current,
       startDate,
-      "winners": winners[defined(company._ref)]{ _key, "company": company._ref, "category": category->title },
+      "winners": winners[defined(company._ref)]{ "company": company._ref, "category": category->title },
       "sponsors": sponsorTypes[].companies[]._ref,
       "charityPartners": charityPartners[]._ref
     },
@@ -1097,7 +1270,6 @@ export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
       "techDemos": techDemos[defined(company._ref)].company._ref
     },
     "research": *[_type == "resource" && defined(researchPartner.company._ref)]{
-      _id,
       publishedAt,
       "company": researchPartner.company._ref
     },
@@ -1114,6 +1286,26 @@ export const COMPANY_ENGAGEMENT_QUERY = defineQuery(`
       publishedAt,
       "sponsor": sponsor._ref,
       "contributor": contributor._ref
+    }
+  }
+`)
+
+// The Company Engagement page's current slug (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID): the page is served at it and
+// company profiles under it. One small cached result (fetchCompanyEngagementSlug) that publishing the page expires.
+export const COMPANY_ENGAGEMENT_SLUG_QUERY = defineQuery(`
+  *[_type == "page" && _id == $id && brand == "clearview"][0].slug.current
+`)
+
+// What the proxy (src/sanity/redirect-route.ts) loads with the redirects, in one request: the Company Engagement page's
+// slug and former slugs (`$id` is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID), so a request under a former slug gets a 301 to
+// the same path under the current one; and every report's slug with its summary slug (RESEARCH_REPORT_QUERY's rule),
+// so a missing Executive Summary is a 404 before rendering (src/sanity/summary-route.ts).
+export const PROXY_ROUTES_QUERY = defineQuery(`
+  {
+    "engagement": *[_type == "page" && _id == $id && brand == "clearview"][0]{ "slug": slug.current, formerSlugs },
+    "summaries": *[_type == "resource" && defined(slug.current)]{
+      "slug": slug.current,
+      "summary": coalesce(summarySlug.current, "executive-summary")
     }
   }
 `)
@@ -1148,7 +1340,8 @@ export const SITEMAP_QUERY = defineQuery(`
       _type == "page"
       && brand == $brand
       && defined(slug.current)
-      && !(slug.current in ["home", "categories", "shared-listings", "company-engagement"])
+      && !(slug.current in ["home", "categories", "research", "shared-listings"])
+      && _id != $companyEngagementId
     ]{ "slug": slug.current, _updatedAt, ${SITEMAP_SEO} },
     "categoriesPage": *[_type == "page" && _id == $categoriesId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
     "posts": *[_type == "post" && defined(slug.current) && $brand in brands] | order(publishedAt desc){
@@ -1164,8 +1357,14 @@ export const SITEMAP_QUERY = defineQuery(`
       "eventLabels": defined(*[$brand == "clearview" && _id == $eventPageId && _type == "eventPage"][0]._id),
       "researchLabels": defined(*[$brand == "clearview" && _id == $researchReportPageId && _type == "researchReportPage"][0]._id),
       "companyLabels": defined(*[$brand == "clearview" && _id == $partnerProfilePageId && _type == "partnerProfilePage"][0]._id),
-      "sharedListings": *[$brand == "clearview" && _type == "page" && _id == $sharedListingsId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
-      "companyEngagement": *[$brand == "clearview" && _type == "page" && _id == $companyEngagementId && brand == $brand][0]{ _updatedAt, ${SITEMAP_SEO} },
+      "sharedListings": *[$brand == "clearview" && _type == "page" && _id == $sharedListingsId && brand == $brand][0]{
+        _updatedAt,
+        ${SITEMAP_SEO},
+        "awardsSeo": awardsSeo{ canonical, noIndex },
+        "eventsSeo": eventsSeo{ canonical, noIndex },
+        "researchSeo": researchSeo{ canonical, noIndex }
+      },
+      "companyEngagement": *[$brand == "clearview" && _type == "page" && _id == $companyEngagementId && brand == $brand][0]{ "slug": slug.current, _updatedAt, ${SITEMAP_SEO} },
       "records": *[$brand == "clearview" && _type in ["awardsProgramme", "conferenceEvent"] && defined(slug.current)]{
         _type,
         "slug": slug.current,

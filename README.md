@@ -40,7 +40,8 @@ Pin them to `lhr1` or `fra1`.
 
 ## 2a. Codebase
 
-Single Next.js 16 app at the repo root with Sanity Studio embedded at `/studio`.
+Single Next.js 16 app at the repo root.
+Sanity Studio is built from the same repo (`sanity.config.ts`) and hosted by Sanity at `https://wealthbriefing.sanity.studio`; `/studio` on the site redirects there.
 One Vercel project serves all four domains.
 Infrastructure and routing are described in `docs/infrastructure.md`.
 
@@ -50,6 +51,9 @@ Infrastructure and routing are described in `docs/infrastructure.md`.
 pnpm dev          # http://{brand}.localhost:3000, see docs/infrastructure.md section 8
 pnpm certs        # one-time mkcert certificate for localhost and *.localhost
 pnpm dev:https    # https://{brand}.localhost:3000, needed for cross-brand Presentation previews
+pnpm studio:dev   # Studio at http://localhost:3333, next to pnpm dev
+pnpm studio:deploy:staging     # build and publish Studio pointing at the staging hosts
+pnpm studio:deploy:production  # same address, pointing at the live hosts
 pnpm typegen      # extract schema and generate src/sanity/types.ts, run after any schema or query change
 pnpm typecheck
 pnpm lint
@@ -59,6 +63,7 @@ pnpm seo:check --origin <production|staging|url>  # per-host SEO checklist, opti
 ```
 
 Copy `.env.example` to `.env.local` and fill the two tokens.
+`SANITY_API_BROWSER_TOKEN` is optional: a separate Viewer token that draft-mode browsers receive instead of the read token.
 
 ### Brand resolution
 
@@ -66,7 +71,8 @@ Copy `.env.example` to `.env.local` and fill the two tokens.
 Pages live under `src/app/sites/[brand]/`.
 Direct requests to `/sites/*` return 404, so the internal prefix is never reachable.
 Unknown hosts (Vercel previews) fall back to `DEFAULT_BRAND`, switchable with the httpOnly `brand` cookie via `/api/brand/{key}`.
-The cookie is ignored on known hosts.
+The cookie is ignored on known hosts, and `/api/brand/{key}` returns 404 there.
+Outside development the fallback applies only to `*.vercel.app` and `localhost`; any other unknown host resolves no brand.
 
 The prefix is `/sites`, not `/_sites`.
 Next treats `_`-prefixed app folders as private and the URL-encoded workaround breaks `generateStaticParams`.
@@ -89,13 +95,30 @@ Next treats `_`-prefixed app folders as private and the URL-encoded workaround b
 
 `cacheComponents` is on.
 `src/sanity/live.ts` holds the app's two `'use cache'` boundaries.
-`cachedSanity` caches content queries.
+`cachedSanity` caches content queries with `'use cache: remote'`, so all server instances share one copy and a cold instance does not re-read Sanity.
 Sanity Live tags each cached result with the documents that produced it, so publishing a WealthBriefing-only post never expires Family Wealth Report's pages.
-Cache expiry is triggered by `<SanityLive>` in a visitor's browser.
+On Production, cache expiry is triggered by the Sanity Function `functions/invalidate-tags` (`sanity.blueprint.ts`): on each change to published content it posts the sync tags to `/api/revalidate-tags`, which expires the entries that carry them. The new content shows on the next page load.
+Readers' browsers on Production open no Sanity Live connection, as each one cost uncached Sanity API requests on every page view.
+Preview deployments and local dev, which the Function does not reach, mount `<SanityLive>` for readers instead; their tabs only expire the tags (`src/sanity/live-actions.ts`) and never refresh.
+Draft mode always mounts `<SanityLive includeDrafts />`.
 `cachedUkToday` caches today's UK date for one hour and is passed to queries as `$today`.
 Date-based lists, such as upcoming events and open awards, therefore roll over within an hour of UK midnight without any publish, and pages that use it revalidate hourly.
-`cachedSubscribeOptions` in `src/lib/subscribe-options.ts` caches the subscribe pop-up's Country and Industry lists from Brevo for hours.
-The brand layout reads it, so every page revalidates at least hourly. A Brevo failure is not cached; the two fields are hidden until the next read.
+A page regeneration on Vercel bypasses every `'use cache'` entry, `'use cache: remote'` included, so a cached read in a page or layout still runs on each regeneration.
+The subscribe pop-up's Country and Industry lists from Brevo are therefore not in the page: the pop-up loads them from `GET /api/subscribe-options` when it first opens.
+The CDN keeps that answer for a day, and `cachedSubscribeOptions` in `src/lib/subscribe-options.ts` keeps one copy behind it, so Brevo is read about once a day per host.
+The brand layout reads no date: the footer's copyright line, year included, is text from the footer document.
+So only pages that read `cachedUkToday`, `cachedNow` or another hourly cache themselves revalidate hourly; the rest are regenerated when their content's tags expire.
+A Brevo failure is answered as empty lists, kept for 10 minutes; the two fields are hidden until then, and a signup reads Brevo again.
+It and `cachedMostViewedRanking` (GA4) use `'use cache: remote'`: one copy for all server instances, so cold instances under traffic do not each call a rate-limited API.
+Most read on archive articles and in the sidebar block is one `'use cache: remote'` entry per brand holding the finished list (`src/sanity/most-read-cache.ts`), because each read of an entry is billed on every render.
+The same entry holds the brand's Article page labels, so an archive article reads both at once.
+It is rebuilt hourly from its sources and expires when the brand's Most read document, a post it picks or the Article page document is published.
+Routes rendered per request and never stored (archive articles, the Company Engagement page with its page document, Most read on the Categories list) put `instanceMemo` (`src/lib/instance-memo.ts`) in front of the published entries every render reads, so a hot server instance reads each one about once an hour instead of on every crawler hit.
+An archive article on a host that is not its canonical brand's reads that brand's settings for its link preview and publisher the same way.
+The memo is keyed by every argument (brand included), is used only for published reads without stega or variant, keeps no failed read and holds a fixed number of entries.
+There a publish, an unpublish included, shows up to an hour later (`INSTANCE_MEMO_TTL_MS`); a new deployment starts with empty copies. Prerendered pages always call the cached function itself, which carries its tags and life to the page.
+An error thrown from inside a `'use cache'` function fails the page render even when the caller catches it, so these catch inside.
+On the three editorial brands Cloudflare keeps the Categories page and its filtered views for an hour; a post that is published, changed or removed refreshes the list on that post's brands only, within about a minute: a Sanity webhook calls `/api/purge-categories`, which expires the brand's list tag at once and purges Cloudflare (`docs/infrastructure.md` section 6).
 `curl` alone never expires anything.
 In dev, `'use cache'` entries persist in `.next/dev/cache` across restarts; delete that folder after seeding content by script.
 
@@ -181,14 +204,22 @@ Full body text is not indexed.
 Matching runs on headline, standfirst, publication, type, date, author and an extract.
 Debounce is a build requirement at about 2.5 requests per search.
 
+Every search is a billed Algolia request, and scrapers walk `/search` through every term and page.
+Cloudflare puts a Managed Challenge in front of `/search` on each zone.
+Readers do not see it: an invisible Turnstile widget with pre-clearance (`src/lib/turnstile.ts`) passes it in the background when the header search opens and each time results show.
+
 ### No Content-Security-Policy ships
 
 Google Ad Manager creative loads from origins nobody can enumerate in advance.
 A strict policy either degrades to `unsafe-inline` or blocks ad revenue.
 This is a contractual exclusion.
 
+The one exception is draft mode, which loads no ads.
+Draft-mode responses send `Content-Security-Policy: frame-ancestors` limited to Studio and the Sanity dashboard that can host it (`next.config.ts`).
+
 HSTS ships.
 Do not set the preload flag at launch.
+`next.config.ts` sends `max-age=63072000; includeSubDomains` on every path, except under `next dev`.
 
 ### Do not install @getbrevo/brevo
 

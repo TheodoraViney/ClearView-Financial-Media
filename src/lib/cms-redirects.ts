@@ -1,4 +1,4 @@
-import { isBrandKey, resolveBrandFromHost, type BrandKey } from '@/brands'
+import { brandPath, isBrandKey, resolveBrandFromHost, type BrandKey } from '@/brands'
 
 import { resolveHref, type ResolvableLink } from './links'
 
@@ -107,6 +107,11 @@ export function redirectDestinationProblem(href: string): string | null {
     return 'Use https://… or a path on this site starting with a single /'
   }
 
+  // Dot segments collapse when the URL is parsed: "/a/..//host" becomes "//host", which leaves the site.
+  if (SITE_PATH.test(href) && !SITE_PATH.test(new URL(href, 'https://site.invalid').pathname)) {
+    return 'Remove the ../ or the empty segment (//) from the path'
+  }
+
   return null
 }
 
@@ -136,14 +141,19 @@ export function redirectTarget(link: ResolvableLink | null | undefined, brand: B
   }
 
   if (SITE_PATH.test(href)) {
-    return { kind: 'site', brand, path: url.pathname, search: url.search }
+    // Checked again after parsing: dot segments can turn the path into "//host".
+    return SITE_PATH.test(url.pathname) ? { kind: 'site', brand, path: url.pathname, search: url.search } : null
   }
 
   // A document or listing on another brand: resolveHref built it on that brand's origin (brandOrigin), so the Location
   // is rebuilt from the brand and follows the environment. A typed address keeps the origin the editor wrote.
   const other = link?.kind === 'external' ? null : resolveBrandFromHost(url.host)
 
-  return other ? { kind: 'site', brand: other, path: url.pathname, search: url.search } : { kind: 'external', url: url.href }
+  if (other) {
+    return SITE_PATH.test(url.pathname) ? { kind: 'site', brand: other, path: url.pathname, search: url.search } : null
+  }
+
+  return { kind: 'external', url: url.href }
 }
 
 /** Map key of a source on one brand. */
@@ -281,8 +291,8 @@ export function buildRedirectMap(
 
 /**
  * The absolute Location for a matched redirect. A target on the request's own brand stays on the request origin; a
- * target on another brand goes to that brand's origin (`brandOrigin`); an outside address is used as it is. The
- * request's query is carried over when the target has none of its own.
+ * target on another brand goes to that brand's origin (`brandOrigin`); an outside address is used as it is. A path on a
+ * brand site takes that brand's form (brandPath). The request's query is carried over when the target has none of its own.
  */
 export function redirectLocation(
   target: RedirectTarget,
@@ -291,6 +301,12 @@ export function redirectLocation(
 ): string {
   if (target.kind === 'external') {
     const url = new URL(target.url)
+    const brand = resolveBrandFromHost(url.host)
+
+    // A typed address on a brand host takes that brand's form (brandPath), so it needs no second hop.
+    if (brand) {
+      url.pathname = brandPath(brand, url.pathname)
+    }
 
     if (!url.search && request.search) {
       url.search = request.search
@@ -300,8 +316,11 @@ export function redirectLocation(
   }
 
   const origin = target.brand === request.brand ? request.origin : originOf(target.brand)
-  const url = new URL(target.path, origin)
+  // Set as the pathname, not resolved against the origin, so a path like "//host" can never change the host.
+  const url = new URL(origin)
 
+  // In the target brand's form (brandPath): ClearView's paths end in `/`, so the redirect takes one hop.
+  url.pathname = brandPath(target.brand, target.path)
   url.search = target.search || request.search
 
   return url.href

@@ -8,7 +8,7 @@ import { isAllowedLinkTarget } from '@/lib/links'
 import { adminLabelField } from '../fields'
 
 /**
- * A link on selected text in a legal page: http(s), mailto, tel, or a path on this site such as /cookie-policy.
+ * A link on selected text in a legal page: http(s), mailto, tel, or a path on this site such as /privacy-policy.
  * The same allowlist as every CMS link (isAllowedLinkTarget); the renderer checks it again with safeHref.
  */
 const legalLink = defineArrayMember({
@@ -20,7 +20,7 @@ const legalLink = defineArrayMember({
       name: 'href',
       title: 'URL',
       type: 'url',
-      description: 'Or a path on this site, e.g. /cookie-policy.',
+      description: 'Or a path on this site, e.g. /privacy-policy.',
       validation: (Rule) =>
         Rule.required()
           .uri({ scheme: ['http', 'https', 'mailto', 'tel'], allowRelative: true })

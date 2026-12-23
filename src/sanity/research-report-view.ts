@@ -1,6 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
-import { isBrandKey, isEditorialBrandKey } from '@/brands'
+import { brandPath, isBrandKey, isEditorialBrandKey } from '@/brands'
 import type { ArticleCardView } from '@/lib/article'
 import { parseChartData } from '@/lib/charts/data'
 import { isChartTypeName } from '@/lib/charts/types'
@@ -266,7 +266,7 @@ export function toResearchReportView({
     slug: stegaClean(report.slug) ?? '',
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
-      { label: copy.breadcrumbResearchLabel, href: RESEARCH_LISTING_PATH },
+      { label: copy.breadcrumbResearchLabel, href: brandPath('clearview', RESEARCH_LISTING_PATH) },
     ],
     typeLabel: copy.typeLabel,
     edition: filled(report.edition) ? report.edition : null,
@@ -344,7 +344,7 @@ export function toExecutiveSummaryView({ report, copy: rawCopy }: { report: Rese
     title: copy.summaryTitle,
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
-      { label: copy.breadcrumbResearchLabel, href: RESEARCH_LISTING_PATH },
+      { label: copy.breadcrumbResearchLabel, href: brandPath('clearview', RESEARCH_LISTING_PATH) },
       { label: copy.summaryBreadcrumbLabel },
     ],
     typeLabel: copy.typeLabel,

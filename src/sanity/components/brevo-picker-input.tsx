@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { type FormPatch, type ObjectInputProps, set, setIfMissing, unset, useClient } from 'sanity'
 
 import { apiVersion } from '@/sanity/env'
+import { siteApiUrl } from '@/sanity/site-api'
 
 /**
  * Searchable picker for the brevoList, brevoSegment, brevoTemplate, brevoSender and brevoAttribute fields
@@ -82,7 +83,7 @@ async function load(resource: Resource, token: string, refresh = false) {
   setState(resource, { status: 'loading', items: current.status === 'ready' ? current.items : undefined })
 
   try {
-    const response = await fetch(`/api/brevo/${resource}`, { headers: { authorization: `Bearer ${token}` } })
+    const response = await fetch(siteApiUrl(`/api/brevo/${resource}`), { headers: { authorization: `Bearer ${token}` } })
     const body = (await response.json().catch(() => null)) as Partial<{
       ok: boolean
       items: Item[]

@@ -1,23 +1,26 @@
-import Link from 'next/link'
 import { Suspense, type ComponentType, type ReactNode } from 'react'
 
 import { Container } from '@/components/ui/Container'
 import { cx } from '@/components/ui/cx'
+import Link from '@/components/ui/Link.client'
 
+import { BrandSwitcher } from './BrandSwitcher.client'
 import { CurrentHrefScope, CurrentLink } from './CurrentLink.client'
 import { HeaderLogo } from './HeaderLogo'
 import { HeaderSubscribe } from './HeaderSubscribe.client'
 import { HeaderStateProvider } from './HeaderState.client'
 import { MenuTrigger, MobileMenu } from './MobileMenu.client'
 import { SearchControl } from './SearchControl.client'
-import type { HeaderLink, HeaderProps } from './types'
+import type { HeaderBrand, HeaderLink, HeaderProps } from './types'
 
 export type PublicationHeaderProps = HeaderProps & {
+  // The brand switcher next to the logo: the group's other sites, in `BRAND_KEYS` order.
+  brands: HeaderBrand[]
   // Subscribe opens the subscribe pop-up.
   subscribe: { label: string } | null
 }
 
-type NavLinkComponent = ComponentType<{ href: string; className?: string; children: ReactNode }>
+type NavLinkComponent = ComponentType<{ href: string; newTab?: boolean; className?: string; children: ReactNode }>
 
 // Hover and the current page both take the brand accent; the current item adds weight and a bottom bar.
 // The link fills the header height (for the current bar), so its keyboard outline is drawn on the label instead:
@@ -46,7 +49,7 @@ function NavItems({
     <ul className={className}>
       {links.map((link) => (
         <li key={link.key} className="flex flex-col">
-          <LinkComponent href={link.href} className={linkClassName}>
+          <LinkComponent href={link.href} newTab={link.newTab} className={linkClassName}>
             <span className={NAV_LABEL}>{link.label}</span>
           </LinkComponent>
         </li>
@@ -77,6 +80,7 @@ function CurrentNavItems(props: { links: HeaderLink[]; linkClassName: string; cl
 export function PublicationHeader({
   logo,
   homeHref,
+  brands,
   items,
   searchPlaceholder,
   searchLabels,
@@ -88,12 +92,16 @@ export function PublicationHeader({
   return (
     <header className="sticky top-0 z-40 h-header border-y border-border bg-white">
       <HeaderStateProvider>
-        <Container className="flex h-full items-center justify-between gap-6 header:px-16">
-          <HeaderLogo
-            logo={logo}
-            homeHref={homeHref}
-            className="h-header-logo-height w-header-logo header:h-10 header:w-auto"
-          />
+        {/* gap-3 below md: logo, brand switcher, search and menu fit 360px with the widest logo. */}
+        <Container className="flex h-full items-center justify-between gap-3 md:gap-6 header:px-16">
+          <div className="flex shrink-0 items-center gap-2 self-stretch header:gap-3">
+            <HeaderLogo
+              logo={logo}
+              homeHref={homeHref}
+              className="h-header-logo-height w-header-logo header:h-10 header:w-auto"
+            />
+            <BrandSwitcher brands={brands} />
+          </div>
           {links.length > 0 && (
             <nav aria-label="Primary" className="hidden min-w-0 flex-1 self-stretch header:flex">
               <CurrentNavItems

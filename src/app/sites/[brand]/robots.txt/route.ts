@@ -1,4 +1,4 @@
-import { brandOrigin, isBrandKey } from '@/brands'
+import { brandOrigin, isBrandKey, isIndexableHost } from '@/brands'
 
 /**
  * AI crawlers named in a group of their own, so their access is explicit rather than implied by `*`: OpenAI,
@@ -23,14 +23,16 @@ const AI_CRAWLERS = [
  * Paths no crawler needs: the API, the Studio, the search results page (also noindex) and the internal `/sites`
  * prefix (a 404 anyway). Exact or prefix-with-slash forms, so a page slug that merely starts with one stays open.
  */
-const DISALLOW = ['/api/', '/studio$', '/studio/', '/search$', '/search?', '/sites/']
+const DISALLOW = ['/api/', '/studio$', '/studio/', '/search$', '/search?', '/search/', '/sites/']
 
 /**
- * `/robots.txt` per brand. Production lets every crawler in, AI crawlers named explicitly, keeps them out of the
- * non-public paths and names the brand's sitemap index. Every other environment (staging, previews, local) shuts
- * crawlers out, so a vercel.app host never competes with the live domain.
+ * `/robots.txt` per brand. A brand's live domain on a production build (isIndexableHost) lets every crawler in, AI
+ * crawlers named explicitly, keeps them out of the non-public paths and names the brand's sitemap index. Every other
+ * host (the vercel.app staging hosts, previews, local) shuts crawlers out, so it never competes with the live domain,
+ * whatever environment it was built for. Read from the request's Host on every request, never prerendered or cached
+ * across hosts.
  */
-export async function GET(_request: Request, { params }: RouteContext<'/sites/[brand]/robots.txt'>) {
+export async function GET(request: Request, { params }: RouteContext<'/sites/[brand]/robots.txt'>) {
   const { brand } = await params
 
   if (!isBrandKey(brand)) {
@@ -39,7 +41,7 @@ export async function GET(_request: Request, { params }: RouteContext<'/sites/[b
 
   const rules = ['Allow: /', ...DISALLOW.map((path) => `Disallow: ${path}`)]
   const lines =
-    process.env.NEXT_PUBLIC_SITE_ENV === 'production'
+    isIndexableHost(request.headers.get('host') ?? '')
       ? [
           'User-agent: *',
           ...rules,

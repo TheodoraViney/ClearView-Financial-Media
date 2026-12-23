@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { stegaClean } from 'next-sanity'
 
-import { brandOrigin, type BrandKey } from '@/brands'
+import { brandUrl, type BrandKey } from '@/brands'
+import { INSTANCE_MEMO_TTL_MS, instanceMemo } from '@/lib/instance-memo'
 
 import { brandTitle, fetchShell } from './brand-title'
 import { toImage, toShareImage, type SanityImage } from './image'
@@ -126,9 +127,20 @@ export async function fetchBrandSeo(brand: BrandKey) {
   }
 }
 
-/** The canonical URL: the editor's override when it is an https URL, else `path` on the brand's origin. Null without either. */
+/**
+ * Another brand's defaults on a route rendered per request and never stored (an archive article on a host that is not
+ * its canonical brand's). The host's own shell comes with the route's prerendered layout; another brand's is a cache
+ * read on every request, so an instance keeps its own short copy (src/lib/instance-memo.ts). A publish of that brand's
+ * settings, header or footer shows there up to an hour later. Never for the host's own brand or a prerendered page.
+ */
+export const fetchOtherBrandSeo = instanceMemo((brand: BrandKey) => fetchBrandSeo(brand), {
+  ttlMs: INSTANCE_MEMO_TTL_MS,
+  maxEntries: 10,
+})
+
+/** The canonical URL: the editor's override when it is an https URL, else `path` on the brand's origin, in its form (brandUrl). Null without either. */
 export function canonicalUrl({ brand, path, seo }: { brand: BrandKey; path: string | null; seo?: SeoFields }): string | null {
-  return httpsUrl(seo?.canonical) ?? (path ? `${brandOrigin(brand)}${path}` : null)
+  return httpsUrl(seo?.canonical) ?? (path ? brandUrl(brand, path) : null)
 }
 
 /**
@@ -149,6 +161,11 @@ export type PageMetadataInput = {
   path: string | null
   /** The brand whose origin the canonical uses and whose title is og:site_name, when it differs from the host's (a post's first brand). */
   canonicalBrand?: BrandKey
+  /**
+   * The route renders per request and is never stored (the archive article): another canonical brand's defaults may
+   * come from the server instance's copy (fetchOtherBrandSeo). A prerendered page leaves it out.
+   */
+  perRequest?: boolean
   /** The document's `seo` object. */
   seo?: SeoFields
   /** The record's own title, used when `seo.title` is empty. */
@@ -190,7 +207,9 @@ export async function pageMetadata(input: PageMetadataInput): Promise<Metadata> 
   // The canonical brand names the site in link previews, so a post shared from a second brand's host shows its own.
   const [defaults, canonicalDefaults] = await Promise.all([
     fetchBrandSeo(brand),
-    input.canonicalBrand && input.canonicalBrand !== brand ? fetchBrandSeo(input.canonicalBrand) : null,
+    input.canonicalBrand && input.canonicalBrand !== brand
+      ? (input.perRequest ? fetchOtherBrandSeo : fetchBrandSeo)(input.canonicalBrand)
+      : null,
   ])
 
   const ownTitle = plainText(input.pageTitle) || plainText(seo?.title) || plainText(input.title)
@@ -247,23 +266,44 @@ export async function pageMetadata(input: PageMetadataInput): Promise<Metadata> 
 }
 
 const FAVICON_SIZES = [32, 192] as const
+/** `/favicon.ico`: 48×48, the smallest size Google Search asks a favicon to be. */
+const FAVICON_ICO_SIZE = 48
+
+/** The favicon's Sanity CDN address without loader parameters, or null without a favicon. */
+function faviconBase(favicon: SanityImage | null | undefined): string | null {
+  const media = toImage(favicon ? { asset: favicon.asset } : null)
+
+  return media ? (media.src.split('?', 1)[0] ?? media.src) : null
+}
+
+/** A square PNG rendition of the favicon, resized on the Sanity CDN. */
+function faviconPng(base: string, size: number): string {
+  return `${base}?w=${size}&h=${size}&fit=crop&fm=png`
+}
+
+/** The brand's favicon as a 48×48 PNG for `/favicon.ico`, or null without a favicon in Brand settings. */
+export function brandFaviconIco(favicon: SanityImage | null | undefined): string | null {
+  const base = faviconBase(favicon)
+
+  return base ? faviconPng(base, FAVICON_ICO_SIZE) : null
+}
 const APPLE_ICON_SIZE = 180
 
 /**
  * The brand's favicon from Brand settings as explicit links: an SVG as itself (any size) with PNG renditions for
  * browsers without SVG favicons, a PNG resized on the Sanity CDN; plus a 180×180 PNG apple-touch icon. Undefined
- * without a favicon: browsers then ask for /favicon.ico, the generic fallback.
+ * without a favicon. Browsers ask for /favicon.ico wherever a page names no icon (an XML file, for one), answered by
+ * src/app/sites/[brand]/favicon.ico/route.ts with the same favicon.
  */
 export function brandIcons(favicon: SanityImage | null | undefined): Metadata['icons'] {
-  const media = toImage(favicon ? { asset: favicon.asset } : null)
+  const base = faviconBase(favicon)
 
-  if (!media) {
+  if (!base) {
     return undefined
   }
 
-  const base = media.src.split('?', 1)[0] ?? media.src
   const svg = base.endsWith('.svg')
-  const png = (size: number) => `${base}?w=${size}&h=${size}&fit=crop&fm=png`
+  const png = (size: number) => faviconPng(base, size)
 
   return {
     icon: [

@@ -1,12 +1,13 @@
-import { EDITORIAL_BRAND_KEYS } from '@/brands'
+import { categoriesPageDocumentId, EDITORIAL_BRAND_KEYS } from '@/brands'
 import type { HeadingValue } from '@/sanity/heading'
 import type { HeroIntro } from '@/sanity/page-hero'
 
 import type { ArticleCardView, ArticleLink } from './article'
+import { CATEGORIES_PATH } from './listing-paths'
 
 /** Whether a document id (draft or published) is one of the Categories pages, `page-categories-{brand}`. */
 export const isCategoriesPageDocumentId = (id: unknown): boolean =>
-  EDITORIAL_BRAND_KEYS.some((key) => String(id ?? '').replace(/^drafts\./, '') === `page-categories-${key}`)
+  EDITORIAL_BRAND_KEYS.some((key) => String(id ?? '').replace(/^drafts\./, '') === categoriesPageDocumentId(key))
 
 /** The articles list block's labels. All are required, so the page renders them as the CMS holds them. */
 export const CATEGORIES_LABEL_KEYS = [
@@ -24,20 +25,23 @@ export const CATEGORIES_LABEL_KEYS = [
   'previousLabel',
   'nextLabel',
   'topicHintLabel',
+  'archiveNoteText',
+  'archiveNoteButtonLabel',
 ] as const
 
 export type CategoriesLabels = Record<(typeof CATEGORIES_LABEL_KEYS)[number], string>
 
 /*
- * The Categories page (the articles list) and its URL state, shared by the server page and the filter controls.
- * Pure: no Sanity or Next imports, so a client component can build the same hrefs.
+ * The articles list page (Categories) and its URL state, shared by the server page and the filter controls. Pure: no
+ * Sanity or Next imports, so a client component can build the same hrefs.
  *
  * URL state: `topic` and `region` repeat (slugs, OR within one filter, AND across filters), `category` is one slug
  * (set by links from article breadcrumbs and Related topics, no control of its own), `sort=oldest` (absent: latest
  * first) and `page` (2 and up; absent: 1). Unknown or malformed values are dropped silently.
  */
 
-export const CATEGORIES_PATH = '/categories'
+// Defined in listing-paths.ts, which the legacy redirect tables load without the rest of this file.
+export { CATEGORIES_PATH }
 
 /** Page 1: the featured story plus 10 cards. Every later page: 10 cards. */
 export const FIRST_PAGE_SIZE = 11
@@ -203,7 +207,8 @@ export type CategoriesCardView = ArticleCardView & {
 }
 
 /** One option of the topics or regions filter, with the href that toggles it. */
-export type FilterOptionView = { slug: string; title: string; selected: boolean; href: string }
+/** `disabled`: no article would match it in the current view; shown greyed so the full list stays visible. */
+export type FilterOptionView = { slug: string; title: string; selected: boolean; href: string; disabled?: boolean }
 
 /** The Categories page heading: the page title and intro, or the category's or the single topic's when one heads it. */
 export type CategoriesHeadingView = {
@@ -232,6 +237,8 @@ export type ArticleListingView = {
   /** Page 1 only: the first post of the list. */
   featured: CategoriesCardView | null
   items: CategoriesCardView[]
+  /** The note under the list that points to Search. Null while either of its labels is empty. */
+  archiveNote: { text: string; buttonLabel: string; href: string } | null
   pagination: {
     current: number
     total: number

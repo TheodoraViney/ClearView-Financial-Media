@@ -1,6 +1,5 @@
-import Link from 'next/link'
-
 import { cx } from '@/components/ui/cx'
+import Link from '@/components/ui/Link.client'
 
 import type { HeaderLogo as HeaderLogoProps } from './types'
 

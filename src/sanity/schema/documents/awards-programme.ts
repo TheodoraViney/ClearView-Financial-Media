@@ -35,6 +35,7 @@ export const awardsProgramme = defineType({
     { name: 'header', title: 'Header', default: true },
     { name: 'overview', title: 'Overview' },
     { name: 'video', title: 'Highlight video' },
+    { name: 'photos', title: 'Event photos' },
     { name: 'registration', title: 'Categories and Registration' },
     { name: 'sponsors', title: 'Sponsors' },
     { name: 'judges', title: 'Judging panel' },
@@ -96,6 +97,14 @@ export const awardsProgramme = defineType({
     }),
     siteStatusField('awardsProgramme', 'header'),
     defineField({
+      name: 'publishedAt',
+      title: 'Published at',
+      description: 'When it first went live on the site. Orders site search, newest first; not shown.',
+      type: 'datetime',
+      group: 'header',
+      initialValue: () => new Date().toISOString(),
+    }),
+    defineField({
       name: 'startDate',
       title: 'Start date',
       type: 'date',
@@ -123,6 +132,14 @@ export const awardsProgramme = defineType({
       title: 'Hide dates',
       type: 'boolean',
       description: 'Hides the dates everywhere on the site, e.g. until they are confirmed.',
+      group: 'header',
+      fieldset: 'dates',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'publicAnnouncement',
+      title: 'Public announcement instead of a ceremony',
+      type: 'boolean',
       group: 'header',
       fieldset: 'dates',
       initialValue: false,
@@ -166,6 +183,9 @@ export const awardsProgramme = defineType({
       group: 'header',
       fieldset: 'location',
       options: { list: EVENT_COUNTRIES },
+      // A warning, not required: older records without one still save.
+      validation: (Rule) =>
+        Rule.custom((value) => (value ? true : 'Without a country Google cannot show this event as an event result.')).warning(),
     }),
     linkField({
       name: 'registerLink',
@@ -224,6 +244,20 @@ export const awardsProgramme = defineType({
       type: 'text',
       rows: 3,
       group: 'video',
+    }),
+    defineField({
+      name: 'photographs',
+      title: 'Event photos',
+      type: 'array',
+      group: 'photos',
+      of: [
+        defineArrayMember({
+          type: 'image',
+          options: { hotspot: true },
+          fields: [altField],
+        }),
+      ],
+      options: { layout: 'grid' },
     }),
 
     defineField({
@@ -453,22 +487,6 @@ export const awardsProgramme = defineType({
       // Legacy WordPress field, not in the new design: hidden in the Studio, data kept. Remove before launch if unused.
       hidden: true,
       initialValue: false,
-    }),
-    defineField({
-      name: 'photographs',
-      title: 'Photographs',
-      type: 'array',
-      group: 'extra',
-      // Legacy WordPress field, not in the new design: hidden in the Studio, data kept. Remove before launch if unused.
-      hidden: true,
-      of: [
-        defineArrayMember({
-          type: 'image',
-          options: { hotspot: true },
-          fields: [altField],
-        }),
-      ],
-      options: { layout: 'grid' },
     }),
     defineField({
       name: 'register',

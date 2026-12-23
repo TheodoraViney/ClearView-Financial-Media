@@ -1,5 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
+import { brandPath } from '@/brands'
 import type { Definition } from '@/components/ui/DefinitionList'
 import {
   categoryGroupLabel,
@@ -16,11 +17,11 @@ import {
   type AwardCategoryPageCopyKey,
 } from '@/lib/award-category-copy'
 import { EDITION_STATUS_COPY_KEYS, type EditionStatusCopy } from '@/lib/awards-programme-copy'
-import { EDITION_STATUS_LABELS, editionStatus } from '@/lib/awards-status'
+import { editionStatus, editionStatusLabelKey } from '@/lib/awards-status'
 import { countryName } from '@/lib/countries'
 import { formatDateRange } from '@/lib/dates'
 import type { AdUnits } from '@/lib/gam'
-import { AWARDS_LISTING_PATH, sharedRecordHref } from '@/lib/links'
+import { AWARDS_LISTING_PATH, companyHref, sharedRecordHref } from '@/lib/links'
 
 import { toImage } from './image'
 import type {
@@ -64,7 +65,7 @@ export function isAwardedCategory(category: CategoryData): category is Category 
 }
 
 /** The winners grouped by award year (the edition's start date), newest first. */
-function toYears(editions: Edition[], template: string): AwardYearView[] {
+function toYears(editions: Edition[], template: string, engagementSlug: string | null): AwardYearView[] {
   const years = new Map<string, NonNullable<Edition['winners']>>()
 
   for (const edition of editions) {
@@ -90,7 +91,7 @@ function toYears(editions: Edition[], template: string): AwardYearView[] {
       winners: winners.map((row) => ({
         key: row._key,
         name: winnerName(row) ?? row.company?.title ?? '',
-        href: sharedRecordHref('company', row.company?.slug, 'clearview'),
+        href: companyHref(engagementSlug, row.company?.slug, 'clearview'),
         logo: toImage(row.company?.logo),
         note: groups.size > 1 && filled(row.categoryGroup) ? categoryGroupLabel(row.categoryGroup) : null,
       })),
@@ -131,7 +132,7 @@ function toOtherProgramme(edition: SidebarEdition, title: string, statuses: Edit
     key: edition._id,
     title,
     href: sharedRecordHref('awardsProgramme', edition.slug, 'clearview'),
-    status: status ? statuses[EDITION_STATUS_LABELS[status]] : null,
+    status: status ? statuses[editionStatusLabelKey(status, stegaClean(edition.publicAnnouncement))] : null,
     highlight: status === 'submissionsOpen',
     meta: [place, dates].filter((part): part is string => Boolean(part)),
   }
@@ -191,14 +192,14 @@ export function toAwardCategoryView({
     title,
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
-      { label: copy.breadcrumbAwardsLabel, href: AWARDS_LISTING_PATH },
+      { label: copy.breadcrumbAwardsLabel, href: brandPath('clearview', AWARDS_LISTING_PATH) },
       { label: title },
     ],
     edition: latest?.title ? { title: latest.title, href: sharedRecordHref('awardsProgramme', latest.slug, 'clearview') } : null,
     groups,
     description: filled(category.description) ? category.description : null,
     details: toDetails(category, copy),
-    years: toYears(category.editions, copy.winnerLabel),
+    years: toYears(category.editions, copy.winnerLabel, category.companyEngagementSlug),
     otherProgrammes: {
       heading: filled(rawCopy.otherProgrammesHeading) ? { as: 'h2', text: rawCopy.otherProgrammesHeading } : null,
       items: toOtherProgrammes(rawCopy.otherProgrammes, others, category.programme._id, toStatuses(statuses), today),

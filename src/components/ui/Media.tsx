@@ -3,7 +3,7 @@ import { type ReactNode } from 'react'
 
 import { cx } from './cx'
 
-/** An image after crop, from `toImage()`: the URL without a width, its pixel size, alt text and the hotspot as CSS `object-position`. */
+/** An image after crop, from `toImage()`: the URL without a width, its pixel size, alt text and the focal point as `x% y%`. */
 export type MediaImage = {
   src: string
   width: number
@@ -42,13 +42,35 @@ const ZOOM = {
   slow: 'transition-transform duration-400 ease-smooth group-hover:scale-102',
 }
 
-// `cover` fills the box (hotspot as object-position) over the `light` placeholder. `contain` shows the whole image
+// `cover` fills the box (focal point centred, see centredPosition) over the `light` placeholder. `contain` shows the whole image
 // left-aligned with no placeholder behind it, for logos on a surface.
 const FITS = {
   cover: { box: 'bg-light', image: 'object-cover' },
   contain: { box: '', image: 'object-contain object-left' },
   // Centred in the box (award winner logos, awards programme logo).
   'contain-center': { box: '', image: 'object-contain' },
+}
+
+/**
+ * The focal point (`x% y%` from toImage) centred in an `object-cover` box, as far as the image allows. CSS
+ * `object-position: x% y%` would keep the point at the same relative spot in the box instead, so a face high in a
+ * portrait stays pinned to the top edge and the head is cut. The box is a size container (`cqw`/`cqh`); the rendered
+ * image is the larger of the box and its own ratio, and each offset is clamped so no empty edge shows.
+ */
+function centredPosition({ position, width, height }: MediaImage): string | undefined {
+  const match = /^([\d.]+)% ([\d.]+)%$/.exec(position ?? '')
+
+  if (!match || width <= 0 || height <= 0) {
+    return position
+  }
+
+  const ratio = width / height
+  const axis = (focus: number, box: 'cqw' | 'cqh', rendered: string) =>
+    `clamp(100${box} - ${rendered}, 50${box} - ${rendered} * ${focus}, 0px)`
+  const renderedWidth = `max(100cqw, 100cqh * ${ratio.toFixed(4)})`
+  const renderedHeight = `max(100cqh, 100cqw / ${ratio.toFixed(4)})`
+
+  return `${axis(Number(match[1]) / 100, 'cqw', renderedWidth)} ${axis(Number(match[2]) / 100, 'cqh', renderedHeight)}`
 }
 
 /** SVGs bypass the loader (`unoptimized`). */
@@ -89,6 +111,7 @@ export function Media({
   className?: string
   children?: ReactNode
 }) {
+  const centred = fit === 'cover' && !natural
   const shared = {
     src: image?.src ?? '',
     sizes,
@@ -96,7 +119,7 @@ export function Media({
     // `priority` is deprecated in Next 16; the docs recommend eager loading with a high fetch priority for the LCP image.
     loading: priority ? ('eager' as const) : undefined,
     fetchPriority: priority ? ('high' as const) : undefined,
-    style: image?.position && fit === 'cover' ? { objectPosition: image.position } : undefined,
+    style: image?.position && centred ? { objectPosition: centredPosition(image) } : undefined,
   }
   const zoomClass = zoom && ZOOM[zoom === true ? 'all' : zoom]
 
@@ -106,6 +129,8 @@ export function Media({
         'relative shrink-0 overflow-hidden',
         round ? 'rounded-full' : 'rounded-sm',
         placeholder && FITS[fit].box,
+        // A size container, so centredPosition can measure the box. The image is absolute, so this changes no layout.
+        centred && '[container-type:size]',
         ratio && RATIOS[ratio],
         thumb && THUMBS[thumb],
         className,

@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import { stegaClean } from 'next-sanity'
-import { Suspense } from 'react'
 
 import { NOT_FOUND_PAGE_ID } from '@/brands'
-import { BouncingDigits } from '@/components/ui/BouncingDigits.client'
-import { Button } from '@/components/ui/Button'
+import { DraftNotFound } from '@/components/ui/DraftNotFound.client'
+import { NotFoundView } from '@/components/ui/NotFoundView'
 import { NOT_FOUND_COPY } from '@/lib/not-found-copy'
-import { cachedSanity, getDynamicFetchOptions, type DynamicFetchOptions } from '@/sanity/live'
+import { cachedSanity, type DynamicFetchOptions } from '@/sanity/live'
 import { NOT_FOUND_PAGE_QUERY } from '@/sanity/queries'
 
 // The page title only: the brand layout's template adds the brand name.
@@ -30,18 +29,17 @@ export default async function NotFound() {
   const { isEnabled: isDraftMode } = await draftMode()
 
   if (isDraftMode) {
-    return (
-      <Suspense fallback={<NotFoundView />}>
-        <DynamicNotFound />
-      </Suspense>
-    )
+    // No read here: Next builds this element on every render of every page, shown or not, and each draft read is a
+    // billed Sanity request. The texts are read in the browser when the page is shown.
+    return <DraftNotFound renderedAt={renderStamp()} />
   }
 
   return <CachedNotFound perspective="published" stega={false} />
 }
 
-async function DynamicNotFound() {
-  return <CachedNotFound {...await getDynamicFetchOptions()} />
+// A new value on each draft render (never prerendered), so the shown page reads its texts again after a live refresh.
+function renderStamp(): number {
+  return Date.now()
 }
 
 async function CachedNotFound({ perspective, variant, stega }: DynamicFetchOptions) {
@@ -59,36 +57,5 @@ async function CachedNotFound({ perspective, variant, stega }: DynamicFetchOptio
       description={data?.description || NOT_FOUND_COPY.description}
       buttonLabel={data?.buttonLabel || NOT_FOUND_COPY.buttonLabel}
     />
-  )
-}
-
-// Spacing as the design: 64 / 96 above and below from md, 16 / 32 / 64 at the sides, heading 16 / 24 below the numeral.
-function NotFoundView({
-  title = NOT_FOUND_COPY.title,
-  description = NOT_FOUND_COPY.description,
-  buttonLabel = NOT_FOUND_COPY.buttonLabel,
-}: {
-  title?: string
-  description?: string
-  buttonLabel?: string
-}) {
-  return (
-    <main
-      aria-labelledby="error-title"
-      className="flex flex-auto flex-col items-center justify-center px-side py-16 md:py-24"
-    >
-      <div className="flex w-full max-w-140 flex-col items-center text-center">
-        <BouncingDigits text="404" />
-        <h1 id="error-title" className="mt-4 text-heading-section font-medium text-balance md:mt-6">
-          {title}
-        </h1>
-        <p className="mt-4 max-w-110 text-base leading-copy text-pretty text-grey">{description}</p>
-        <div className="mt-8 flex justify-center">
-          <Button href="/" size="compact" padding="wide">
-            {buttonLabel}
-          </Button>
-        </div>
-      </div>
-    </main>
   )
 }

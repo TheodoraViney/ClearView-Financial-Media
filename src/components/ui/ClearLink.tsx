@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 
 import { cx } from './cx'
 import { Icon } from './Icon'
+import Link from './Link.client'
 
 /**
  * "Clear filters" with the 7 × 12 chevron (Company Engagement filters and empty state): 400 14/14 in the accent, 8px to

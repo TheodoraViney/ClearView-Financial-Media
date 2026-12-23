@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 
 import { cx } from './cx'
 import { Icon } from './Icon'
+import Link from './Link.client'
 import { CHEVRON, type Motion } from './motion'
 
 const VARIANTS = {

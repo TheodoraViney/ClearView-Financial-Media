@@ -49,15 +49,16 @@
  *    carries it) before parsing, because an emoji is text, not an attachment.
  *
  * 5. `<iframe>` (37 in prose: 14 player.vimeo.com, 2 vimeo.com, 9 e.issuu.com,
- *    11 s40.photobucket.com, 1 Twitter widget with no src). Vimeo and Issuu
- *    become an `embed` member carrying the provider and an identifier, never
- *    the src (see `parseEmbed()`), hoisted to a top-level block in document
- *    order. Everything else is removed and reported per record; it is never
- *    dropped silently. Photobucket shut third-party embeds in 2017, so those 11
- *    stay removed. Same remove-and-report treatment for the 50 `<table>`
+ *    11 s40.photobucket.com, 1 Twitter widget with no src). Vimeo becomes an
+ *    `embed` member carrying the provider and an identifier, never the src
+ *    (see `parseEmbed()`), hoisted to a top-level block in document order.
+ *    Everything else is removed and reported per record; it is never dropped
+ *    silently. Photobucket shut third-party embeds in 2017, so those 11 stay
+ *    removed. Issuu is no longer embedded (the post-event reports it carried
+ *    are uploaded PDFs now), so its 9 are removed and reported too. Same remove-and-report treatment for the 50 `<table>`
  *    elements in 14 blobs, 48 `<hr>`, and the 4 `<script>`/`<style>` blocks. A
  *    further 8 iframes live in the acclaim `issuu_embed_code` field, which is
- *    not prose and is excluded below with its reason.
+ *    not prose and is excluded below; the loader drops it.
  *
  * ## Paste noise that is inert, and paste noise that is not
  *
@@ -232,7 +233,7 @@ function preClean(html, notes) {
   // (26755, 28981, 29132, 30499) and 2 in cyph_winners (22122, 23024). Left
   // alone it lands as literal text, so it is rewritten into the iframe it
   // renders as and takes the iframe path: kept as an embed, or removed and
-  // reported if the URL is not Vimeo or Issuu.
+  // reported if the URL is not Vimeo.
   out = out.replace(/\[embed\]\s*(https?:\/\/[^\s[\]"<>]+)\s*\[\/embed\]/gi, (m, url) => `<iframe src="${url}"></iframe>`)
 
   // WordPress's `[gallery ids="1,2,3"]` shortcode: a grid of library images.
@@ -358,15 +359,13 @@ function hostOf(src) {
  * iframe src -> `{provider, id, hash?}` for the `embed` member, or `{reason}`.
  *
  * Only the identifier is kept. Player options in the query string (`color`,
- * `title=0`, `autoplay=1&loop=1` on one clip, Issuu's `hideIssuuLogo`) are
- * cosmetic and the front end sets its own. The shapes seen in the corpus:
+ * `title=0`, `autoplay=1&loop=1` on one clip) are cosmetic and the front end
+ * sets its own. The shapes seen in the corpus:
  *
  *   player.vimeo.com/video/762229585?h=54e5b4c1c2   -> vimeo 762229585, hash 54e5b4c1c2
  *   vimeo.com/showcase/6614946/embed                -> vimeo showcase/6614946
  *   vimeo.com/album/5863708/embed                   -> vimeo showcase/5863708
- *   e.issuu.com/embed.html?pubId=68c1ef32...f0b     -> issuu 68c1ef32...f0b
- *   e.issuu.com/embed.html?d=fwrfintechreport2024&u=clearviewpublishing
- *                                                   -> issuu clearviewpublishing/fwrfintechreport2024
+ *   e.issuu.com/embed.html?...                      -> removed and reported: Issuu is no longer embedded
  *
  * `h` is Vimeo's privacy hash, on 8 of the 14 player iframes: an unlisted
  * video does not play without it. Vimeo renamed albums to showcases in 2019 and the ids are shared,
@@ -396,16 +395,10 @@ export function parseEmbed(raw) {
     return { reason: 'Vimeo URL with no video or showcase id' }
   }
 
-  if (host === 'e.issuu.com') {
-    const pubId = (url.searchParams.get('pubId') || '').toLowerCase()
-    if (/^[0-9a-f]{32}$/.test(pubId)) return { provider: 'issuu', id: pubId }
-    const user = url.searchParams.get('u') || ''
-    const document = url.searchParams.get('d') || ''
-    if (/^[\w.-]+$/.test(user) && /^[\w.-]+$/.test(document)) return { provider: 'issuu', id: `${user}/${document}` }
-    return { reason: 'Issuu URL with neither pubId nor d and u' }
-  }
+  // The reports these carried are uploaded PDFs now (postEventReport.pdf).
+  if (host === 'e.issuu.com') return { reason: 'Issuu is no longer embedded; upload the report as a PDF' }
 
-  return { reason: 'host is not Vimeo or Issuu' }
+  return { reason: 'host is not Vimeo' }
 }
 
 /**
@@ -432,7 +425,7 @@ function rename(doc, el, tag) {
 }
 
 function domClean(doc, notes) {
-  // Iframes: 37 in prose. Vimeo and Issuu are kept for the `embed` rule and
+  // Iframes: 37 in prose. Vimeo is kept for the `embed` rule and
   // hoisted below, once containers are flattened. The rest are recorded, then
   // removed, so the report can name the record that loses an embed.
   const embeds = []
@@ -570,6 +563,18 @@ function domClean(doc, notes) {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
+ * Profound (`*.profundcom.net`) hosted the group's lead forms. The client no longer uses them, so a link there loses
+ * its annotation and keeps its text, as the archive export unwraps it (scripts/archive/normalize.mjs).
+ */
+export const isProfoundUrl = (value) => {
+  try {
+    return /(^|\.)profundcom\.net$/i.test(new URL(String(value ?? '').trim()).hostname)
+  } catch {
+    return false
+  }
+}
+
+/**
  * -> {href, status: 'keep' | 'repair' | 'drop', scheme, reason}
  *
  * `drop` means the annotation goes and the text stays. Nothing here invents a
@@ -586,6 +591,9 @@ export function normaliseHref(raw) {
     const lower = scheme[1].toLowerCase()
     if (!LINK_SCHEMES.includes(lower)) {
       return { href, status: 'drop', scheme: lower, reason: `scheme not in the richText allowlist` }
+    }
+    if (isProfoundUrl(href)) {
+      return { href, status: 'drop', scheme: lower, reason: 'Profound form host, no longer used' }
     }
     // Sanity's uri rule matches the scheme case-sensitively.
     const normalised = lower + href.slice(scheme[1].length)
@@ -909,7 +917,8 @@ export function blockText(blocks) {
  * notes requires every non-empty source field to have either an address in the
  * schema or a written reason:
  *   - acclaim `acf[field_693aae5141adc]` (issuu_embed_code): an `<iframe>`
- *     embed, not prose. `acclaim.issuuId` holds the document hash instead.
+ *     embed, not prose. The loader drops it: Issuu is no longer used and the
+ *     magazine is an uploaded PDF.
  */
 const PROSE_FIELDS = {
   events: [
@@ -1302,7 +1311,7 @@ function report(totals, blobs, strays, targets) {
   p()
 
   p('Unmapped constructs, by record')
-  p(`  iframes removed ${totals.iframes.length} - not Vimeo or Issuu, no member in richText`)
+  p(`  iframes removed ${totals.iframes.length} - not Vimeo, no member in richText`)
   for (const item of totals.iframes) {
     p(`    ${item.type} ${item.id} ${item.path}: ${item.host}  ${item.src.slice(0, 90)}  (${item.reason})`)
   }

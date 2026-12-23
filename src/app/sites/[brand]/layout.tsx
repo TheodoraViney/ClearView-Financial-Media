@@ -15,14 +15,15 @@ import { CookieConsent } from '@/components/ui/CookieConsent'
 import { ExitPreview } from '@/components/ui/ExitPreview.client'
 import { InPageDialogs } from '@/components/ui/Dialog.client'
 import { GptLoader } from '@/components/ui/Gpt.client'
+import { PrefetchOff } from '@/components/ui/PrefetchOff.client'
 import { SkipLink, SkipTarget } from '@/components/ui/SkipLink'
 import { WebVitals } from '@/components/ui/WebVitals.client'
 import type { SubscribeModalData } from '@/components/sections/subscribe/types'
 import { GAM_NETWORK_CODE } from '@/lib/gam'
-import { subscribeOptions } from '@/lib/subscribe-options'
 import { fetchShell } from '@/sanity/brand-title'
 import { toShareImage } from '@/sanity/image'
 import { getDynamicFetchOptions, SanityLive, type DynamicFetchOptions } from '@/sanity/live'
+import { expireSanityTags } from '@/sanity/live-actions'
 import { brandIcons, fetchBrandSeo } from '@/sanity/seo'
 
 export function generateStaticParams() {
@@ -75,19 +76,21 @@ export default async function BrandLayout({
 
   const { isEnabled: isDraftMode } = await draftMode()
 
-  // Live and Visual Editing belong to the site only. In the root layout they also ran inside /studio,
-  // which shares the draft-mode cookie, so every live event refreshed the Studio window as well.
+  // Live and Visual Editing are mounted here, for the brand pages only.
   // InPageDialogs keeps dialogs out of the top layer so Sanity's overlays can sit above them; draft mode only.
+  // PrefetchOff: each Live event refreshes the router, and every visible link would prefetch again uncached.
   if (isDraftMode) {
     return (
       <>
         {/* data-preview: what only editors see, such as the ad slots' placeholder labels. No box of its own. */}
         <div data-preview className="contents">
-          <InPageDialogs>
-            <Suspense fallback={<BrandShell brand={brand}>{children}</BrandShell>}>
-              <DynamicBrandShell brand={brand}>{children}</DynamicBrandShell>
-            </Suspense>
-          </InPageDialogs>
+          <PrefetchOff>
+            <InPageDialogs>
+              <Suspense fallback={<BrandShell brand={brand}>{children}</BrandShell>}>
+                <DynamicBrandShell brand={brand}>{children}</DynamicBrandShell>
+              </Suspense>
+            </InPageDialogs>
+          </PrefetchOff>
         </div>
         <SanityLive includeDrafts />
         <VisualEditing />
@@ -103,10 +106,21 @@ export default async function BrandLayout({
       <CachedBrandShell brand={brand} perspective="published" stega={false}>
         {children}
       </CachedBrandShell>
-      {/* Cache expiry only, so it waits for the page to load instead of sharing the first paint's bandwidth. */}
-      <AfterLoad>
-        <SanityLive includeDrafts={false} />
-      </AfterLoad>
+      {/* No Sanity Live for readers on Production: the Sanity Function (functions/invalidate-tags, targeting the
+          production deployment through /api/revalidate-tags) expires the same sync tags with no tab open. A Live
+          connection in every reader's and crawler's browser cost two uncached Sanity API requests (CORS preflight and
+          the event stream) per page view. Preview deployments and local dev keep it, as the Function never reaches
+          their caches.
+          Cache expiry only: the tab is never refreshed, not after a publish, a Live API restart or a goaway (the
+          default polls router.refresh() every 30 s). `false`, as functions cannot cross to the client; goaway then logs
+          its reason through console.error. It waits for the page to load instead of sharing the first paint's bandwidth.
+          Not on archive articles: Cloudflare keeps those pages until a purge (src/proxy.ts, ARCHIVE_EDGE_CACHE), so one
+          can carry the Server Action id of a build long gone, and the call would fail. */}
+      {process.env.VERCEL_ENV !== 'production' && (
+        <AfterLoad skipPathPrefix="/archive/">
+          <SanityLive includeDrafts={false} action={expireSanityTags} onRestart={false} onGoAway={false} />
+        </AfterLoad>
+      )}
       {/* Ads on the live site only: in draft mode and Presentation the slots stay placeholders. */}
       {GAM_NETWORK_CODE && <GptLoader publication={brand} />}
       {/* Conversion events to the dataLayer, live site only: editors' clicks and previews are not conversions. */}
@@ -145,14 +159,14 @@ async function CachedBrandShell({
   variant,
   stega,
 }: { brand: BrandKey; children: ReactNode } & DynamicFetchOptions) {
-  const [{ data }, options] = await Promise.all([fetchShell(brand, { perspective, variant, stega }), subscribeOptions()])
+  const { data } = await fetchShell(brand, { perspective, variant, stega })
 
   return (
     <BrandShell
       brand={brand}
       header={<Header data={data} brand={brand} />}
       footer={<Footer data={data} brand={brand} />}
-      subscribe={toSubscribeModal(data, brand, options) ?? undefined}
+      subscribe={toSubscribeModal(data, brand) ?? undefined}
     >
       {children}
     </BrandShell>

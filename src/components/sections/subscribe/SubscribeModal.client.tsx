@@ -17,6 +17,7 @@ import {
   SUBSCRIBE_ENDPOINT,
   SUBSCRIBE_MAX_LENGTH,
   type SubscribeField,
+  type SubscribeOptions,
   type SubscribeRequest,
   type SubscribeResponse,
 } from '@/lib/subscribe'
@@ -31,7 +32,17 @@ const CLOSE_DIALOG_LABEL = 'Close dialog'
 const MOTION = 'out'
 
 // Form order, which decides the field that takes focus when several are invalid.
-const FIELD_ORDER: SubscribeField[] = ['firstName', 'lastName', 'email', 'interests', 'consent']
+const FIELD_ORDER: SubscribeField[] = [
+  'firstName',
+  'lastName',
+  'email',
+  'company',
+  'jobTitle',
+  'country',
+  'industry',
+  'interests',
+  'consent',
+]
 
 type Errors = Partial<Record<SubscribeField, string>>
 
@@ -42,6 +53,8 @@ const text = (data: FormData, name: string) => {
 
   return typeof value === 'string' ? value.trim() : ''
 }
+
+const toSelectOptions = (values: string[] = []) => values.map((value) => ({ key: value, label: value }))
 
 /** Two fields side by side from the header breakpoint (1200), stacked below, as the design. */
 function FieldRow({ children }: { children: ReactNode }) {
@@ -57,6 +70,7 @@ function FieldRow({ children }: { children: ReactNode }) {
  */
 export function SubscribeModal({
   data,
+  options,
   open,
   prefill,
   location,
@@ -64,13 +78,17 @@ export function SubscribeModal({
   onClose,
 }: {
   data: SubscribeModalData
+  // Brevo's Country and Industry texts; null while loading. An empty list hides its field.
+  options: SubscribeOptions | null
   open: boolean
   prefill?: SubscribePrefill
   location?: SignupLocation
   returnFocus?: HTMLElement | null
   onClose: () => void
 }) {
-  const { text: copy, interests, chooseAny, countries, industries } = data
+  const { text: copy, interests, chooseAny } = data
+  const countries = toSelectOptions(options?.countries)
+  const industries = toSelectOptions(options?.industries)
   // The opener's ticks replace the defaults. A locked box is ticked by `locked` itself.
   const ticked = (item: SubscribeInterestOption) => (prefill?.interests ? prefill.interests.includes(item.key) : item.checked)
   const titleId = useId()
@@ -93,6 +111,11 @@ export function SubscribeModal({
     if (!text(form, 'firstName')) result.firstName = copy.firstNameError
     if (!text(form, 'lastName')) result.lastName = copy.lastNameError
     if (!isEmailAddress(email)) result.email = email ? copy.emailInvalidError : copy.emailMissingError
+    if (!text(form, 'company')) result.company = copy.companyError
+    if (!text(form, 'jobTitle')) result.jobTitle = copy.jobTitleError
+    // Country and Industry are hidden until Brevo's lists arrive, or when they cannot be read, and then not asked for.
+    if (countries.length > 0 && !text(form, 'country')) result.country = copy.countryError
+    if (industries.length > 0 && !text(form, 'industry')) result.industry = copy.industryError
     if (chooseAny && form.getAll('interests').length === 0) result.interests = copy.noPublicationError
     if (form.get('consent') !== 'on') result.consent = copy.consentError
 
@@ -129,8 +152,8 @@ export function SubscribeModal({
       firstName: text(values, 'firstName'),
       lastName: text(values, 'lastName'),
       email: text(values, 'email'),
-      company: optional('company'),
-      jobTitle: optional('jobTitle'),
+      company: text(values, 'company'),
+      jobTitle: text(values, 'jobTitle'),
       country: optional('country'),
       industry: optional('industry'),
       // A locked box is disabled and so missing from the form data; it is always ticked.
@@ -286,10 +309,10 @@ export function SubscribeModal({
             </FormField>
 
             <FieldRow>
-              <FormField label={copy.companyLabel} marker={copy.optionalMarker}>
+              <FormField label={copy.companyLabel} required error={errors.company}>
                 {(control) => <Input {...control} size="sm" motion={MOTION} name="company" type="text" maxLength={SUBSCRIBE_MAX_LENGTH.company} autoComplete="organization" />}
               </FormField>
-              <FormField label={copy.jobTitleLabel} marker={copy.optionalMarker}>
+              <FormField label={copy.jobTitleLabel} required error={errors.jobTitle}>
                 {(control) => (
                   <Input {...control} size="sm" motion={MOTION} name="jobTitle" type="text" maxLength={SUBSCRIBE_MAX_LENGTH.jobTitle} autoComplete="organization-title" />
                 )}
@@ -299,7 +322,7 @@ export function SubscribeModal({
             {(countries.length > 0 || industries.length > 0) && (
               <FieldRow>
                 {countries.length > 0 && (
-                  <FormField label={copy.countryLabel} marker={copy.optionalMarker}>
+                  <FormField label={copy.countryLabel} required error={errors.country}>
                     {(control) => (
                       <Select
                         {...control}
@@ -314,7 +337,7 @@ export function SubscribeModal({
                   </FormField>
                 )}
                 {industries.length > 0 && (
-                  <FormField label={copy.industryLabel} marker={copy.optionalMarker}>
+                  <FormField label={copy.industryLabel} required error={errors.industry}>
                     {(control) => (
                       <Select
                         {...control}

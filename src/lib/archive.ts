@@ -2,6 +2,11 @@ import { cache } from 'react'
 
 import { brandOrigin, canonicalBrand, type BrandKey } from '@/brands'
 
+import { archiveIndexEntry } from './archive-index'
+import { movedToCms } from './archive-moved'
+import { archiveArticlePath } from './archive-path'
+import { archiveSlugHash } from './archive-sitemap'
+
 /**
  * Legacy archive articles, read from the archive Worker in front of R2.
  *
@@ -11,8 +16,28 @@ import { brandOrigin, canonicalBrand, type BrandKey } from '@/brands'
  * sent with record requests when set, see the Worker's README.
  */
 
-/** How long a record request may take before it fails. */
-const ARCHIVE_TIMEOUT_MS = 5000
+/**
+ * How long one record request may take, and how many are made. A connection reset (a pooled keep-alive socket the
+ * Worker side already closed, often after the instance was suspended) or a timeout gets one fresh attempt: up to 6 s.
+ */
+const ARCHIVE_TIMEOUT_MS = 3000
+const ARCHIVE_ATTEMPTS = 2
+
+/** A failure with no answer from the Worker: undici's `fetch failed` (ECONNRESET and the like) or our timeout. */
+const isNetworkFailure = (error: unknown): boolean =>
+  error instanceof TypeError || (error instanceof Error && error.name === 'TimeoutError')
+
+async function fetchRecord(url: string, headers: HeadersInit | undefined): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, { headers, signal: AbortSignal.timeout(ARCHIVE_TIMEOUT_MS) })
+    } catch (error) {
+      if (attempt >= ARCHIVE_ATTEMPTS || !isNetworkFailure(error)) {
+        throw error
+      }
+    }
+  }
+}
 
 /** Legacy ids are positive integers; the Worker applies the same cap. */
 const ARCHIVE_ID = /^[1-9]\d{0,8}$/
@@ -104,11 +129,8 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
 
   // The Worker checks the token only once its own secret is set, so either side can be deployed first.
   const token = process.env.ARCHIVE_RECORDS_TOKEN
-  // A Worker that does not answer throws here, like any other failure, rather than holding the request open.
-  const response = await fetch(`${archiveOrigin()}/records/${id}`, {
-    headers: token ? { 'X-Archive-Token': token } : undefined,
-    signal: AbortSignal.timeout(ARCHIVE_TIMEOUT_MS),
-  })
+  // A Worker that does not answer twice throws here, like any other failure, rather than holding the request open.
+  const response = await fetchRecord(`${archiveOrigin()}/records/${id}`, token ? { 'X-Archive-Token': token } : undefined)
 
   if (response.status === 404) {
     return null
@@ -122,16 +144,37 @@ export const getArchiveRecord = cache(async (id: number): Promise<ArchiveRecord 
 })
 
 /**
+ * Whether the Worker returns the record for `id` right now. The proxy asks this before it lets Cloudflare keep an
+ * article page (src/proxy.ts, ARCHIVE_EDGE_CACHE): the page's 200 goes out with the layout, before the page reads the
+ * record, so a Worker failure would otherwise stay cached as an error page. Costs one Worker call, on a cache miss only.
+ */
+export async function archiveRecordAvailable(id: number): Promise<boolean> {
+  try {
+    return (await getArchiveRecord(id)) !== null
+  } catch (error) {
+    console.warn(`archive: record ${id} unavailable in the proxy, page not cached at the edge`, error)
+
+    return false
+  }
+}
+
+/**
  * What the proxy does with an `/archive/{id}/...` path before any rendering, so the status is real: the article page
  * streams after the layout, where a 404 or a redirect would go out as a 200. `missing` for no article (a host without
  * the archive, an id that is not a legacy id, or one the archive does not hold), `redirect` to the canonical path for
  * any other slug or none, `render` for the canonical path, and null for a path that is not an article's or a Worker
  * failure (the page then renders, or fails, as it would). The sitemap routes under /archive/sitemap/ are not articles.
+ *
+ * Decided from the archive index (src/lib/archive-index.ts) without asking the Worker, so a view costs the Worker one
+ * request, the page's: the canonical path renders and an id the archive does not hold is missing. The Worker is asked
+ * only for the canonical slug of a redirect, and for an article moved to the CMS, which the index leaves out.
+ * `indexedId` is the id of a canonical path the index confirmed, null for a path the Worker had to decide: only the
+ * former may be kept at the edge.
  */
 export async function archiveRequest(
   pathname: string,
   hasArchive: boolean,
-): Promise<{ action: 'missing' | 'render' } | { action: 'redirect'; path: string } | null> {
+): Promise<{ action: 'missing' } | { action: 'render'; indexedId: number | null } | { action: 'redirect'; path: string } | null> {
   const match = /^\/archive\/([^/]+)(?:\/(.*))?$/.exec(pathname)
 
   if (!match || (match[1] === 'sitemap' && match[2] !== undefined)) {
@@ -142,6 +185,19 @@ export async function archiveRequest(
 
   if (!hasArchive || id === null) {
     return { action: 'missing' }
+  }
+
+  const indexed = archiveIndexEntry(id)
+
+  if (!indexed && !movedToCms(id)) {
+    return { action: 'missing' }
+  }
+
+  // The canonical path: the decoded slug is the article's, as in the comparison below.
+  const slug = match[2] === undefined ? null : safeDecode(match[2])
+
+  if (indexed && slug !== null && archiveSlugHash(slug) === indexed.slugHash) {
+    return { action: 'render', indexedId: id }
   }
 
   let record: ArchiveRecord | null
@@ -160,7 +216,9 @@ export async function archiveRequest(
 
   const path = archiveArticlePath(record)
 
-  return pathname === path || safeDecode(pathname) === safeDecode(path) ? { action: 'render' } : { action: 'redirect', path }
+  return pathname === path || safeDecode(pathname) === safeDecode(path)
+    ? { action: 'render', indexedId: null }
+    : { action: 'redirect', path }
 }
 
 function safeDecode(value: string): string | null {
@@ -171,10 +229,8 @@ function safeDecode(value: string): string | null {
   }
 }
 
-/** Canonical path of an archived article. The id identifies it; the slug is cosmetic. */
-export function archiveArticlePath(record: Pick<ArchiveRecord, 'id' | 'slug'>): string {
-  return `/archive/${record.id}/${encodeURIComponent(record.slug)}`
-}
+// Defined in archive-path.ts, which the legacy redirect resolver loads without the rest of this file.
+export { archiveArticlePath }
 
 /**
  * Absolute canonical URL of an archived article. Every editorial domain renders it; the article's first publication

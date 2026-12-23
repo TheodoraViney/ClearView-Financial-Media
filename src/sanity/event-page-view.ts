@@ -1,5 +1,6 @@
 import { stegaClean, type StegaBranded } from 'next-sanity'
 
+import { brandPath } from '@/brands'
 import type { OtherProgrammeView } from '@/lib/award-category'
 import { countryName } from '@/lib/countries'
 import { formatDateRange, formatWeekdayDate } from '@/lib/dates'
@@ -19,7 +20,8 @@ import {
 import { EVENT_PAGE_COPY_KEYS, type EventPageCopy, type EventPageCopyKey } from '@/lib/event-page-copy'
 import type { AdUnits } from '@/lib/gam'
 import type { PersonView } from '@/lib/person'
-import { EVENT_LISTING_PATHS, isEventType, resolveHref, sharedRecordHref } from '@/lib/links'
+import { siteFileHref } from '@/lib/sanity-files'
+import { EVENT_LISTING_PATHS, isEventType, resolveHref, safeHref, sharedRecordHref } from '@/lib/links'
 
 import { clipDescription, plainText, sectionHeading } from './awards-programme-view'
 import { toImage } from './image'
@@ -290,6 +292,11 @@ export function toEventPageView({
   const techDemos = toTechDemos(event)
   const whyAttendPoints = (event.whyAttend?.points ?? []).filter(filled)
   const coverage = toRelatedCoverage(event)
+  const report = event.postEventReport
+  const reportTitle = filled(report?.title) ? report.title : null
+  const reportContent = richText(report?.content)
+  // The report's PDF opens from a download button under its content; left out without a button label.
+  const reportPdfHref = filled(copy.reportDownloadButton) ? siteFileHref(safeHref(report?.pdfUrl)) : null
   const venue = filled(event.venue?.title) ? event.venue.title : null
   const date = hideDateTime ? null : formatWeekdayDate(startDate, endDate)
   const startTime = hideDateTime ? null : timeRange(event.startTime, event.endTime)
@@ -305,7 +312,7 @@ export function toEventPageView({
     title: event.title ?? '',
     breadcrumb: [
       { label: copy.breadcrumbHomeLabel, href: '/' },
-      { label: copy.breadcrumbEventsLabel, href: type ? EVENT_LISTING_PATHS[type] : null },
+      { label: copy.breadcrumbEventsLabel, href: type ? brandPath('clearview', EVENT_LISTING_PATHS[type]) : null },
       { label: event.title ?? '' },
     ],
     typeLabel: type ? copy[TYPE_LABELS[type]] : null,
@@ -361,6 +368,16 @@ export function toEventPageView({
         : null,
     venueInfo: venueItems.length > 0 ? { heading: sectionHeading(rawCopy.venueHeading), items: venueItems } : null,
     relatedCoverage: coverage.length > 0 ? { heading: sectionHeading(rawCopy.relatedCoverageHeading), links: coverage } : null,
+    // Shown only with a title and content or a PDF; the title is the heading.
+    postEventReport:
+      reportTitle && (reportContent || reportPdfHref)
+        ? {
+            heading: sectionHeading(reportTitle),
+            content: reportContent,
+            consent: { text: copy.embedConsentText, button: copy.embedConsentButton },
+            download: reportPdfHref ? { label: copy.reportDownloadButton, href: reportPdfHref } : null,
+          }
+        : null,
     relatedEvents: {
       heading: sectionHeading(rawCopy.relatedEventsHeading),
       items: relatedEventItems(rawCopy.relatedEvents, others, { excludeId: event._id, clean: stegaClean }).map(
@@ -370,21 +387,23 @@ export function toEventPageView({
     ads: { top: ads.top, side: ads.side },
   }
 
-  // One link per section that has content, in page order.
-  const sections: [EventPageSectionId, unknown, EventPageCopyKey][] = [
-    ['overview', view.overview, 'navOverviewLabel'],
-    ['speakers', view.speakers, 'navSpeakersLabel'],
-    ['why-attend', view.whyAttend, 'navWhyAttendLabel'],
-    ['agenda', view.agenda, 'navAgendaLabel'],
-    ['technology-demos', view.techDemos, 'navTechDemosLabel'],
-    ['sponsors-and-partners', view.partners, 'navSponsorsLabel'],
-    ['venue', view.venueInfo, 'navVenueLabel'],
-    ['related-coverage', view.relatedCoverage, 'navRelatedCoverageLabel'],
-  ]
+  // One link per section that has content, in page order. A link whose label is not filled in yet is left out; its
+  // section still shows. The post-event report, after Venue, is linked by its own title.
+  const link = (id: EventPageSectionId, section: unknown, label: EventPageCopyKey) =>
+    section && filled(copy[label]) ? [{ id, label: copy[label] }] : []
 
-  // A link whose label is not filled in yet is left out; its section still shows.
   return {
     ...view,
-    nav: sections.flatMap(([id, section, label]) => (section && filled(copy[label]) ? [{ id, label: copy[label] }] : [])),
+    nav: [
+      ...link('overview', view.overview, 'navOverviewLabel'),
+      ...link('speakers', view.speakers, 'navSpeakersLabel'),
+      ...link('why-attend', view.whyAttend, 'navWhyAttendLabel'),
+      ...link('agenda', view.agenda, 'navAgendaLabel'),
+      ...link('technology-demos', view.techDemos, 'navTechDemosLabel'),
+      ...link('sponsors-and-partners', view.partners, 'navSponsorsLabel'),
+      ...link('venue', view.venueInfo, 'navVenueLabel'),
+      ...(view.postEventReport && reportTitle ? [{ id: 'post-event-report' as const, label: reportTitle }] : []),
+      ...link('related-coverage', view.relatedCoverage, 'navRelatedCoverageLabel'),
+    ],
   }
 }

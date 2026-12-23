@@ -3,13 +3,18 @@
  * Checks every row of the legacy redirect map against a running site:
  *
  *   1. the legacy URL answers with the expected status (302 by default) and
- *      `Location` equal to the map's target exactly: an archive target on its
+ *      `Location` equal to the map's target exactly: an article target (archive
+ *      page, or the post or ClearView resource of an article brought into the CMS) on its
  *      canonical brand's origin (the map's `brand` column), which may be
  *      another brand than the legacy URL's; any other target on the host
  *      requested;
  *   2. the target answers 200 with no further redirect, carries no `noindex`
- *      (meta robots or `X-Robots-Tag`), and its canonical equals the target on
+ *      (meta robots, or `X-Robots-Tag` on a brand's live domain: every other
+ *      host sends it by design), and its canonical equals the target on
  *      the brand's origin exactly (for an archive target, the `Location` itself).
+ *
+ * A target that differs from the legacy URL only by its trailing slash fails
+ * as a slash bug.
  *
  * It proves the site honours the map. Whether the map points at the right
  * article is settled by the map's own build, not here.
@@ -20,7 +25,9 @@
  *   --site <mode>      `local` ({brand}.localhost:3000, the default), `local:<port>`,
  *                      `live` (each brand's primary host from src/brands.ts, `www` for the
  *                      three publications, whatever host the baseline URL names), or a list
- *                      such as `wealthbriefing.com=https://wb.example.app,...`
+ *                      such as `wealthbriefing.com=https://wb.example.app,...`; ClearView
+ *                      Publishing (resource targets) is `clearview.localhost:<port>` locally,
+ *                      its primary host live, and in a list `clearviewpublishing.com=...`
  *   --env <name>       the site's NEXT_PUBLIC_SITE_ENV, which sets the brand origins in
  *                      `Location` and canonicals (brandOrigin in src/brands.ts): `production`
  *                      (primary hosts, the map's own targets), `staging` (staging hosts) or
@@ -46,7 +53,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { BRANDS, EDITORIAL_BRAND_KEYS } from '../src/brands.ts'
+import { BRANDS, brandPath, EDITORIAL_BRAND_KEYS, isPrimaryHost } from '../src/brands.ts'
 
 /** Legacy apex domain -> editorial brand key. */
 const DOMAIN_BRAND = new Map(EDITORIAL_BRAND_KEYS.map((key) => [BRANDS[key].domain, key]))
@@ -103,6 +110,25 @@ function siteOrigins(mode) {
 }
 
 const origins = siteOrigins(values.site)
+
+/** Origin of the site under test for a brand's pages: ClearView Publishing serves only moved articles' resources. */
+function brandSiteOrigin(key) {
+  const listed = origins.get(BRANDS[key].domain)
+
+  if (listed || key !== 'clearview') {
+    return listed
+  }
+
+  if (values.site === 'live') {
+    return `https://${BRANDS[key].host}`
+  }
+
+  if (values.site === 'local' || values.site.startsWith('local:')) {
+    return `http://${key}.localhost:${values.site.split(':')[1] ?? '3000'}`
+  }
+
+  return undefined
+}
 const siteEnv =
   values.env ?? (values.site === 'live' ? 'production' : values.site.startsWith('local') ? 'development' : 'staging')
 
@@ -244,7 +270,9 @@ async function checkTargetOnce(url, brand, canonicalUrl) {
     return `target: status ${response.status}${response.headers.get('location') ? ` -> ${response.headers.get('location')}` : ''}`
   }
 
-  const robotsHeader = values.preview ? '' : (response.headers.get('x-robots-tag') ?? '')
+  // Every host but a brand's live domain sends `X-Robots-Tag: noindex` by design (next.config.ts): there only the
+  // page's own meta robots counts.
+  const robotsHeader = values.preview || !isPrimaryHost(new URL(url).host) ? '' : (response.headers.get('x-robots-tag') ?? '')
   const robotsMeta = response.body.match(/<meta[^>]+name="robots"[^>]*>/i)?.[0] ?? ''
 
   if (/noindex/i.test(robotsHeader) || /noindex/i.test(robotsMeta)) {
@@ -274,19 +302,32 @@ async function checkRow(row) {
     return `map: target off its brand ${brand}`
   }
 
-  const archive = target.pathname.startsWith('/archive/')
+  // An article's archive page, or the post or ClearView resource it became (data/archive-moved-to-cms.json): on its
+  // canonical brand.
+  const archive = /^\/(?:archive|posts|resource)\//.test(target.pathname)
 
   if (!archive && brand !== own) {
-    return `map: non-archive target on another brand ${brand}`
+    return `map: non-article target on another brand ${brand}`
   }
 
-  const path = `${target.pathname}${target.search}`
+  if (brand === 'clearview' && !target.pathname.startsWith('/resource/')) {
+    return 'map: ClearView target that is not a resource'
+  }
+
+  // A new address that is the legacy one with only its trailing slash changed is a slash bug, not a redirect.
+  if (target.pathname !== legacy.pathname && target.pathname.replace(/\/+$/, '') === legacy.pathname.replace(/\/+$/, '')) {
+    return 'map: target differs from the legacy URL only by the trailing slash'
+  }
+
+  // In the brand's form (brandPath in src/brands.ts): a ClearView resource target already ends in `/` in the map;
+  // brandPath leaves it as it is and adds the slash to one that lacks it.
+  const path = brandPath(brand, `${target.pathname}${target.search}`)
   // The page's canonical names the brand's origin for this environment; in production, the map's target itself.
   const canonicalUrl = `${brandOrigin(brand)}${path}`
-  // An archive target leaves for its canonical brand's origin; any other stays on the host requested.
+  // An article target leaves for its canonical brand's origin; any other stays on the host requested.
   const expectedLocation = archive ? canonicalUrl : `${origins.get(row.domain)}${path}`
 
-  if (siteEnv === 'production' && archive && canonicalUrl !== row.target) {
+  if (siteEnv === 'production' && archive && canonicalUrl !== `${target.origin}${path}`) {
     return `map: target not on its brand's primary host`
   }
 
@@ -300,14 +341,22 @@ async function checkRow(row) {
     return `legacy: status ${response.status}, expected ${expectedStatus}`
   }
 
-  const location = response.headers.get('location')
+  // A target on the requested host comes as a relative Location.
+  const header = response.headers.get('location')
+  const location = header && new URL(header, `${origins.get(row.domain)}${legacy.pathname}`).toString()
 
   if (location !== expectedLocation) {
     return `legacy: location ${location}`
   }
 
   // Fetched on the site under test for the target's brand, which is the Location itself on `live`.
-  return values['redirects-only'] ? null : checkTarget(`${origins.get(BRANDS[brand].domain)}${path}`, brand, canonicalUrl)
+  if (values['redirects-only']) {
+    return null
+  }
+
+  const targetOrigin = brandSiteOrigin(brand)
+
+  return targetOrigin ? checkTarget(`${targetOrigin}${path}`, brand, canonicalUrl) : `target: --site has no origin for ${BRANDS[brand].domain}`
 }
 
 const started = Date.now()

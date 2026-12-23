@@ -36,6 +36,7 @@ export const conferenceEvent = defineType({
     { name: 'techDemos', title: 'Tech demos' },
     { name: 'sponsors', title: 'Sponsors' },
     { name: 'relatedCoverage', title: 'Related coverage' },
+    { name: 'postEventReport', title: 'Post-event report' },
     { name: 'seo', title: 'SEO' },
     // Legacy WordPress fields only, all hidden: tab hidden in the Studio. Remove before launch if unused.
     { name: 'media', title: 'Media', hidden: true },
@@ -98,6 +99,14 @@ export const conferenceEvent = defineType({
     }),
     siteStatusField('conferenceEvent', 'header'),
     defineField({
+      name: 'publishedAt',
+      title: 'Published at',
+      description: 'When it first went live on the site. Orders site search, newest first; not shown.',
+      type: 'datetime',
+      group: 'header',
+      initialValue: () => new Date().toISOString(),
+    }),
+    defineField({
       name: 'startDate',
       title: 'Start date',
       type: 'date',
@@ -158,6 +167,13 @@ export const conferenceEvent = defineType({
       group: 'header',
       fieldset: 'location',
       options: { list: EVENT_COUNTRIES },
+      // A warning, not required: older records without one still save. Webinars have no place.
+      validation: (Rule) =>
+        Rule.custom((value, context) =>
+          value || (context.document as { eventType?: string } | undefined)?.eventType === 'webinar'
+            ? true
+            : 'Without a country Google cannot show this event as an event result.',
+        ).warning(),
     }),
     defineField({
       name: 'body',
@@ -289,6 +305,45 @@ export const conferenceEvent = defineType({
       group: 'relatedCoverage',
       of: [defineArrayMember({ type: 'reference', to: [{ type: 'post' }], options: { disableNew: true } })],
       validation: (Rule) => Rule.unique(),
+    }),
+    defineField({
+      name: 'postEventReport',
+      title: 'Post-event report',
+      type: 'object',
+      group: 'postEventReport',
+      options: { collapsible: false },
+      // The last section of the page, headed and linked in the section navigation by its title. Optional, but a
+      // title needs content or a PDF, and either needs a title. The PDF shows as a download button under the content.
+      fields: [
+        defineField({
+          name: 'title',
+          title: 'Title',
+          type: 'string',
+          validation: (Rule) =>
+            Rule.custom((value: string | undefined, context) => {
+              const parent = context.parent as { content?: unknown[]; pdf?: { asset?: unknown } } | undefined
+
+              return value?.trim() || (!parent?.content?.length && !parent?.pdf?.asset) ? true : 'Required'
+            }),
+        }),
+        defineField({
+          name: 'content',
+          title: 'Content',
+          type: 'richText',
+          validation: (Rule) =>
+            Rule.custom((value: unknown[] | undefined, context) => {
+              const parent = context.parent as { title?: string; pdf?: { asset?: unknown } } | undefined
+
+              return value?.length || parent?.pdf?.asset || !parent?.title?.trim() ? true : 'Add content or a PDF'
+            }),
+        }),
+        defineField({
+          name: 'pdf',
+          title: 'Report PDF',
+          type: 'file',
+          options: { accept: 'application/pdf' },
+        }),
+      ],
     }),
     defineField({
       name: 'photographs',

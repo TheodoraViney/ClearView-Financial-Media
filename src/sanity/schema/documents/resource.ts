@@ -19,7 +19,7 @@ import { PeopleSortInput } from '@/sanity/components/people-sort-input'
 import { ReportFormatInput, formatAwareField } from '@/sanity/components/report-format-field'
 import { ResearchGenerateInput } from '@/sanity/components/research-generate-input'
 
-import { altField, keyFindingMember, legacyWpIdField } from '../fields'
+import { altField, keyFindingMember, legacyWpIdField, urlSlugValidation } from '../fields'
 import { blocksTextLength, paragraphsBlock } from '../objects/rich-text'
 import { seoField } from '../objects/seo'
 
@@ -48,9 +48,10 @@ import { seoField } from '../objects/seo'
  * field cannot hold a PDF, so the two are split here and the migration routes each
  * attachment by its MIME type.
  *
- * `download_url` holds a download form or an Issuu link: 9 Profundcom forms,
- * 2 Issuu links, 1 Jotform. The download button uses it first and falls back to
- * `downloadFile` only when it is empty.
+ * `download_url` held a download form or an Issuu link in WordPress. Every
+ * resource now has its PDF in `downloadFile`; `downloadUrl` stays as a field.
+ * The download button uses it first and falls back to `downloadFile` only when
+ * it is empty.
  */
 /** A section of the Executive Summary page: a heading beside its text. */
 const executiveSummarySectionMember = defineArrayMember({
@@ -131,7 +132,7 @@ export const resource = defineType({
       group: 'details',
       options: { source: 'title', maxLength: 96 },
       description: 'Changing it breaks a live URL.',
-      validation: (Rule) => Rule.required(),
+      validation: urlSlugValidation,
     }),
     defineField({
       name: 'publishedAt',
@@ -539,6 +540,13 @@ export const resource = defineType({
         }),
     }),
     legacyWpIdField,
+    defineField({
+      name: 'legacyArticleId',
+      title: 'Legacy article ID',
+      type: 'number',
+      readOnly: true,
+      hidden: true,
+    }),
   ],
   orderings: [
     {

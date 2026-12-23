@@ -26,7 +26,8 @@ export function ArticleGrid({
   if (items.length === 0) {
     return empty ? (
       <div className={className}>
-        <div className="flex flex-col items-start gap-4 border-t border-border py-10">
+        {/* No space under it: the archive note (or the next block) sets its own margin (design v1.3 no results). */}
+        <div className="flex flex-col items-start gap-4 border-t border-border pt-10">
           <p className="text-base leading-copy text-grey">{empty.text}</p>
           {empty.clear && (
             <ArrowLink href={empty.clear.href} variant="accent" hover="fade">

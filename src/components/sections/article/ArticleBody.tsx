@@ -16,6 +16,7 @@ import { cx } from '@/components/ui/cx'
 import { adPositionLabel, type AdUnitView } from '@/lib/gam'
 import { HEADING_LEVELS, type HeadingLevel, isHeadingLevel } from '@/lib/headings'
 import { safeHref } from '@/lib/links'
+import { siteFileHref } from '@/lib/sanity-files'
 import { toImage } from '@/sanity/image'
 
 import { GeneratedInfographic } from './GeneratedInfographic'
@@ -23,8 +24,8 @@ import { GeneratedInfographic } from './GeneratedInfographic'
 // Body images span the text column: 728px from the header breakpoint at the widest, the viewport below it.
 const IMAGE_SIZES = '(min-width: 75rem) 864px, 100vw'
 
-// Vimeo: digits, or showcase/digits. Issuu: a 32-character pubId, or {user}/{document}. The same rules as the schema,
-// checked again here because the Content API accepts writes that never ran Studio validation.
+// Vimeo: digits, or showcase/digits. The same rules as the schema, checked again here because the Content API accepts
+// writes that never ran Studio validation. Any other provider renders nothing.
 function embedSrc(provider: string | undefined, id: string | undefined, hash: string | undefined): string | null {
   const value = stegaClean(id) ?? ''
 
@@ -44,16 +45,6 @@ function embedSrc(provider: string | undefined, id: string | undefined, hash: st
     return `https://player.vimeo.com/video/${value}${h && /^[0-9a-f]+$/.test(h) ? `?h=${h}` : ''}`
   }
 
-  if (stegaClean(provider) === 'issuu') {
-    if (/^[0-9a-f]{32}$/.test(value)) {
-      return `https://e.issuu.com/embed.html?pubId=${value}`
-    }
-
-    const document = /^([\w.-]+)\/([\w.-]+)$/.exec(value)
-
-    return document ? `https://e.issuu.com/embed.html?u=${document[1]}&d=${document[2]}` : null
-  }
-
   return null
 }
 
@@ -63,9 +54,9 @@ const LINK_CLASS =
 
 // The look of each stored heading style; RichText `under` may render it at another level and keeps this look.
 const HEADING_CLASS: Partial<Record<HeadingLevel, string>> = {
-  h2: 'text-title-lg font-medium',
-  h3: 'text-title-md font-medium text-balance',
-  h4: 'text-base leading-title font-medium',
+  h2: 'text-title-lg font-medium text-foreground',
+  h3: 'text-title-md font-medium text-balance text-foreground',
+  h4: 'text-base leading-title font-semibold text-foreground',
 }
 
 const blocks = {
@@ -144,7 +135,8 @@ const components: PortableTextComponents = {
   marks: {
     // The default link mark renders any stored href, javascript: included. Unsafe hrefs render as plain text.
     link: ({ value, children }) => {
-      const href = safeHref(value?.href)
+      // A pasted Sanity file address goes to the site's own /files/ path (src/lib/sanity-files.ts).
+      const href = siteFileHref(safeHref(value?.href))
 
       if (!href) {
         return <>{children}</>
@@ -173,7 +165,7 @@ const components: PortableTextComponents = {
       ) : null
     },
     videoFile: ({ value }: { value: { url?: string | null; title?: string } }) => {
-      const src = safeHref(value.url)
+      const src = siteFileHref(safeHref(value.url))
 
       return src ? (
         <video controls preload="metadata" src={src} aria-label={value.title} className="aspect-video w-full rounded-sm bg-dark" />
@@ -218,12 +210,12 @@ const tableCellComponents: PortableTextComponents = {
 
 type Embed = { provider?: string; id?: string; hash?: string; caption?: string }
 
-/** The body components, with the Vimeo and Issuu players held until the reader allows functional cookies. */
+/** The body components, with the Vimeo players held until the reader allows functional cookies. */
 function bodyComponents(embedCopy: EmbedConsentCopy): PortableTextComponents {
   return withEmbeds(components, embedCopy)
 }
 
-/** Adds the embedded players (Vimeo, Issuu) to a component set, held until the reader allows functional cookies. */
+/** Adds the embedded Vimeo players to a component set, held until the reader allows functional cookies. */
 function withEmbeds(base: PortableTextComponents, embedCopy: EmbedConsentCopy): PortableTextComponents {
   return {
     ...base,
@@ -236,7 +228,7 @@ function withEmbeds(base: PortableTextComponents, embedCopy: EmbedConsentCopy): 
           <Figure caption={value.caption}>
             <ConsentEmbed
               src={src}
-              title={value.caption || (stegaClean(value.provider) === 'issuu' ? 'Issuu publication' : 'Vimeo video')}
+              title={value.caption || 'Vimeo video'}
               copy={embedCopy}
               className="aspect-video w-full rounded-sm"
             />

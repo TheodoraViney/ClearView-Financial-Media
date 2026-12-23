@@ -397,6 +397,8 @@ main [data-section-anchor] {
   --color-secondary: var(--secondary);
   --color-focus: var(--focus);
   --color-surface-hover: var(--surface-hover);
+  /* A deeper brand tint for hovers on a surface-hover panel: accent-subtle at 46% over surface-hover (the WB design's #EAF0FA) */
+  --color-surface-tint: color-mix(in srgb, var(--accent-subtle) 46%, var(--surface-hover));
   --color-input: var(--input);
   --color-error: var(--error);
   --color-ad-surface: var(--ad-surface);

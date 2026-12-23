@@ -4,9 +4,10 @@ import { structureTool } from 'sanity/structure'
 
 import { BRANDS, brandDocumentId, isEditorialBrandKey } from './src/brands'
 import { isLockedStatus } from './src/lib/newsletter-status'
+import { withFormerSlugs } from './src/sanity/actions/former-slugs'
 import { newsletterIssueActions } from './src/sanity/actions/newsletter'
 import { apiVersion, dataset, projectId } from './src/sanity/env'
-import { fetchArticlesPerIssue, fetchLatestPostIds, postReferences } from './src/sanity/newsletter-articles'
+import { fetchIssueArticles, postReferences } from './src/sanity/newsletter-articles'
 import { presentationTools } from './src/sanity/presentation'
 import { schemaTypes } from './src/sanity/schema'
 import { structure } from './src/sanity/structure'
@@ -23,33 +24,35 @@ const pageByBrandTemplate: Template = {
  * A post starts on the brand whose folder it is created in, with the image credit set to that brand's name: the
  * title from its Brand settings, else the code constant. A failed lookup falls back to the constant.
  */
+const postByBrandValue = async (params: { brand?: string } | undefined, context: InitialValueResolverContext) => {
+  const brand = params?.brand
+
+  // Posts belong to the editorial brands only; ClearView carries no articles.
+  if (!brand || !isEditorialBrandKey(brand)) {
+    return {}
+  }
+
+  let credit = BRANDS[brand].title
+
+  try {
+    const title = await context
+      .getClient({ apiVersion })
+      .fetch<string | null>('*[_id == $id][0].title', { id: brandDocumentId(brand) })
+
+    credit = title?.trim() || credit
+  } catch {
+    // Keep the code constant.
+  }
+
+  return { brands: [brand], image: { _type: 'image', credit } }
+}
+
 const postByBrandTemplate: Template = {
   id: 'post-by-brand',
   title: 'Post',
   schemaType: 'post',
   parameters: [{ name: 'brand', type: 'string' }],
-  value: async (params: { brand?: string } | undefined, context: InitialValueResolverContext) => {
-    const brand = params?.brand
-
-    // Posts belong to the editorial brands only; ClearView carries no articles.
-    if (!brand || !isEditorialBrandKey(brand)) {
-      return {}
-    }
-
-    let credit = BRANDS[brand].title
-
-    try {
-      const title = await context
-        .getClient({ apiVersion })
-        .fetch<string | null>('*[_id == $id][0].title', { id: brandDocumentId(brand) })
-
-      credit = title?.trim() || credit
-    } catch {
-      // Keep the code constant.
-    }
-
-    return { brands: [brand], image: { _type: 'image', credit } }
-  },
+  value: postByBrandValue,
 }
 
 /**
@@ -70,10 +73,9 @@ const newsletterIssueByBrandTemplate: Template = {
 
     try {
       const client = context.getClient({ apiVersion })
-      const count = await fetchArticlesPerIssue(client, brand)
-      const ids = await fetchLatestPostIds(client, { brand, count })
+      const posts = await fetchIssueArticles(client, { brand })
 
-      return { brand, posts: postReferences(ids) }
+      return { brand, posts: postReferences(posts) }
     } catch {
       return { brand }
     }
@@ -148,7 +150,6 @@ const lockableDelete = (original: DocumentActionComponent): DocumentActionCompon
 export default defineConfig({
   name: 'default',
   title: 'WealthBriefing Group',
-  basePath: '/studio',
   projectId,
   dataset,
   // Token login: Studio keeps the user's token in localStorage instead of a cookie session. The newsletter actions
@@ -179,6 +180,11 @@ export default defineConfig({
           .filter((action) => !action.action || !NEWSLETTER_ISSUE_REMOVED_ACTIONS.has(action.action))
           .map((action) => (action.action === 'delete' ? lockableDelete(action) : action))
           .concat(newsletterIssueActions)
+      }
+
+      // The Company Engagement page keeps the slugs it moved away from (src/sanity/actions/former-slugs.ts).
+      if (schemaType === 'page') {
+        return prev.map((action) => (action.action === 'publish' ? withFormerSlugs(action) : action))
       }
 
       return prev

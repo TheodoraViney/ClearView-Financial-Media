@@ -31,9 +31,12 @@ export const instant = false
 
 type Params = { brand: string; slug: string; summary: string }
 
-// The parent segment generates the throwaway report slug; this one adds a throwaway summary slug, both 404.
+// One throwaway path, both segments generated here (the report page's generateStaticParams does not reach this route,
+// it is a page, not a layout). A concrete child makes Next serve unknown slugs as a blocking prerender, cached per path,
+// as the sibling record routes do; without one the route falls back to an empty shell resumed on every request, where
+// streamed metadata races the body and lands in <body> at random.
 export function generateStaticParams() {
-  return [{ summary: PLACEHOLDER_SLUG }]
+  return [{ slug: PLACEHOLDER_SLUG, summary: PLACEHOLDER_SLUG }]
 }
 
 const PUBLISHED: DynamicFetchOptions = { perspective: 'published', stega: false }

@@ -139,6 +139,20 @@ export const postListFill = <F extends string, M extends number, E extends strin
   ] | order(publishedAt desc)[0...${max}]
 ` as const
 
+/**
+ * A post in the brand's post index (POST_INDEX_QUERY, src/sanity/post-index.ts): every field the automatic post lists
+ * read (POST_CARD, POST_BRIEF, ARTICLE_CARD and the Explore item's `_type`), plus what their fill filters test:
+ * the category reference and whether the post has a sponsor.
+ */
+export const INDEX_POST = /* groq */ `
+  _type,
+  ${POST_CARD},
+  "categoryId": category._ref,
+  "topic": primaryTopic->{ title, "slug": slug.current },
+  briefText,
+  "sponsored": defined(sponsor)
+`
+
 /** A post as an article page card (Recommended, Most read): its main topic labels it. */
 export const ARTICLE_CARD = /* groq */ `
   _id,
@@ -181,12 +195,15 @@ export const TOP_STORIES_FILL = /* groq */ `*[
   ] | order(publishedAt desc)[0...6]`
 
 // `label` ("Top Stories") shows on the publication homes only; ClearView leaves it unset.
+// The fill (TOP_STORIES_FILL) is not projected here: the block derives it from the brand's post index
+// (src/sanity/post-index.ts), so the page's cache entry carries no tag of the whole post type. `pickIds` are the raw
+// picks the fill skips, resolved or not, as the fill query skips them.
 const TOP_STORIES = /* groq */ `
   linkLabel,
   label,
   "slides": slides${ANY_EDITORIAL_POST_PICK}->{ ${POST_CARD} },
   "articles": articles${ANY_EDITORIAL_POST_PICK}->{ ${POST_CARD} },
-  "latest": ${TOP_STORIES_FILL}{ ${POST_CARD} }
+  "pickIds": [...coalesce(slides[]._ref, []), ...coalesce(articles[]._ref, [])]
 `
 
 // Exactly four hand-picked posts, no fill. No brand filter here: the block runs on ClearView, where every
@@ -197,27 +214,38 @@ const FEATURED_STORIES = /* groq */ `
   "posts": posts[]->{ ${POST_CARD} }
 `
 
-// One hand-picked post. Dereferenced through a filter rather than `->` so the brand rule applies (every editorial
-// brand on ClearView) and a post whose sponsor was removed after picking resolves to null, which renders nothing.
-// The company slug builds the "Company Profile" link (/companies/{slug}); the logo is optional.
+// The Company Engagement page's current slug (the id is COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID in
+// src/lib/company-engagement.ts): company profiles live under it, at /{slug}/{company}. Joined into the queries that
+// build company links, so the result carries the page document and expires with it when the slug changes.
+export const COMPANY_ENGAGEMENT_SLUG = /* groq */ `
+  *[_type == "page" && _id == "page-company-engagement" && brand == "clearview"][0].slug.current
+`
+
+/**
+ * A post as the Sponsored content block shows it: the card, its sponsor company and the Company Engagement page's slug,
+ * which build the "Company Profile" link (/{engagement}/{slug}); the logo is optional. `hasSponsor` is the raw
+ * reference, the block's rule; `sponsor` is null when the company is unpublished.
+ */
+export const SPONSORED_POST = /* groq */ `
+  ${POST_CARD},
+  "hasSponsor": defined(sponsor),
+  "sponsor": sponsor->{
+    title,
+    "slug": slug.current,
+    "logo": logo{ ${IMAGE} }
+  },
+  "companyEngagementSlug": ${COMPANY_ENGAGEMENT_SLUG}
+`
+
+// One hand-picked post (`pick`), else the page brand's latest sponsored post, which comes from the brand's post index
+// (src/sanity/post-index.ts) so the page's cache entry carries no tag of the whole post type. A pick shows only while
+// it is published, has a slug, still has a sponsor and runs on the page brand (every editorial brand on ClearView); the
+// block checks that (sponsoredPick) and renders nothing otherwise, without falling back to the latest.
 const SPONSORED_CONTENT = /* groq */ `
   label,
   profileLabel,
-  // The picked post, else the page brand's latest sponsored post; none renders the block empty.
-  "post": *[
-    _type == "post"
-    && (_id == ^.post._ref || !defined(^.post._ref))
-    && defined(slug.current)
-    && defined(sponsor)
-    && ($brand == "clearview" || $brand in brands)
-  ] | order(publishedAt desc)[0]{
-    ${POST_CARD},
-    "sponsor": sponsor->{
-      title,
-      "slug": slug.current,
-      "logo": logo{ ${IMAGE} }
-    }
-  }
+  "hasPick": defined(post._ref),
+  "pick": post->{ ${SPONSORED_POST} }
 `
 
 // Editorial figures, not counted from data. The icon is a fixed-list key the adapter validates.
@@ -272,18 +300,22 @@ export const POST_LIST_FILL = postListFill('posts', 6, 'defined(^.category._ref)
 /** News in Brief fill: the brand's latest posts, any category. */
 export const POST_BRIEFS_FILL = postListFill('posts', 6, 'true')
 
+// The post list blocks below project their picks only. Their fills (the `*_FILL` queries, which the Studio panel still
+// runs) are derived from the brand's post index (src/sanity/post-index.ts), so the page's cache entry carries no tag of
+// the whole post type. `pickIds` are the raw picks the fill skips, `categoryId` the block's category reference.
 const POST_CARDS = /* groq */ `
   ${POST_LIST},
   "category": category->{ title, "slug": slug.current },
+  "categoryId": category._ref,
   "posts": posts${BRAND_POST_PICK}->{ ${POST_CARD} },
-  "latest": ${POST_LIST_FILL}{ ${POST_CARD} }
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 const POST_BRIEFS = /* groq */ `
   ${POST_LIST},
   count,
   "posts": posts${BRAND_POST_PICK}->{ ${POST_BRIEF} },
-  "latest": ${POST_BRIEFS_FILL}{ ${POST_BRIEF} }
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 /** Weekly Roundup fill: the brand's latest posts. */
@@ -298,7 +330,7 @@ const WEEKLY_ROUNDUP = /* groq */ `
   button{ ${LINK} },
   listLabel,
   "posts": posts${BRAND_POST_PICK}->{ ${POST_CARD} },
-  "latest": ${WEEKLY_ROUNDUP_FILL}{ ${POST_CARD} }
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 const PAGE_HERO = /* groq */ `
@@ -427,7 +459,9 @@ const ARTICLE_LISTING = /* groq */ `
   readArticleLabel,
   previousLabel,
   nextLabel,
-  topicHintLabel
+  topicHintLabel,
+  archiveNoteText,
+  archiveNoteButtonLabel
 `
 
 // Related topics: the editor's categories and topics in order; unpublished ones dereference to null and drop out.
@@ -568,10 +602,7 @@ const TOP_PICKS = /* groq */ `
   heading[]{ _key, style, children[]{ _key, text } },
   link{ ${LINK} },
   "posts": posts${BRAND_POST_PICK}->{ ${POST_CARD}, "sponsored": defined(sponsor) },
-  "fill": [
-    ...${TOP_PICKS_FILL_RECENT}{ ${POST_CARD} },
-    ...${TOP_PICKS_FILL_OLDER}{ ${POST_CARD} }
-  ]
+  "pickIds": coalesce(posts[]._ref, [])
 ` as const
 
 // One Explore card: picks, then the fill of its source. `^` is the card. Posts come from the card's category on the
@@ -594,10 +625,10 @@ const EXPLORE_GRID = /* groq */ `
     deadlineLabel,
     button{ ${LINK} },
     "items": items${BRAND_ITEM_PICK}->{ ${EXPLORE_ITEM} },
-    "fill": select(
-      source == "posts" => ${EXPLORE_POSTS_FILL}{ _type, ${POST_CARD} },
-      ${RECORD_FILL_BRANCHES}
-    )
+    // The posts source's fill (EXPLORE_POSTS_FILL) comes from the brand's post index (src/sanity/post-index.ts).
+    "categoryId": category._ref,
+    "pickIds": coalesce(items[]._ref, []),
+    "fill": select(${RECORD_FILL_BRANCHES})
   }
 ` as const
 
@@ -758,7 +789,6 @@ export const SUBSCRIBE_MODAL = /* groq */ `
   countryPlaceholder,
   industryLabel,
   industryPlaceholder,
-  optionalMarker,
   requiredMarker,
   interestsLegend,
   interests[]{ _key, label, locked, defaultChecked },
@@ -770,6 +800,10 @@ export const SUBSCRIBE_MODAL = /* groq */ `
   lastNameError,
   emailMissingError,
   emailInvalidError,
+  companyError,
+  jobTitleError,
+  countryError,
+  industryError,
   consentError,
   noPublicationError,
   genericError,
@@ -822,7 +856,8 @@ export const BLOCKS_PROJECTION = /* groq */ `
 // The status still reads the dates when `hideDateTime` is set; only the date in the meta line is left out.
 export const OTHER_AWARDS_EDITION = /* groq */ `
   _id, title, "slug": slug.current, "programmeId": programme._ref,
-  startDate, endDate, hideDateTime, country, nominationsOpeningDate, nominationsClosingDate
+  startDate, endDate, hideDateTime, country, nominationsOpeningDate, nominationsClosingDate,
+  publicAnnouncement
 `
 
 // The award category page's sidebar: upcoming editions of other programmes (`$programme` is the page's programme
@@ -911,10 +946,10 @@ export const RELATED_RESEARCH_FILL = /* groq */ `
 `
 
 // For a filter or projection on a company document (the inner query's `^`): whether it has a public partner
-// profile at /companies/{slug}: some awards edition, conference event or post references it. Venue, sponsor, winner,
+// profile at /{engagement}/{slug}: some awards edition, conference event or post references it. Venue, sponsor, winner,
 // technology demonstrator and charity partner all count, as do posts on any brand that name it as their sponsor or
-// contributor; person and resource references do not. There is no manual flag. Used by the profile route query, the
-// company directory (/companies), and by any card that links a company (only link when this holds, or the link 404s).
+// contributor; person and resource references do not. There is no manual flag. Used by the profile route (COMPANY_PROFILE_IDS_QUERY), the
+// company directory (the Company Engagement page), and by any card that links a company (only link when this holds, or the link 404s).
 export const COMPANY_HAS_PROFILE = /* groq */ `
   count(*[_type in ["awardsProgramme", "conferenceEvent", "post"] && references(^._id)]) > 0
 `

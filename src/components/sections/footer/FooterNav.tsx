@@ -1,8 +1,10 @@
-import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
 import { cx } from '@/components/ui/cx'
+import Link from '@/components/ui/Link.client'
 import { FOOTER_EASE, type ShellVariant } from '@/components/ui/motion'
+
+import { newTabProps } from '../header/new-tab'
 
 import type { FooterColumn, FooterSocialLink } from './types'
 
@@ -57,7 +59,7 @@ export function FooterNav({
         <div key={column.key} className={styles.column}>
           <span className={styles.title}>{column.title}</span>
           {column.links.map((link) => (
-            <Link key={link.key} href={link.href} className={cx(styles.link, ease)}>
+            <Link key={link.key} href={link.href} {...newTabProps(link.newTab)} className={cx(styles.link, ease)}>
               {link.label}
             </Link>
           ))}
