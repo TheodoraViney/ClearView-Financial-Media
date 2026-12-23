@@ -105,6 +105,7 @@ const SINGLETON_TYPES = new Set([
   'subscribeFormSettings',
   'signupNotificationSettings',
   'notFoundPage',
+  'editorialBoard',
 ])
 
 const SINGLETON_REMOVED_ACTIONS = new Set(['duplicate', 'delete'])

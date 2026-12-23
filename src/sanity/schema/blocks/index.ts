@@ -12,6 +12,7 @@ import { companyFilters } from './company-filters'
 import { companySponsoredContent } from './company-sponsored-content'
 import { contactForm } from './contact-form'
 import { coverageList } from './coverage-list'
+import { editorialBoardBlock } from './editorial-board'
 import { enquiryForm } from './enquiry-form'
 import { exploreGrid } from './explore-grid'
 import { featuredStories } from './featured-stories'
@@ -77,6 +78,7 @@ export const blockTypes = [
   companyEvents,
   companySponsoredContent,
   legalText,
+  editorialBoardBlock,
 ]
 
 const COLUMN_ONLY_BLOCK_TYPES: readonly (typeof blockTypes)[number][] = [
@@ -137,6 +139,7 @@ const INSERT_MENU_GROUPS = [
   },
   { name: 'listings', title: 'Shared listings page', of: [recordListing.name] },
   { name: 'legal', title: 'Legal page', of: [legalText.name] },
+  { name: 'people', title: 'People', of: [editorialBoardBlock.name] },
   { name: 'other', title: 'Other', of: [publications.name, statsBar.name] },
 ]
 

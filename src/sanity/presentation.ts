@@ -9,7 +9,7 @@ import {
   type DocumentResolverContext,
 } from 'sanity/presentation'
 
-import { BRAND_KEYS, BRANDS, brandOrigin, brandPath } from '@/brands'
+import { BRAND_KEYS, BRANDS, type BrandKey, brandOrigin, brandPath } from '@/brands'
 import { COMPANY_ENGAGEMENT_PAGE_DOCUMENT_ID, companyProfilePath } from '@/lib/company-engagement'
 import { HOME_PAGE_SLUG } from '@/lib/links'
 import { SHARED_LISTINGS_PAGE_DOCUMENT_ID } from '@/lib/shared-listings'
@@ -59,6 +59,30 @@ const companyLocations: DocumentLocationResolver = ({ id, perspectiveStack, vari
         return path ? { locations: [{ title: result.company?.title ?? 'Untitled', href: brandPath('clearview', path) }] } : null
       }),
     )
+
+// The Editorial Board document on one brand: that brand's pages carrying an Editorial Board block, listened to so a
+// page added, moved or renamed updates the list.
+const editorialBoardLocations =
+  (brand: BrandKey): DocumentLocationResolver =>
+  ({ perspectiveStack, variant }, { documentStore }) =>
+    documentStore
+      .listenQuery(
+        {
+          fetch: `*[_type == "page" && brand == $brand && "editorialBoardBlock" in blocks[]._type]{ title, "slug": slug.current }`,
+          listen: `*[_type == "page" && brand == $brand]`,
+        },
+        { brand },
+        { perspective: perspectiveOf(perspectiveStack), variant },
+      )
+      .pipe(
+        map((pages: { title?: string | null; slug?: string | null }[] | null) => {
+          const locations = (pages ?? []).flatMap((page) =>
+            page.slug ? [{ title: page.title ?? 'Untitled', href: brandPath(brand, `/${page.slug}`) }] : [],
+          )
+
+          return locations.length > 0 ? { locations } : null
+        }),
+      )
 
 // The field selections below as a resolver of their own: one query projecting the same paths, listened to. Locations
 // take either a map of selections or one resolver, and the company location needs a resolver.
@@ -224,7 +248,10 @@ export const presentationTools: PluginOptions[] = BRAND_KEYS.map((key) => {
             }
           },
         }),
-      }, key === 'clearview' ? { company: companyLocations } : {}),
+      }, {
+        editorialBoard: editorialBoardLocations(key),
+        ...(key === 'clearview' ? { company: companyLocations } : {}),
+      }),
     },
   })
 })

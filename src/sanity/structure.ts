@@ -28,6 +28,7 @@ import {
   AWARDS_PROGRAMME_PAGE_ID,
   BRAND_KEYS,
   BRANDS,
+  EDITORIAL_BOARD_ID,
   EVENT_PAGE_ID,
   NOT_FOUND_PAGE_ID,
   PARTNER_PROFILE_PAGE_ID,
@@ -266,6 +267,10 @@ export const structure: StructureResolver = (S) =>
             .items([
               S.documentTypeListItem('company').title('Companies').icon(CaseIcon),
               S.documentTypeListItem('person').title('People').icon(UserIcon),
+              S.listItem()
+                .title('Editorial Board')
+                .icon(UsersIcon)
+                .child(S.document().schemaType('editorialBoard').documentId(EDITORIAL_BOARD_ID)),
               S.divider(),
               S.listItem()
                 .title('Company page texts')

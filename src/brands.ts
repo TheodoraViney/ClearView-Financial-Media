@@ -65,6 +65,9 @@ export const PARTNER_PROFILE_PAGE_ID = 'partner-profile-page'
 /** Id of the one "404 page" document, shared by every brand: the not-found page's texts. */
 export const NOT_FOUND_PAGE_ID = 'not-found-page'
 
+/** Id of the one "Editorial Board" document, shared by every brand: the board's members by region. */
+export const EDITORIAL_BOARD_ID = 'editorial-board'
+
 /** Id of the one subscribe form settings document, shared by every brand: the Brevo list and confirmation email. */
 export const SUBSCRIBE_FORM_SETTINGS_ID = 'subscribe-form-settings'
 
