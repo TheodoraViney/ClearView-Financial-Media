@@ -1,4 +1,5 @@
 import { stegaClean } from 'next-sanity'
+import type { ReactNode } from 'react'
 
 import { Chart, type ChartInput } from '@/components/charts'
 import { ReportGate, ReportUnlockedOnly } from '@/components/report/ReportGate.client'
@@ -16,11 +17,14 @@ export function ResearchReportBody({
   slug,
   title,
   className,
+  after,
 }: {
   report: ResearchReportBodyView
   slug: string
   title: string
   className?: string
+  /** Sections that follow the report (Contributors, Research partner): behind the gate with the rest of the report. */
+  after?: ReactNode
 }) {
   const body = report.body.filter((block) => block._type !== 'chart' || isDrawableChart(block))
   const figures = reportFigures(body)
@@ -39,30 +43,41 @@ export function ResearchReportBody({
   const text = (value: Block[]) =>
     value.length > 0 ? <RichText value={value} anchors={anchors} types={types} className="text-foreground" /> : null
 
+  const download = pdf && (
+    <ReportUnlockedOnly slug={slug} gateEnabled={report.gate.enabled}>
+      <div className="flex">
+        <Button
+          href={pdf.href}
+          newTab
+          track={trackAttributes('report_download', { report: stegaClean(title) })}
+          icon="download-tray"
+          padding="wide"
+          size="compact"
+          className="w-full md:w-auto"
+        >
+          {pdf.label}
+        </Button>
+      </div>
+    </ReportUnlockedOnly>
+  )
+
   return (
     <div className={cx('flex flex-col gap-10', className)}>
       {text(open)}
-      {locked.length > 0 && (
+      {locked.length > 0 ? (
         <ReportGate slug={slug} reportTitle={title} gate={report.gate}>
-          {text(locked)}
-        </ReportGate>
-      )}
-      {pdf && (
-        <ReportUnlockedOnly slug={slug} gateEnabled={report.gate.enabled}>
-          <div className="flex">
-            <Button
-              href={pdf.href}
-              newTab
-              track={trackAttributes('report_download', { report: stegaClean(title) })}
-              icon="download-tray"
-              padding="wide"
-              size="compact"
-              className="w-full md:w-auto"
-            >
-              {pdf.label}
-            </Button>
+          <div className="flex flex-col gap-10">
+            {text(locked)}
+            {download}
           </div>
-        </ReportUnlockedOnly>
+          {after}
+        </ReportGate>
+      ) : (
+        <>
+          {download}
+          {/* The sections bring their own 64px top margin. */}
+          {after && <div className="-mt-10">{after}</div>}
+        </>
       )}
     </div>
   )

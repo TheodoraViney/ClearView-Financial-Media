@@ -31,8 +31,10 @@ const INSET = 'mx-gutter header:mx-16'
 // the nav sits 40px below it with no rule (the report; as on the awards and event pages).
 const SECTION = `${INSET} mt-16 border-t border-border pt-10 first:mt-10 first:border-t-0 first:pt-0`
 
-// A section without a top rule (the research partner card): 64px below the previous one, 40 when first.
-const PLAIN_SECTION = `${INSET} mt-16 first:mt-10`
+// Contributors and the Research partner card sit behind the report's gate, inside the report body, which already carries
+// the inset: 64px below the previous part, the contributors with a rule and 40px above their heading.
+const BODY_SECTION = 'mt-16 border-t border-border pt-10'
+const BODY_PLAIN_SECTION = 'mt-16'
 
 // Section headings 20/24.
 const HEADING = 'text-title-lg font-medium'
@@ -45,8 +47,8 @@ const COVER_HEIGHT = 400
  * the event page's: from the header breakpoint the main column beside a 364px right rail, below it the rail under the
  * column. Main column: Top banner, breadcrumb, the hero (type label, title, edition | date and standfirst on 5 of 12
  * columns, the cover on a grey surface on 7; stacked below the header breakpoint), the sticky section navigation (the
- * report's chapters, then the sections below), then the report body with its gate, Contributors, Research partner and
- * Related research. Rail: Side banner (static), then Most read (titles only), which sticks 32px under the header on
+ * report's chapters, then the sections below), then the report body with its gate, Contributors and Research partner
+ * (both behind the gate) and Related research. Rail: Side banner (static), then Most read (titles only), which sticks 32px under the header on
  * desktop. Each part without content is left out with its navigation link.
  */
 export function ResearchReportPage({ view }: { view: ResearchReportView }) {
@@ -55,6 +57,45 @@ export function ResearchReportPage({ view }: { view: ResearchReportView }) {
     ...(view.edition ? [view.edition] : []),
     ...(view.date && view.publishedAt ? [<time key="date" dateTime={view.publishedAt}>{view.date}</time>] : []),
   ]
+
+  const afterReport = (contributors || researchPartner) && (
+    <>
+      {contributors && (
+        <Section id="contributors" heading={contributors.heading} className={cx(BODY_SECTION, 'flex flex-col gap-6')}>
+          {(heading) => (
+            <>
+              {heading}
+              {/* The event speakers' grid: three a row from the header breakpoint, two from md, one below. */}
+              <ul aria-label={CONTRIBUTORS_LABEL} className="grid items-start gap-8 md:grid-cols-2 header:grid-cols-3">
+                {contributors.people.map((person) => (
+                  <li key={person.key} className="flex min-w-0 flex-col">
+                    <PersonCard person={person} nameAs="h3" />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Section>
+      )}
+
+      {researchPartner && (
+        <section
+          id="research-partner"
+          data-section-anchor
+          aria-labelledby={researchPartner.heading ? 'research-partner-heading' : undefined}
+          className={BODY_PLAIN_SECTION}
+        >
+          <ResearchPartnerCard
+            heading={<SectionHeading heading={researchPartner.heading} id="research-partner-heading" />}
+            name={researchPartner.name}
+            description={researchPartner.description}
+            link={researchPartner.profile}
+            logo={researchPartner.logo}
+          />
+        </section>
+      )}
+    </>
+  )
 
   return (
     <main className="mx-auto w-full max-w-page header:grid header:grid-cols-article">
@@ -122,43 +163,16 @@ export function ResearchReportPage({ view }: { view: ResearchReportView }) {
         )}
 
         <div>
-          {view.report && (
-            <ResearchReportBody report={view.report} slug={view.slug} title={view.title} className={SECTION} />
-          )}
-
-          {contributors && (
-            <Section id="contributors" heading={contributors.heading} className={cx(SECTION, 'flex flex-col gap-6')}>
-              {(heading) => (
-                <>
-                  {heading}
-                  {/* The event speakers' grid: three a row from the header breakpoint, two from md, one below. */}
-                  <ul aria-label={CONTRIBUTORS_LABEL} className="grid items-start gap-8 md:grid-cols-2 header:grid-cols-3">
-                    {contributors.people.map((person) => (
-                      <li key={person.key} className="flex min-w-0 flex-col">
-                        <PersonCard person={person} nameAs="h3" />
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </Section>
-          )}
-
-          {researchPartner && (
-            <section
-              id="research-partner"
-              data-section-anchor
-              aria-labelledby={researchPartner.heading ? 'research-partner-heading' : undefined}
-              className={PLAIN_SECTION}
-            >
-              <ResearchPartnerCard
-                heading={<SectionHeading heading={researchPartner.heading} id="research-partner-heading" />}
-                name={researchPartner.name}
-                description={researchPartner.description}
-                link={researchPartner.profile}
-                logo={researchPartner.logo}
-              />
-            </section>
+          {view.report ? (
+            <ResearchReportBody
+              report={view.report}
+              slug={view.slug}
+              title={view.title}
+              className={SECTION}
+              after={afterReport}
+            />
+          ) : (
+            afterReport && <div className={INSET}>{afterReport}</div>
           )}
 
           {relatedResearch && (
