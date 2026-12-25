@@ -18,6 +18,19 @@ export function isWpUploadsPath(pathname: string): boolean {
   return pathname.startsWith(WP_UPLOADS_PREFIX)
 }
 
+/** A PDF in the old server's static Compliance Matters folder, outside WordPress. */
+const COMPLIANCE_MATTERS_ISSUE = /^\/compliancematters\/issues\/(ComplianceMatters[^/]*\.pdf)\/*$/i
+
+/**
+ * The upload path for a legacy Compliance Matters issue (`/compliancematters/issues/{name}.pdf`): the same PDFs were
+ * uploaded to WordPress in May 2015, so the upload redirect serves them. Null for any other path.
+ */
+export function complianceMattersUploadPath(pathname: string): string | null {
+  const issue = COMPLIANCE_MATTERS_ISSUE.exec(pathname)
+
+  return issue ? `${WP_UPLOADS_PREFIX}2015/05/${issue[1]}` : null
+}
+
 /**
  * Map key for an upload path: percent-decoded, NFC, without trailing slashes. Case is kept, as WordPress served it:
  * the handler tries the key as spelled first, then in lower case.
