@@ -17,6 +17,11 @@ import { NEWSLETTER_COPY_DEFAULTS, NEWSLETTER_TITLE_PLACEHOLDER, type Newsletter
  * Email-safe: nested presentation tables, inline styles, Arial and Georgia only, and a ghost table that holds Outlook
  * at 600 px. The one <style> block only stacks the article rows on narrow screens. Every CMS value is HTML-escaped,
  * and only http(s) URLs are written.
+ *
+ * Links to the publication's own site carry the legacy newsletter's UTM parameters (utm_source=newsletter,
+ * utm_medium=email, utm_campaign=newsletter_{date}, utm_content={brand}), so GA4 keeps reporting this traffic as
+ * `newsletter / email` instead of direct. Never the subscriber's address: the legacy `email=` parameter put personal
+ * data in GA4. Banner links are the sponsor's and stay as entered.
  */
 
 // The column, and the content width inside its 24 px side padding.
@@ -64,6 +69,8 @@ export type NewsletterEmailInput = {
   subject: string
   /** The issue date shown under the logo, already formatted. */
   date: string
+  /** utm_campaign of the links to the site, from newsletterUtmCampaign(). */
+  utmCampaign: string
   posts: NewsletterEmailPost[]
   /** Banner 1, under the header. */
   topBanner: NewsletterEmailBanner
@@ -79,6 +86,7 @@ type Context = {
   color: string
   copy: NewsletterCopy
   logo: EmailImage
+  utmCampaign: string
 }
 
 // Braces too, so CMS text can never form Brevo template syntax such as {{ contact.EMAIL }}.
@@ -215,10 +223,26 @@ function copyOf(copy: NewsletterEmailInput['copy']): NewsletterCopy {
 /** The excerpt, or null when it is empty or only whitespace. */
 const excerptOf = (post: NewsletterEmailPost | undefined) => stegaClean(post?.excerpt)?.trim() || null
 
-const postHref = (brand: EditorialBrandKey, post: NewsletterEmailPost) => {
+/** A link to the publication's own site with the newsletter's UTM parameters. */
+function siteHref({ brand, utmCampaign }: Context, href: string | null): string | null {
+  if (!href) {
+    return null
+  }
+
+  const url = new URL(href)
+
+  url.searchParams.set('utm_source', 'newsletter')
+  url.searchParams.set('utm_medium', 'email')
+  url.searchParams.set('utm_campaign', utmCampaign)
+  url.searchParams.set('utm_content', brand)
+
+  return url.href
+}
+
+const postHref = (context: Context, post: NewsletterEmailPost) => {
   const slug = stegaClean(post.slug)
 
-  return slug ? httpUrl(absolutePostUrl(brand, slug)) : null
+  return slug ? siteHref(context, httpUrl(absolutePostUrl(context.brand, slug))) : null
 }
 
 /** An <img> with its size in attributes. `fluid` lets it shrink with the column and fill it when rows stack. */
@@ -269,7 +293,7 @@ function button({ color }: Context, href: string, label: string) {
 }
 
 function featured(context: Context, post: NewsletterEmailPost) {
-  const href = postHref(context.brand, post)
+  const href = postHref(context, post)
   const image = imageCropped(post.image, FEATURED_IMAGE.width, FEATURED_IMAGE.height)
   const excerpt = excerptOf(post)
   const rows = [
@@ -290,7 +314,7 @@ function featured(context: Context, post: NewsletterEmailPost) {
 }
 
 function listItem(context: Context, post: NewsletterEmailPost) {
-  const href = postHref(context.brand, post)
+  const href = postHref(context, post)
   const image = imageCropped(post.image, THUMBNAIL.width, THUMBNAIL.height)
   const excerpt = excerptOf(post)
   const text = [
@@ -311,14 +335,15 @@ function listItem(context: Context, post: NewsletterEmailPost) {
   )}</td></tr>`
 }
 
-function footer({ brand, title, copy, logo }: Context, domain: string) {
+function footer(context: Context, domain: string) {
+  const { brand, title, copy, logo } = context
   const png = imageByHeight(logo, FOOTER_LOGO_HEIGHT)
   const mark = png
     ? `<tr><td align="center" style="padding-bottom:10px;">${img({ ...png, alt: title })}</td></tr>`
     : ''
   const sentence = copy.footerText ? `${escapeHtml(copy.footerText.replaceAll(NEWSLETTER_TITLE_PLACEHOLDER, title))}<br>` : ''
   const link = `color:${MUTED_COLOR};text-decoration:underline;`
-  const site = httpUrl(brandOrigin(brand))
+  const site = siteHref(context, httpUrl(brandOrigin(brand)))
 
   return `<tr><td bgcolor="${FOOTER_BACKGROUND}" style="padding:24px;background:${FOOTER_BACKGROUND};">${table(
     `${mark}<tr><td align="center" style="font-family:${SANS};font-size:12px;line-height:1.6;color:${MUTED_COLOR};">${sentence}<a href="{{ unsubscribe }}" target="_blank" style="${link}">${escapeHtml(copy.unsubscribe)}</a> &middot; ${linked(site, escapeHtml(domain), link)}</td></tr>`,
@@ -343,6 +368,7 @@ export function renderNewsletterEmail(input: NewsletterEmailInput): string {
     color: BRANDS[brand].colors.accent,
     copy: copyOf(input.copy),
     logo: input.logo,
+    utmCampaign: input.utmCampaign,
   }
   const domain = stegaClean(input.domain)?.trim() || BRANDS[brand].domain
   const [first, ...rest] = posts

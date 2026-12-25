@@ -26,7 +26,7 @@ import {
   updateEmailCampaign,
   upsertContact,
 } from './brevo'
-import { formatIssueDate, newsletterSubject } from './newsletter-date'
+import { formatIssueDate, newsletterSubject, newsletterUtmCampaign } from './newsletter-date'
 import { renderNewsletterEmail, type NewsletterEmailBanner } from './newsletter-email'
 import { isLockedStatus } from './newsletter-status'
 import type { StudioUser } from './studio-auth'
@@ -349,6 +349,7 @@ async function buildCampaign(issueId: string, version: IssueVersion, action: 'te
       copy: settings?.copy ?? null,
       subject,
       date: formatIssueDate(date, dateFormat),
+      utmCampaign: newsletterUtmCampaign(date),
       posts: ordered,
       topBanner: chosenBanner(version.topBanner, settings?.topBanner),
       bottomBanner: chosenBanner(version.bottomBanner, settings?.bottomBanner),
