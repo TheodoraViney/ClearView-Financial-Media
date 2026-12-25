@@ -5,9 +5,9 @@ import { AWARDS_LISTING_PATH, CATEGORIES_PATH, EVENT_LISTING_PATHS, RESEARCH_LIS
 
 /**
  * Legacy non-article URLs on the three editorial domains and where they redirect: section listings, static pages,
- * the home page and a few old forms. Legacy article URLs go through the generated map in `legacy-redirects.ts`;
- * print and share views of an article carry its id and end at the same archive page. On ClearView Publishing, the old
- * `/wealthawards/*.php` awards pages go to their event page.
+ * the home page, the old article and awards archives, and a few old forms. Legacy article URLs go through the
+ * generated map in `legacy-redirects.ts`; print and share views of an article carry its id and end at the same
+ * archive page. On ClearView Publishing, the old `/wealthawards/*.php` awards pages go to their event page.
  *
  * Pure: the redirect handler and `scripts/verify-legacy-pages.ts` compute targets from the same tables. Its imports
  * are relative and load in any runtime, as the legacy redirects Worker (`infra/legacy-redirects-worker`) bundles this
@@ -28,6 +28,12 @@ export const LEGACY_PAGE_SCRIPTS = [
   'wealthtalk',
   'printarticle',
   'sharearticle',
+  'wtawardsarchive',
+  'guestarticlearchive',
+  'wtexpertviewarchive',
+  'sponsporedarchive',
+  'archive_read',
+  'login',
 ] as const
 
 const LEGACY_PAGE_PATH = new RegExp(`^\\/(?:html\\/)?(${LEGACY_PAGE_SCRIPTS.join('|')})\\.php\\/?$`)
@@ -178,9 +184,21 @@ export function resolveLegacyPage(
     case 'registernow':
     // No query parameter opens the subscribe pop-up, so the old subscribe page goes home, where the header has it.
     case 'subscribe':
+    // There are no reader accounts any more.
+    case 'login':
       return { path: HOME_PATH }
     case 'wealthtalk':
+    // The old article archives by kind (guest articles, expert views, sponsored, the reading archive) have no list of
+    // their own; the Categories list holds every article.
+    case 'guestarticlearchive':
+    case 'wtexpertviewarchive':
+    // Sic: the legacy file name.
+    case 'sponsporedarchive':
+    case 'archive_read':
       return { path: CATEGORIES_PATH }
+    // The old awards archive: ClearView Publishing's awards listing, as `section.php?category=awards`.
+    case 'wtawardsarchive':
+      return { path: brandUrl('clearview', AWARDS_LISTING_PATH) }
     default:
       return null
   }
