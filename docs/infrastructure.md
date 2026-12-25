@@ -362,9 +362,9 @@ It is a second caller of the handler's own decision, not a second copy of it: bo
 Routes, per editorial zone, on the `www` host only. They are listed in the Worker's `wrangler.jsonc` and set by its deploy. A route pattern takes a trailing `*` only, so each legacy family is a prefix:
 
 - `www.{host}/article.php*` and `www.{host}/html/article.php*`;
-- the same two forms for `section`, `page`, `index`, `registernow`, `register`, `subscribe`, `wealthtalk`, `printarticle` and `sharearticle`: `www.{host}/section.php*`, `www.{host}/html/section.php*` and so on.
+- the same two forms for `section`, `page`, `index`, `registernow`, `register`, `subscribe`, `wealthtalk`, `printarticle`, `sharearticle`, `wtawardsarchive`, `guestarticlearchive`, `wtexpertviewarchive`, `sponsporedarchive`, `archive_read` and `login`: `www.{host}/section.php*`, `www.{host}/html/section.php*` and so on.
 
-`pnpm --filter @wb/legacy-redirects-worker routes` prints all 20 per zone from `LEGACY_PAGE_SCRIPTS` in `src/lib/legacy-routes.ts`.
+`pnpm --filter @wb/legacy-redirects-worker routes` prints all 32 per zone from `LEGACY_PAGE_SCRIPTS` in `src/lib/legacy-routes.ts`.
 No route on an apex host, on `clearviewpublishing.com` or on `/archive/*`.
 
 To turn the Worker off, delete its routes in the dashboard (Workers Routes): the handler answers everything again at once. Remove them from `wrangler.jsonc` too, or the next deploy of the Worker restores them.
