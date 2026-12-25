@@ -16,7 +16,7 @@ import { CATEGORIES_PATH, isCategoriesQuery } from '@/lib/categories-edge-cache'
 import { LEGACY_URL_HEADER } from '@/lib/legacy-redirects'
 import { isLegacyRedirectPath } from '@/lib/legacy-routes'
 import { FORMER_RESEARCH_PATH, RESEARCH_LISTING_PATH } from '@/lib/links'
-import { isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
+import { complianceMattersUploadPath, isWpUploadsPath, WP_UPLOAD_URL_HEADER } from '@/lib/wp-uploads'
 import { withoutEmptyListingParams } from '@/lib/shared-listings'
 import { findCmsRedirect, findFormerSlugRedirect } from '@/sanity/redirect-route'
 
@@ -181,14 +181,18 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
 
   // Old WordPress upload URLs on ClearView Publishing (Jotform emails and thank-you pages, links to migrated media) go
   // to the upload redirect handler: one 301 to the file on the Sanity CDN, or a plain 404. Before the trailing-slash
-  // redirect, so a stray slash costs no extra hop. The path travels in a request header set here, as above.
-  if (resolved === 'clearview' && isWpUploadsPath(pathname)) {
+  // redirect, so a stray slash costs no extra hop. The path travels in a request header set here, as above. The old
+  // static Compliance Matters issues take the same path, as their May 2015 upload.
+  const uploadPath =
+    resolved === 'clearview' ? (isWpUploadsPath(pathname) ? pathname : complianceMattersUploadPath(pathname)) : null
+
+  if (uploadPath) {
     const upload = request.nextUrl.clone()
     upload.pathname = `/sites/${resolved}/wp-upload`
     upload.search = ''
 
     const headers = new Headers(request.headers)
-    headers.set(WP_UPLOAD_URL_HEADER, pathname)
+    headers.set(WP_UPLOAD_URL_HEADER, uploadPath)
 
     const response = NextResponse.rewrite(upload, { request: { headers } })
     response.headers.set('x-brand', resolved)
@@ -329,6 +333,8 @@ export const config = {
     '/archive/sitemap/:file',
     // Old WordPress uploads on ClearView Publishing, all dotted file names.
     '/wp-content/uploads/:path*',
+    // Old static Compliance Matters issues on ClearView Publishing (complianceMattersUploadPath).
+    '/compliancematters/issues/:path*',
     '/article.php',
     '/article.php/:path*',
     '/html/article.php',
