@@ -47,6 +47,19 @@ export function parseArchiveId(value: string | null | undefined): number | null 
   return value && ARCHIVE_ID.test(value) ? Number(value) : null
 }
 
+/** The oldest static archive form, `/archive/{title_with_underscores}_{id}.html`: the trailing number is today's id. */
+const LEGACY_HTML_ARCHIVE_FILE = /^[^/]+_([1-9]\d{0,8})\.html$/
+
+/**
+ * The id from a legacy static archive file name such as `singapore_investment_director_returns_to_6041.html`, or null
+ * for any other segment. The title part is cosmetic, as the slug is today.
+ */
+export function parseLegacyHtmlArchiveId(segment: string | null | undefined): number | null {
+  const match = segment ? LEGACY_HTML_ARCHIVE_FILE.exec(segment) : null
+
+  return match ? Number(match[1]) : null
+}
+
 export type ArchiveAttachment = {
   filename: string | null
   filetype: string | null
@@ -164,6 +177,7 @@ export async function archiveRecordAvailable(id: number): Promise<boolean> {
  * the archive, an id that is not a legacy id, or one the archive does not hold), `redirect` to the canonical path for
  * any other slug or none, `render` for the canonical path, and null for a path that is not an article's or a Worker
  * failure (the page then renders, or fails, as it would). The sitemap routes under /archive/sitemap/ are not articles.
+ * The legacy static form `/archive/{title}_{id}.html` is read as `/archive/{id}`, so it always redirects.
  *
  * Decided from the archive index (src/lib/archive-index.ts) without asking the Worker, so a view costs the Worker one
  * request, the page's: the canonical path renders and an id the archive does not hold is missing. The Worker is asked
@@ -181,7 +195,9 @@ export async function archiveRequest(
     return null
   }
 
-  const id = parseArchiveId(match[1])
+  // A legacy static file (`/archive/{title}_{id}.html`, one segment) takes the path of `/archive/{id}`: one redirect
+  // to the canonical address, or missing.
+  const id = (match[2] === undefined ? parseLegacyHtmlArchiveId(match[1]) : null) ?? parseArchiveId(match[1])
 
   if (!hasArchive || id === null) {
     return { action: 'missing' }
