@@ -331,6 +331,8 @@ export const config = {
     '/sitemap.xml',
     '/sitemap/:file',
     '/archive/sitemap/:file',
+    // The oldest static archive files, `/archive/{title}_{id}.html` (parseLegacyHtmlArchiveId in src/lib/archive.ts).
+    '/archive/:file([^/]+_\\d+\\.html)',
     // Old WordPress uploads on ClearView Publishing, all dotted file names.
     '/wp-content/uploads/:path*',
     // Old static Compliance Matters issues on ClearView Publishing (complianceMattersUploadPath).
