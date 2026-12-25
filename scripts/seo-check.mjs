@@ -983,7 +983,8 @@ async function checkStatuses(target, files, picked, r) {
     `/awards/${slug}`,
     `/awards/${slug}/${slug}`,
     `/resource/${slug}`,
-    `/resource/${slug}/executive-summary`,
+    // ClearView redirects a former Executive Summary page to its report, checked below; elsewhere it is a plain 404.
+    ...(target.key === 'clearview' ? [] : [`/resource/${slug}/executive-summary`]),
     // An unknown company under the Company Engagement page.
     ...(engagement ? [`/${engagement}/${slug}`] : []),
     '/archive/999999999/x',
@@ -1001,6 +1002,23 @@ async function checkStatuses(target, files, picked, r) {
       r.fail('status', `${path} answered ${describe(response)}, expected 404`)
     }
   })
+
+  // A former Executive Summary page (ClearView only): one 308 to the report, which answers 404 for a missing report.
+  if (target.key === 'clearview') {
+    const path = brandPath(target.key, `/resource/${slug}/executive-summary`)
+    const report = brandPath(target.key, `/resource/${slug}`)
+    const response = await get(target, path)
+    const location = response.headers.location ? new URL(response.headers.location, target.connect).pathname : null
+    const followed = location === report ? await get(target, report) : null
+
+    if (response.status === 308 && followed?.status === 404) {
+      r.pass('status', `${path} 308 to ${report}, then 404`)
+    } else if (response.status !== 308 || location !== report) {
+      r.fail('status', `${path} answered ${describe(response)}, expected 308 to ${report}`)
+    } else {
+      r.fail('status', `${report} answered ${describe(followed)}, expected 404`)
+    }
+  }
 
   // An archive article under a wrong slug: one 301 to the canonical path.
   const article = picked.find(({ file }) => file.startsWith('/archive/'))
