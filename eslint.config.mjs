@@ -40,6 +40,13 @@ const eslintConfig = defineConfig([
     "src/sanity/types.ts",
     // Workspace packages under infra/ are not part of the Next app.
     "infra/**",
+    // Sanity Studio build output (`sanity build`).
+    "dist/**",
+    ".sanity/**",
+    // Docs hold notes and one-off scripts, not app code.
+    "docs/**",
+    // Agent worktrees are full checkouts, .next included.
+    ".claude/worktrees/**",
   ]),
 ]);
 
